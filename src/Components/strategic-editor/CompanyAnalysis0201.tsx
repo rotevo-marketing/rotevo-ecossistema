@@ -2,8 +2,9 @@
 import {useState, type ReactNode} from "react";
 import {EMPTY_COMPANY_ANALYSIS,parseCompanyAnalysis,type CompanyAnalysis,type NamedNote,type OrganizationalEntry} from "@/lib/planning/companyAnalysis";
 import styles from "./CompanyAnalysis0201.module.css";
+import {RotevoTablerIcon,type RotevoIconName} from "@/Components/RotevoTablerIcon";
 
-type Props={value?:CompanyAnalysis|null;published?:boolean;preview:boolean;onSave?:(value:CompanyAnalysis)=>Promise<void>;onPublish?:()=>Promise<void>};
+type Props={icon?:RotevoIconName;value?:CompanyAnalysis|null;published?:boolean;preview:boolean;onSave?:(value:CompanyAnalysis)=>Promise<void>;onPublish?:()=>Promise<void>};
 const blocks=[["identity","Caracterização Empresarial"],["history","Trajetória e Evolução"],["organization","Estrutura e Organização"],["governance","Governança e Decisões"],["conditions","Estágio e Condições Atuais"],["synthesis","Síntese da Análise"]] as const;
 const newId=()=>typeof crypto!=="undefined" && "randomUUID" in crypto?crypto.randomUUID():String(Date.now())+"-"+Math.random().toString(36).slice(2);
 const has=(text?:string)=>Boolean(text?.trim());
@@ -24,7 +25,7 @@ function Heading({number,title}:{number:number;title:string}){return <div classN
 function Empty(){return <p className={styles.empty}>Informação ainda não preenchida.</p>;}
 function TextBlock({label,text}:{label:string;text:string}){return has(text)?<div className={styles.textBlock}><h4>{label}</h4><p>{text}</p></div>:null;}
 function NoteList({items}:{items:NamedNote[]}){const a=nonempty(items);return a.length?<div className={styles.noteGrid}>{a.map(item=><article key={item.id}><h4>{item.title}</h4>{has(item.description)&&<p>{item.description}</p>}</article>)}</div>:null;}
-export default function CompanyAnalysis0201({value,published=false,preview,onSave,onPublish}:Props){
+export default function CompanyAnalysis0201({icon="refresh",value,published=false,preview,onSave,onPublish}:Props){
  const [draft,setDraft]=useState<CompanyAnalysis>(()=>parseCompanyAnalysis(value??EMPTY_COMPANY_ANALYSIS));
  const [saving,setSaving]=useState(false),[publishing,setPublishing]=useState(false),[notice,setNotice]=useState("");
  const changed=JSON.stringify(draft)!==JSON.stringify(parseCompanyAnalysis(value));
@@ -41,7 +42,7 @@ export default function CompanyAnalysis0201({value,published=false,preview,onSav
  async function publish(){if(!onPublish||publishing||changed)return;setPublishing(true);setNotice("");try{await onPublish();setNotice("Versão da página disponibilizada. O acesso do cliente depende também da publicação do planejamento.");}catch(e){setNotice(e instanceof Error?e.message:"Não foi possível disponibilizar a página.");}finally{setPublishing(false);}}
  const orgKinds={department:"Departamento",workstream:"Frente de atuação",person:"Pessoa e função",external:"Apoio externo"};
  return <div className={styles.root}>
-  <header className={styles.intro}><div><p>PLANEJAMENTO V5 · 02.01</p><h2>Análise da Empresa</h2>{!preview&&<small>{published?"Uma versão anterior ou atual foi disponibilizada.":"Página não disponibilizada ao cliente."}</small>}</div>{!preview&&<div className={styles.topActions}><button type="button" onClick={()=>void save()} disabled={!onSave||saving}>{saving?"Salvando…":"Salvar rascunho"}</button>{onPublish&&<button type="button" onClick={()=>void publish()} disabled={publishing||saving||changed||!value}>{publishing?"Disponibilizando…":"Disponibilizar página"}</button>}</div>}</header>
+  <header className={styles.intro}><div><p>PLANEJAMENTO V5 · 02.01</p><h2 className={styles.pageTitle}><RotevoTablerIcon name={icon} size={26} stroke={1.8}/><span>Análise da Empresa</span></h2>{!preview&&<small>{published?"Uma versão anterior ou atual foi disponibilizada.":"Página não disponibilizada ao cliente."}</small>}</div>{!preview&&<div className={styles.topActions}><button type="button" onClick={()=>void save()} disabled={!onSave||saving}>{saving?"Salvando…":"Salvar rascunho"}</button>{onPublish&&<button type="button" onClick={()=>void publish()} disabled={publishing||saving||changed||!value}>{publishing?"Disponibilizando…":"Disponibilizar página"}</button>}</div>}</header>
   {notice&&<p role="status" className={styles.notice}>{notice}</p>}
   {blocks.map(([id,title],i)=>!preview||blockHasContent(id)?<section key={id} className={styles.block} aria-label={title}><Heading number={i+1} title={title}/>
    {!preview&&id==="identity"&&<div className={styles.fields}>

@@ -12,6 +12,7 @@ function renderText(node: CompanyRichNode): ReactNode {
       if (mark.type === "bold") return <strong>{content}</strong>;
       if (mark.type === "italic") return <em>{content}</em>;
       if (mark.type === "underline") return <u>{content}</u>;
+      if (mark.type === "strike") return <s>{content}</s>;
       const href = "attrs" in mark && companyLink(mark.attrs.href);
       return href ? <a href={href} target="_blank" rel="noopener noreferrer">{content}</a> : content;
     }, node.text) ?? node.text;
@@ -19,8 +20,8 @@ function renderText(node: CompanyRichNode): ReactNode {
   if (node.type === "hardBreak") return <br />;
   const content = node.content?.map((child, index) => <Fragment key={index}>{renderText(child)}</Fragment>);
   if (node.type === "doc") return content;
-  const Tag = blockTags[node.type];
-  return <Tag {...(Tag === "ol" && { start: node.attrs?.start })}>{content}</Tag>;
+  const Tag = node.type === "heading" ? (node.attrs?.level === 3 ? "h5" : "h4") : blockTags[node.type];
+  return <Tag style={node.attrs?.textAlign ? { textAlign: node.attrs.textAlign } : undefined} {...(Tag === "ol" && { start: node.attrs?.start })}>{content}</Tag>;
 }
 
 export function RichText({ value }: { value: CompanyRichNode }) {

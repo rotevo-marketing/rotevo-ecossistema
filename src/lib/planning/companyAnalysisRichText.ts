@@ -1,18 +1,21 @@
 export type CompanyMark =
-  | { type: "bold" | "italic" | "underline" }
+  | { type: "bold" | "italic" | "underline" | "strike" }
   | { type: "link"; attrs: { href: string } };
 
+export const textAlignments = ["left", "center", "right", "justify"] as const;
+export type TextAlignment = typeof textAlignments[number];
 export type CompanyRichNode = {
-  type: "doc" | "paragraph" | "text" | "hardBreak" | "bulletList" | "orderedList" | "listItem";
+  type: "doc" | "paragraph" | "heading" | "text" | "hardBreak" | "bulletList" | "orderedList" | "listItem";
   content?: CompanyRichNode[];
   text?: string;
   marks?: CompanyMark[];
-  attrs?: { start: number };
+  attrs?: { start?: number; level?: number; textAlign?: TextAlignment };
 };
 
 const children: Record<string, readonly string[]> = {
   doc: ["paragraph", "bulletList", "orderedList"],
   paragraph: ["text", "hardBreak"],
+  heading: ["text", "hardBreak"],
   bulletList: ["listItem"],
   orderedList: ["listItem"],
   listItem: ["paragraph", "bulletList", "orderedList"],
@@ -36,17 +39,17 @@ export function companyRecord(value: unknown): value is Record<string, unknown> 
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
-function readMark(value: unknown): CompanyMark | null {
+function readMark(value: unknown, advanced: boolean): CompanyMark | null {
   if (!companyRecord(value)) return null;
   const { type } = value;
-  if (type === "bold" || type === "italic" || type === "underline") return { type };
+  if (type === "bold" || type === "italic" || type === "underline" || (advanced && type === "strike")) return { type };
   if (type !== "link" || !companyRecord(value.attrs)) return null;
   const href = companyLink(value.attrs.href);
   return href ? { type, attrs: { href } } : null;
 }
 
 // Allowlisted ProseMirror JSON. Render as React nodes so stored content never becomes executable markup.
-export function normalizeCompanyText(value: unknown): CompanyRichNode | null {
+export function normalizeCompanyText(value: unknown, advanced = false): CompanyRichNode | null {
   let nodes = 0;
   let textLength = 0;
   function read(node: unknown, allowed: readonly string[], depth: number): CompanyRichNode | null {
@@ -54,8 +57,8 @@ export function normalizeCompanyText(value: unknown): CompanyRichNode | null {
     const type = node.type as CompanyRichNode["type"];
     if (type === "text") {
       if (typeof node.text !== "string" || !node.text || node.text.includes("\0") || (textLength += node.text.length) > 48000) return null;
-      if (node.marks !== undefined && (!Array.isArray(node.marks) || node.marks.length > 4)) return null;
-      const marks = (Array.isArray(node.marks) ? node.marks : []).map(readMark);
+      if (node.marks !== undefined && (!Array.isArray(node.marks) || node.marks.length > (advanced ? 5 : 4))) return null;
+      const marks = (Array.isArray(node.marks) ? node.marks : []).map(mark => readMark(mark, advanced));
       if (marks.some(mark => !mark) || new Set(marks.map(mark => mark?.type)).size !== marks.length) return null;
       return { type, text: node.text, ...(marks.length && { marks: marks as CompanyMark[] }) };
     }
@@ -63,8 +66,9 @@ export function normalizeCompanyText(value: unknown): CompanyRichNode | null {
     if (node.content !== undefined && !Array.isArray(node.content)) return null;
     const raw = Array.isArray(node.content) ? node.content : [];
     const content: CompanyRichNode[] = [];
+    const allowedChildren = advanced && (type === "doc" || type === "listItem") ? [...children[type], "heading"] : children[type];
     for (const child of raw) {
-      const parsed = read(child, children[type], depth + 1);
+      const parsed = read(child, allowedChildren, depth + 1);
       if (!parsed) return null;
       content.push(parsed);
     }
@@ -75,6 +79,12 @@ export function normalizeCompanyText(value: unknown): CompanyRichNode | null {
       const start = companyRecord(node.attrs) ? node.attrs.start ?? 1 : 1;
       if (typeof start !== "number" || !Number.isInteger(start) || start < 1 || start > 1000000) return null;
       return { type, attrs: { start }, content };
+    }
+    if (advanced && (type === "paragraph" || type === "heading")) {
+      const input = companyRecord(node.attrs) ? node.attrs : {};
+      const textAlign = textAlignments.find(value => value === input.textAlign);
+      const level = type === "heading" ? (input.level === 3 ? 3 : 2) : undefined;
+      return { type, ...(content.length && { content }), ...((level || textAlign) && { attrs: { ...(level && { level }), ...(textAlign && { textAlign }) } }) };
     }
     return { type, ...(content.length && { content }) };
   }

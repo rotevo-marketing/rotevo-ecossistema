@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { businessModelReady, canvasKeys, newBusinessModel, publicBusinessModel, readBusinessModelDraft, validBusinessModelTransition } from "../../src/lib/planning/businessModel.ts";
+import { businessModelReady, businessModelRelations, businessMonetization, businessOverview, canvasKeys, newBusinessModel, publicBusinessModel, readBusinessModelDraft, validBusinessModelTransition } from "../../src/lib/planning/businessModel.ts";
+import { normalizeCompanyText } from "../../src/lib/planning/companyAnalysisRichText.ts";
 import { projectForActivePresentation } from "../../src/lib/security/projectForPresentation.ts";
 
 const primary = { ...newBusinessModel("primary"), name: "Empresa sintética", referenceDate: "2026-11-30",
@@ -65,4 +66,48 @@ test("02.02 aceita dados anteriores e conserva análise integrada formatada em t
   assert.equal(validBusinessModelTransition(next, { ...next, status: "approved", integratedAnalysis: edited }, undefined, undefined), false);
   const invalid = { type: "doc", content: [{ type: "script", text: "inválido" }] };
   assert.equal(readBusinessModelDraft({ ...next, integratedAnalysis: { ...edited, analysis: invalid } }), null);
+});
+
+test("02.02 conserva os dados antigos e consolida as relações por identificador de modelo", () => {
+  const reference = { ...draft, models: [{ ...primary, costs: [{ id: "ct", title: "Tecnologia", description: "Sistemas" }] }, secondary] };
+  const legacy = JSON.stringify(reference);
+  const overview = businessOverview(reference);
+  assert.deepEqual(overview.costs[0].modelIds, [primary.id]);
+  assert.deepEqual(businessModelRelations(overview, primary.id).map(item => item.id), ["r1", "ct"]);
+  assert.equal(JSON.stringify(reference), legacy);
+  assert.ok(readBusinessModelDraft(reference));
+  for (let count = 1; count <= 4; count++) {
+    const models = Array.from({ length: count }, (_, index) => ({ ...newBusinessModel(`mn-${index}`), name: `Modelo ${index}`, situation: index ? "developing" : "operating",
+      canvas: Object.fromEntries(canvasKeys.map(key => [key, [`${index}: ${key}`, "Texto completo ".repeat(46)]])), canvasContext: { segments: "Contexto" } }));
+    const modelIds = models.map(model => model.id);
+    const consolidated = { ...businessOverview({ models: [] }), name: "Empresa sintética", referenceDate: "2026-11-30", description: "Caracterização completa",
+      fronts: [{ id: "front", modelIds, title: "Frente compartilhada", description: "Atendimento", situation: "operating" }],
+      costs: [{ id: "shared", modelIds, title: "Tecnologia", description: "Sistemas", nature: "Compartilhada", caveats: "" }],
+      revenues: models.map((model, index) => ({ id: `rev-${index}`, modelId: model.id, title: "Assinatura", description: "Origem", payer: "Empresas",
+        monetization: "Assinatura", situation: index ? "unconfirmed" : "operating", notes: "", frequency: "Mensal", caveats: "" })),
+      extras: [{ id: "table", kind: "table", title: "Comparação", description: "", rows: [["Modelo", "Canal"], ["A", "Direto"]] }],
+    };
+    const value = { models, overview: consolidated, status: "draft" };
+    assert.deepEqual(readBusinessModelDraft(JSON.parse(JSON.stringify(value))), value);
+    assert.equal(businessModelReady(value), true);
+    assert.equal(businessMonetization(consolidated.revenues).length, Math.min(2, count));
+    assert.equal(businessModelRelations(consolidated, modelIds[0]).length, 3);
+    assert.equal(readBusinessModelDraft({ ...value, models: models.slice(1) }), null);
+    assert.deepEqual(readBusinessModelDraft({ ...value, models: models.slice().reverse() }).overview.costs[0].modelIds, modelIds);
+    const review = { ...value, status: "review" };
+    assert.equal(validBusinessModelTransition(value, review, undefined, undefined), true);
+    assert.equal(validBusinessModelTransition(review, { ...review, status: "approved", overview: { ...consolidated, name: "Mudança" } }, undefined, undefined), false);
+    assert.equal(validBusinessModelTransition(value, { models, status: "draft" }, undefined, undefined), false);
+  }
+});
+
+test("02.02 renderiza formatação avançada apenas a partir de atributos e marcas permitidos", () => {
+  const expected = { type: "doc", content: [{ type: "heading", attrs: { level: 2, textAlign: "center" }, content: [
+    { type: "text", text: "Título", marks: [{ type: "bold" }, { type: "strike" }] },
+  ] }, { type: "paragraph", attrs: { textAlign: "justify" } }] };
+  assert.deepEqual(normalizeCompanyText(expected, true), expected);
+  assert.equal(normalizeCompanyText(expected), null);
+  const outsideStyle = { ...expected.content[0], attrs: { level: 2, textAlign: "fixed", background: "red" } };
+  assert.deepEqual(normalizeCompanyText({ ...expected, content: [outsideStyle] }, true).content[0].attrs, { level: 2 });
+  assert.equal(normalizeCompanyText({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Link", marks: [{ type: "link", attrs: { href: "javascript:invalid" } }] }] }] }, true), null);
 });

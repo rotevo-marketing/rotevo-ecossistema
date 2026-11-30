@@ -1,0 +1,42 @@
+name: Rotevo V5 Notion presentation navigation (isolated, no deployment)
+on:
+  push:
+    branches: [fix/v5-planning-notion-pages-tabler-20261129]
+    paths:
+      - 'src/lib/planning/v5.ts'
+      - 'src/Components/strategic-editor/PlanningV5.tsx'
+      - 'src/Components/strategic-editor/PlanningV5.module.css'
+      - 'scripts/security/planning-v5-notion-pages.test.mjs'
+      - '.github/workflows/planning-v5-notion-navigation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  isolated-validation:
+    if: github.repository == 'rotevo-marketing/rotevo-ecossistema' && github.ref == 'refs/heads/fix/v5-planning-notion-pages-tabler-20261129'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: offline-build-placeholder
+      SUPABASE_SERVICE_ROLE_KEY: offline-build-placeholder
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install exact lockfile
+        run: npm ci --no-audit --no-fund
+      - name: Verify 13 strategic pages, ordering and Tabler icons
+        run: node --test scripts/security/planning-v5-notion-pages.test.mjs scripts/security/planning-v5-company-analysis.test.mjs
+      - name: TypeScript
+        run: npx --no-install tsc --noEmit
+      - name: Lint changed files
+        run: npx --no-install eslint src/lib/planning/v5.ts src/Components/strategic-editor/PlanningV5.tsx
+      - name: Build with offline loopback placeholders
+        run: npm run build
+      - name: Ensure no changes to dependencies or deployment guard
+        run: git diff --exit-code -- package.json package-lock.json vercel.json

@@ -1,6 +1,9 @@
 .root{display:grid;gap:1.25rem;min-width:0;color:var(--rv3-text,#e5e7eb)}
 .intro{display:flex;justify-content:space-between;align-items:center;gap:1rem;border-bottom:1px solid var(--rv3-border,#454545);padding-bottom:1rem}
 .intro p{font-size:.75rem;color:var(--rv3-muted,#9ca3af)}.intro h2{font-size:1.45rem;font-weight:700}
+.pageTitle { display:flex;align-items:center;gap:.7rem;min-width:0; }
+.pageTitle svg { flex:0 0 auto;color:currentColor; }
+.pageTitle span { min-width:0;overflow-wrap:anywhere; }
 .root button{border:1px solid var(--rv3-border,#474747);border-radius:.5rem;padding:.5rem .75rem;cursor:pointer}
 .intro button,.footer button{color:#fff;background:var(--rv3-accent,#7057ed);border-color:var(--rv3-accent,#7057ed);font-weight:600}
 .root button:disabled{opacity:.45;cursor:not-allowed}

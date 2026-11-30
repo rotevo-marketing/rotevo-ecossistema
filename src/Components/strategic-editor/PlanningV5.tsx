@@ -22,11 +22,12 @@ type Props = {
   editingTimeline?: ReactNode;
   preview?: boolean;
   onPreviewChange?: (value: boolean) => void;
+  showModeSwitcher?: boolean;
 };
 
 
 export default function PlanningV5({
-  project, timeline, editingTimeline, companyAnalysis, publishedCompanyAnalysis, onSaveCompanyAnalysis, onPublishCompanyAnalysis, preview = true, onPreviewChange,
+  project, timeline, editingTimeline, companyAnalysis, publishedCompanyAnalysis, onSaveCompanyAnalysis, onPublishCompanyAnalysis, preview = true, onPreviewChange, showModeSwitcher = true,
 }: Props) {
   const [selection, setSelection] = useState<string>("02.01");
   const [expanded, setExpanded] = useState<string | null>(selection.slice(0, 2));
@@ -38,7 +39,7 @@ export default function PlanningV5({
   const showCompanyAnalysis = page?.code === "02.01" && (!!onPreviewChange || !!companyAnalysis);
 
   return <section className={`rv-ui3 ${styles.workspace}`} aria-label="Planejamento Rotevo V5">
-    {onPreviewChange && <div className={styles.modes} role="group" aria-label="Modo do planejamento">
+    {onPreviewChange && showModeSwitcher && <div className={styles.modes} role="group" aria-label="Modo do planejamento">
       <button type="button" aria-pressed={!preview} onClick={() => onPreviewChange(false)}>Editar</button>
       <button type="button" aria-pressed={preview} onClick={() => onPreviewChange(true)}>Visualizar</button>
     </div>}

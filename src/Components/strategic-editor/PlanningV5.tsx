@@ -24,15 +24,14 @@ type Props = {
   onPreviewChange?: (value: boolean) => void;
 };
 
-const visibleStages = planningV5Stages.filter(stage => !stage.internal);
 
 export default function PlanningV5({
   project, timeline, editingTimeline, companyAnalysis, publishedCompanyAnalysis, onSaveCompanyAnalysis, onPublishCompanyAnalysis, preview = true, onPreviewChange,
 }: Props) {
-  const [selection, setSelection] = useState<string>(onPreviewChange ? "01.01" : "02.01");
+  const [selection, setSelection] = useState<string>("02.01");
   const [expanded, setExpanded] = useState<string | null>(selection.slice(0, 2));
-  const stages = preview ? visibleStages : planningV5Stages;
-  const expandedStage = preview && expanded === "01" ? "02" : expanded;
+  const stages = planningV5Stages;
+  const expandedStage = expanded;
   const stage = stages.find(item => item.pages.some(page => page.code === selection));
   const page = stage?.pages.find(item => item.code === selection);
   const activeTimeline = page?.code === V5_TIMELINE_PAGE;
@@ -48,14 +47,14 @@ export default function PlanningV5({
         {stages.map(item => <div className={styles.stage} key={item.code}>
           <button type="button" className={styles.stageButton} aria-expanded={expandedStage === item.code}
             onClick={() => setExpanded(expandedStage === item.code ? null : item.code)}>
-            <span>{item.code} | {item.title}</span>
+            <span className={styles.stageLabel}><RotevoTablerIcon name={item.icon} size={18} stroke={1.9}/>{item.title}</span>
             <RotevoTablerIcon name={expandedStage === item.code ? "chevron-up" : "chevron-down"} size={16}/>
           </button>
           {expandedStage === item.code && <ul className={styles.pages}>
             {item.pages.map(candidate => <li key={candidate.code}>
               <button type="button" aria-current={candidate.code === selection ? "page" : undefined}
                 onClick={() => setSelection(candidate.code)}>
-                <span className={styles.code}>{candidate.code}</span>{candidate.title}
+                <RotevoTablerIcon name={candidate.icon} size={17} stroke={1.8}/><span>{candidate.title}</span>
               </button>
             </li>)}
           </ul>}
@@ -63,7 +62,7 @@ export default function PlanningV5({
       </nav>
       <div className={styles.panel}>
         {page && !showCompanyAnalysis && <header className={styles.heading}>
-          <p>{stage?.code} | {stage?.title} · {page.code}</p>
+          <p className={styles.headingLabel}>{stage && <RotevoTablerIcon name={stage.icon} size={15} stroke={1.8}/>} {stage?.title}</p>
           <h2>{page.title}</h2>
         </header>}
         {showCompanyAnalysis

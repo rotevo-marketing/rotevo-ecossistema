@@ -52,6 +52,9 @@
 .heading { margin-bottom: 1rem; }
 .heading p { margin: 0; font-size: .75rem; }
 .heading h2 { margin: .25rem 0 0; font-size: clamp(1.125rem, 2vw, 1.5rem); font-weight: 650; }
+.pageTitle { display: flex; align-items: center; gap: .7rem; min-width: 0; }
+.pageTitle svg { flex: 0 0 auto; color: currentColor; }
+.pageTitle span { min-width: 0; overflow-wrap: anywhere; }
 .placeholder {
   display: grid;
   place-items: center;

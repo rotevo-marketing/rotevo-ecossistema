@@ -231,8 +231,8 @@
   color: #323647;
 }
 .admin-v2.rv-ui2.rv-ui3 .rv-ui2-sidebar .rv-ui2-nav-item[aria-current="page"] {
-  background: #F6F4FC;
-  color: #453B75;
+  background: var(--rv-nav-selected);
+  color: var(--rv-nav-text);
   font-weight: 600;
 }
 .admin-v2.rv-ui2.rv-ui3 .rv-ui2-sidebar .rv-ui2-nav-item[aria-current="page"]::before {
@@ -261,8 +261,8 @@
   background: #F6F7FB;
 }
 .admin-v2.rv-ui2.rv-ui3 .rv-ui3-mobile-nav button[aria-current="page"] {
-  background: #F6F4FC;
-  color: #453B75;
+  background: var(--rv-nav-selected);
+  color: var(--rv-nav-text);
   font-weight: 600;
 }
 
@@ -347,8 +347,8 @@
  color:#323647;
 }
 .client-portal-v2.rv-ui2.rv-ui3 .rv-ui2-sidebar .rv-ui2-nav-item[aria-current="page"] {
- background:#F6F4FC;
- color:#453B75;
+ background:var(--rv-nav-selected);
+ color:var(--rv-nav-text);
  font-weight:600;
  background-image:none;
 }
@@ -928,3 +928,59 @@ html[data-rotevo-appearance="dark"] .rv-ui3 .rv-ui3-meeting-quick .rv-meeting-li
 .rv-ui3 .rv-ui3-shared-checklist progress::-webkit-progress-value {background:var(--rv3-accent);}
 .rv-ui3 .rv-ui3-shared-checklist progress::-moz-progress-bar {background:var(--rv3-accent);}
 html[data-rotevo-appearance="dark"] .rv-ui3 .rv-ui3-client-summary-row {color:var(--rv3-text);}
+
+/* Shared UI3 navigation selection contract. Scoped to navigation, never action buttons. */
+.rv-ui3 {
+ --rv-nav-selected:#F1F2F5;
+ --rv-nav-hover:#F6F7FB;
+ --rv-nav-text:#323647;
+ --rv-nav-rail:#8173C8;
+ --rv-nav-rail-width:2px;
+ --rv-nav-radius:0px;
+}
+html[data-rotevo-appearance="dark"] .rv-ui3 {
+ --rv-nav-selected:#303034;
+ --rv-nav-hover:#252525;
+ --rv-nav-text:var(--rv3-text);
+ --rv-nav-rail:var(--rv3-violet);
+}
+.rv-ui3 :is(.rv-ui2-sidebar .rv-ui2-nav-item,.pw-global-nav .rv-ui2-nav-item,.rv-ui3-mobile-nav button,nav[aria-label="Navegação do portal"] .rv-ui2-nav-item,nav[aria-label="Etapas do planejamento"] button,.pw-document-nav .pw-doc-list>button,.planning-view-switch button) {
+ position:relative;
+ border-radius:var(--rv-nav-radius)!important;
+}
+.rv-ui3 :is(.rv-ui2-sidebar .rv-ui2-nav-item,.pw-global-nav .rv-ui2-nav-item,.rv-ui3-mobile-nav button,nav[aria-label="Navegação do portal"] .rv-ui2-nav-item,nav[aria-label="Etapas do planejamento"] button,.pw-document-nav .pw-doc-list>button,.planning-view-switch button):hover {
+ background:var(--rv-nav-hover)!important;
+ color:var(--rv-nav-text)!important;
+}
+.rv-ui3 :is(.rv-ui2-sidebar .rv-ui2-nav-item,.pw-global-nav .rv-ui2-nav-item,.rv-ui3-mobile-nav button,nav[aria-label="Navegação do portal"] .rv-ui2-nav-item,nav[aria-label="Etapas do planejamento"] button,.pw-document-nav .pw-doc-list>button)[aria-current="page"],
+.rv-ui3 .planning-view-switch button[aria-pressed="true"] {
+ background:var(--rv-nav-selected)!important;
+ background-image:none!important;
+ color:var(--rv-nav-text)!important;
+ box-shadow:none!important;
+ font-weight:600;
+}
+.rv-ui3 :is(.rv-ui2-sidebar .rv-ui2-nav-item,.pw-global-nav .rv-ui2-nav-item,.rv-ui3-mobile-nav button,nav[aria-label="Navegação do portal"] .rv-ui2-nav-item,nav[aria-label="Etapas do planejamento"] button,.pw-document-nav .pw-doc-list>button)[aria-current="page"]::before,
+.rv-ui3 .planning-view-switch button[aria-pressed="true"]::before {
+ content:"";
+ display:block!important;
+ position:absolute;
+ left:0;
+ top:8px;
+ bottom:8px;
+ width:var(--rv-nav-rail-width)!important;
+ background:var(--rv-nav-rail)!important;
+ border:0!important;
+ border-radius:0!important;
+ box-shadow:none!important;
+ transform:none!important;
+ pointer-events:none;
+}
+.rv-ui3 :is(.rv-ui2-sidebar .rv-ui2-nav-item,.pw-global-nav .rv-ui2-nav-item,.rv-ui3-mobile-nav button,nav[aria-label="Navegação do portal"] .rv-ui2-nav-item,nav[aria-label="Etapas do planejamento"] button,.pw-document-nav .pw-doc-list>button)[aria-current="page"]::after {
+ content:none!important;
+ display:none!important;
+}
+.rv-ui3 :is(.rv-ui2-sidebar .rv-ui2-nav-item,.pw-global-nav .rv-ui2-nav-item,nav[aria-label="Navegação do portal"] .rv-ui2-nav-item,nav[aria-label="Etapas do planejamento"] button,.pw-document-nav .pw-doc-list>button)[aria-current="page"] svg {
+ color:var(--rv-nav-text)!important;
+}
+.rv-ui3 .planning-view-switch {border-radius:0;background:transparent;}

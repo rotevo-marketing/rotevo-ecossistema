@@ -55,3 +55,28 @@ test("presentations show Tabler icons in both preview and editor, not numbering"
  assert.match(ui,/activeTimeline && preview && timeline/);
  assert.match(ui,/showCompanyAnalysis/);
 });
+
+test("approved icons render identically in sidebar and page title, including structured 02.01",()=>{
+ const approved={"02.01":"refresh","02.02":"briefcase","02.03":"tools","02.04":"users-group",
+ "02.05":"stethoscope","02.06":"shopping-cart","02.07":"folder-open","02.08":"search",
+ "02.09":"boxing-glove","02.10":"flexed-biceps","03.01":"target-arrow","03.02":"dna",
+ "03.03":"user","03.04":"flag","03.05":"user-check","03.06":"package",
+ "04.01":"user","04.02":"arrows-split","04.03":"dna","04.04":"device-analytics",
+ "04.05":"list","04.06":"chart-funnel","04.07":"speakerphone","04.08":"chart-dots-3",
+ "04.09":"bolt","05.01":"timeline-event-text","05.02":"currency-dollar"};
+ for(const page of planningV5Stages.flatMap(stage=>stage.pages)){
+  assert.equal(page.icon,approved[page.code],page.code);
+ }
+ const ui=readFileSync(new URL("../../src/Components/strategic-editor/PlanningV5.tsx",import.meta.url),"utf8");
+ const company=readFileSync(new URL("../../src/Components/strategic-editor/CompanyAnalysis0201.tsx",import.meta.url),"utf8");
+ const uiStyle=readFileSync(new URL("../../src/Components/strategic-editor/PlanningV5.module.css",import.meta.url),"utf8");
+ const companyStyle=readFileSync(new URL("../../src/Components/strategic-editor/CompanyAnalysis0201.module.css",import.meta.url),"utf8");
+ assert.match(ui,/name=\{candidate.icon\}/);
+ assert.match(ui,/name=\{page.icon\}/);
+ assert.match(ui,/className=\{styles.pageTitle\}/);
+ assert.match(ui,/CompanyAnalysis0201 icon=\{page.icon\}/);
+ assert.match(company,/RotevoTablerIcon name=\{icon\}/);
+ assert.match(company,/className=\{styles.pageTitle\}/);
+ assert.match(uiStyle,/\.pageTitle svg \{ flex: 0 0 auto; color: currentColor; \}/);
+ assert.match(companyStyle,/\.pageTitle svg \{ flex:0 0 auto;color:currentColor; \}/);
+});

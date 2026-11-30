@@ -40,6 +40,16 @@ Os registros rotulados `Página estratégica` (13 resumos) **não** são a fonte
 | 26 | Plano de Ação | 05.01 | Linha do Tempo |
 | 27 | Plano de Ação | 05.02 | Investimentos, Metas e Indicadores |
 
+## Refinamento visual aprovado (29/11/2026)
+
+- As **27 páginas** exibem um ícone junto ao nome no menu lateral e **o mesmo ícone junto ao título principal** quando a página é selecionada.
+- Estilo: traço outline, cor corrente do texto, sem círculo preenchido, destaque colorido ou numeração visível na navegação.
+- A página **Análise da Empresa (02.01)** possui componente próprio e recebeu o mesmo ajuste diretamente no cabeçalho, sem duplicação de títulos.
+- Mapeamento aprovado: `02.01 refresh`, `02.02 briefcase`, `02.03 tools`, `02.04 users-group`, `02.05 stethoscope`, `02.06 shopping-cart`, `02.07 folder-open`, `02.08 search`, `02.09 boxing-glove`, `02.10 flexed-biceps`, `03.01 target-arrow`, `03.02 dna`, `03.03 user`, `03.04 flag`, `03.05 user-check`, `03.06 package`, `04.01 user`, `04.02 arrows-split`, `04.03 dna`, `04.04 device-analytics`, `04.05 list`, `04.06 chart-funnel`, `04.07 speakerphone`, `04.08 chart-dots-3`, `04.09 bolt`, `05.01 timeline-event-text`, `05.02 currency-dollar`.
+- **Origem dos ícones:** sete SVGs oficiais adicionais do repositório Tabler sob MIT; duas exceções (`boxing-glove` e `flexed-biceps`) são desenhos SVG complementares de traço equivalente, pois não havia pictogramas exatos no catálogo oficial. Não afirmar que essas duas peças são SVGs oficiais Tabler.
+- O backend, as rotas de publicação, os dados reais e as permissões não foram alterados. `git.deploymentEnabled=false` preservado.
+- Validação do código: [GitHub Actions #46332519569](https://github.com/rotevo-marketing/rotevo-ecossistema/actions/runs/46332519569), testes de mapeamento e repetição dos ícones, TypeScript, lint e build aprovados. Homologação visual autenticada permanece pendente até haver ambiente apropriado e autorização para disponibilização.
+
 ## Fronteira da implementação
 
 - Catálogo V5 e navegação de **27 páginas** com ícones Tabler sem numeração visível. Os códigos internos continuam estáveis para evitar deslocamento de conteúdos persistidos.

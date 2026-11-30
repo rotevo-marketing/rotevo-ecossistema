@@ -1,0 +1,44 @@
+name: UI 3 planning shell header isolated validation
+on:
+  push:
+    branches: [fix/ui3-planning-shell-header-breadcrumbs-20261130]
+    paths:
+      - 'src/Components/admin/PlanningAdminShell.tsx'
+      - 'src/Components/admin/planning-shell-refinement.css'
+      - 'src/app/admin/planejamentos/[clientSlug]/page.tsx'
+      - 'src/app/admin/page.tsx'
+      - 'src/Components/strategic-editor/PlanningV5.tsx'
+      - 'scripts/security/ui3-planning-header-navigation.test.mjs'
+      - '.github/workflows/ui3-planning-shell-header.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  isolated-validation:
+    if: github.repository == 'rotevo-marketing/rotevo-ecossistema' && github.ref == 'refs/heads/fix/ui3-planning-shell-header-breadcrumbs-20261130'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: offline-build-placeholder
+      SUPABASE_SERVICE_ROLE_KEY: offline-build-placeholder
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install exact lockfile
+        run: npm ci --no-audit --no-fund
+      - name: UI contract checks
+        run: node --test scripts/security/ui3-planning-header-navigation.test.mjs scripts/security/planning-v5-notion-pages.test.mjs
+      - name: TypeScript
+        run: npx --no-install tsc --noEmit
+      - name: Lint changed components
+        run: npx --no-install eslint src/Components/admin/PlanningAdminShell.tsx src/app/admin/planejamentos/'[clientSlug]'/page.tsx src/app/admin/page.tsx src/Components/strategic-editor/PlanningV5.tsx
+      - name: Production build offline
+        run: npm run build
+      - name: No deployment or dependency changes
+        run: git diff --exit-code -- package.json package-lock.json vercel.json

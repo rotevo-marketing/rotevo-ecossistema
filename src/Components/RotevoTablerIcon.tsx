@@ -4,6 +4,70 @@
 import type { ReactNode } from "react";
 
 const artwork: Record<string, ReactNode> = {
+  // Official Tabler Icons: refresh (MIT)
+  "refresh": <>
+    <path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4" />
+    <path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4" />
+  </>,
+  // Official Tabler Icons: briefcase (MIT)
+  "briefcase": <>
+    <path d="M3 9a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2l0 -9" />
+    <path d="M8 7v-2a2 2 0 0 1 2 -2h4a2 2 0 0 1 2 2v2" />
+    <path d="M12 12l0 .01" />
+    <path d="M3 13a20 20 0 0 0 18 0" />
+  </>,
+  // Official Tabler Icons: tools (MIT)
+  "tools": <>
+    <path d="M3 21h4l13 -13a1.5 1.5 0 0 0 -4 -4l-13 13v4" />
+    <path d="M14.5 5.5l4 4" />
+    <path d="M12 8l-5 -5l-4 4l5 5" />
+    <path d="M7 8l-1.5 1.5" />
+    <path d="M16 12l5 5l-4 4l-5 -5" />
+    <path d="M16 17l-1.5 1.5" />
+  </>,
+  // Official Tabler Icons: stethoscope (MIT)
+  "stethoscope": <>
+    <path d="M6 4h-1a2 2 0 0 0 -2 2v3.5a5.5 5.5 0 0 0 11 0v-3.5a2 2 0 0 0 -2 -2h-1" />
+    <path d="M8 15a6 6 0 1 0 12 0v-3" />
+    <path d="M11 3v2" />
+    <path d="M6 3v2" />
+    <path d="M18 10a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" />
+  </>,
+  // Official Tabler Icons: shopping-cart (MIT)
+  "shopping-cart": <>
+    <path d="M4 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" />
+    <path d="M15 19a2 2 0 1 0 4 0a2 2 0 1 0 -4 0" />
+    <path d="M17 17h-11v-14h-2" />
+    <path d="M6 5l14 1l-1 7h-13" />
+  </>,
+  // Official Tabler Icons: dna (MIT)
+  "dna": <>
+    <path d="M14.828 14.828a4 4 0 1 0 -5.656 -5.656a4 4 0 0 0 5.656 5.656" />
+    <path d="M9.172 20.485a4 4 0 1 0 -5.657 -5.657" />
+    <path d="M14.828 3.515a4 4 0 0 0 5.657 5.657" />
+  </>,
+  // Official Tabler Icons: package (MIT)
+  "package": <>
+    <path d="M12 3l8 4.5l0 9l-8 4.5l-8 -4.5l0 -9l8 -4.5" />
+    <path d="M12 12l8 -4.5" />
+    <path d="M12 12l0 9" />
+    <path d="M12 12l-8 -4.5" />
+    <path d="M16 5.25l-8 4.5" />
+  </>,
+  // Rotevo supplemental outline, adapted to match the Tabler 24x24 grid:
+  // the official Tabler set has no exact boxing glove or flexed biceps glyph.
+  "boxing-glove": <>
+    <path d="M8 19h9v3H8z" />
+    <path d="M8 19c-2.5 -1 -4 -3.5 -4 -7.5v-2.5c0 -1.7 1.2 -3 2.8 -3.2c.8 -2.2 2.7 -3.8 5.2 -3.8c3.8 0 6 2.8 6 6.2v2.3c1.8 .4 3 1.7 3 3.6c0 2.7 -1.5 4.9 -4 5.9" />
+    <path d="M6 9c2.7 0 4.4 1.7 4.4 4c0 1.5 -.7 2.6 -1.7 3.3" />
+    <path d="M18 10.5c-1.7 -.5 -3 .3 -3.4 1.6" />
+  </>,
+  "flexed-biceps": <>
+    <path d="M4 20v-5.5c0 -2 1.2 -3.5 3 -4.5l2.5 -1.5c.6 -.3 1.5 -.1 1.8 .5l1.2 2.3" />
+    <path d="M11 11c.7 -2.8 2.2 -4.7 4.7 -4.7c2.8 0 4.8 2.2 4.8 5.3c0 4.6 -3.3 8.4 -8 8.4H4" />
+    <path d="M13.1 10.9c.8 -.7 1.7 -1.1 2.7 -1.1c1.4 0 2.4 .8 2.8 2" />
+    <path d="M7 10l-2 -3.5l2 -2.5l4 2" />
+  </>,
   "sun": <><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></>,
   "moon": <path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/>,
   "device-desktop": <><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M7 21h10m-5-4v4"/></>,
@@ -329,7 +393,7 @@ const artwork: Record<string, ReactNode> = {
   </>,
 };
 
-export type RotevoIconName = "sun" | "moon" | "device-desktop" | "dots" | "archive" | "restore" | "external-link" | "menu-2" | "chevron-left" | "chevron-right" | "file-text" | "eye" | "chevron-down" | "chevron-up" | "arrow-left" | "check" | "bell" | "h-2" | "align-left" | "table" | "photo" | "chart-bar" | "bulb" | "arrows-split" | "number-123" | "folder-lock" | "key" | "logout" | "folder-open" | "lock" | "users" | "users-group" | "list-check" | "calendar" | "currency-dollar" | "rocket" | "alert-circle" | "lifebuoy" | "hourglass" | "clock" | "square-rounded-plus" | "search" | "filter" | "user-check" | "folder" | "arrows-sort" | "list" | "layout-kanban" | "calendar-week" | "flag" | "link" | "message-circle" | "circle-check" | "view-360-arrow" | "history" | "x" | "layout-dashboard" | "report" | "shopping-bag" | "filter-2-search" | "user" | "shape" | "target-arrow" | "brand-instagram" | "brand-youtube" | "brand-linkedin" | "speakerphone" | "chart-funnel" | "bolt" | "chart-pie" | "chart-dots-3" | "device-analytics" | "alert-square-rounded" | "timeline-event-text" | "calendar-heart";
+export type RotevoIconName = "refresh" | "briefcase" | "tools" | "stethoscope" | "shopping-cart" | "dna" | "package" | "boxing-glove" | "flexed-biceps" | "sun" | "moon" | "device-desktop" | "dots" | "archive" | "restore" | "external-link" | "menu-2" | "chevron-left" | "chevron-right" | "file-text" | "eye" | "chevron-down" | "chevron-up" | "arrow-left" | "check" | "bell" | "h-2" | "align-left" | "table" | "photo" | "chart-bar" | "bulb" | "arrows-split" | "number-123" | "folder-lock" | "key" | "logout" | "folder-open" | "lock" | "users" | "users-group" | "list-check" | "calendar" | "currency-dollar" | "rocket" | "alert-circle" | "lifebuoy" | "hourglass" | "clock" | "square-rounded-plus" | "search" | "filter" | "user-check" | "folder" | "arrows-sort" | "list" | "layout-kanban" | "calendar-week" | "flag" | "link" | "message-circle" | "circle-check" | "view-360-arrow" | "history" | "x" | "layout-dashboard" | "report" | "shopping-bag" | "filter-2-search" | "user" | "shape" | "target-arrow" | "brand-instagram" | "brand-youtube" | "brand-linkedin" | "speakerphone" | "chart-funnel" | "bolt" | "chart-pie" | "chart-dots-3" | "device-analytics" | "alert-square-rounded" | "timeline-event-text" | "calendar-heart";
 
 export function RotevoTablerIcon({name, size=24, stroke=2.3, className=""}: {
   name:RotevoIconName; size?:number; stroke?:number; className?:string

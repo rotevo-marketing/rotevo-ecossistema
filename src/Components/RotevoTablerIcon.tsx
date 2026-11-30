@@ -4,6 +4,8 @@
 import type { ReactNode } from "react";
 
 const artwork: Record<string, ReactNode> = {
+  // Official Tabler Outline `stack` artwork, used as Layers in 02.01.
+  "layers": <><path d="M12 6l-8 4l8 4l8 -4l-8 -4" /><path d="M4 14l8 4l8 -4" /></>,
   // Official Tabler Icons: refresh (MIT)
   "refresh": <>
     <path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4" />
@@ -396,7 +398,7 @@ const artwork: Record<string, ReactNode> = {
 export type RotevoIconName = "refresh" | "briefcase" | "tools" | "stethoscope" | "shopping-cart" | "dna" | "package" | "boxing-glove" | "flexed-biceps" | "sun" | "moon" | "device-desktop" | "dots" | "archive" | "restore" | "external-link" | "menu-2" | "chevron-left" | "chevron-right" | "file-text" | "eye" | "chevron-down" | "chevron-up" | "arrow-left" | "check" | "bell" | "h-2" | "align-left" | "table" | "photo" | "chart-bar" | "bulb" | "arrows-split" | "number-123" | "folder-lock" | "key" | "logout" | "folder-open" | "lock" | "users" | "users-group" | "list-check" | "calendar" | "currency-dollar" | "rocket" | "alert-circle" | "lifebuoy" | "hourglass" | "clock" | "square-rounded-plus" | "search" | "filter" | "user-check" | "folder" | "arrows-sort" | "list" | "layout-kanban" | "calendar-week" | "flag" | "link" | "message-circle" | "circle-check" | "view-360-arrow" | "history" | "x" | "layout-dashboard" | "report" | "shopping-bag" | "filter-2-search" | "user" | "shape" | "target-arrow" | "brand-instagram" | "brand-youtube" | "brand-linkedin" | "speakerphone" | "chart-funnel" | "bolt" | "chart-pie" | "chart-dots-3" | "device-analytics" | "alert-square-rounded" | "timeline-event-text" | "calendar-heart";
 
 export function RotevoTablerIcon({name, size=24, stroke=2.3, className=""}: {
-  name:RotevoIconName; size?:number; stroke?:number; className?:string
+  name:RotevoIconName | "layers"; size?:number; stroke?:number; className?:string
 }) {
   return <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"
     width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"

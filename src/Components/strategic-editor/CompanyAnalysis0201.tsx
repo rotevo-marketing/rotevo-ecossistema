@@ -1,70 +1,161 @@
 "use client";
-import {useState, type ReactNode} from "react";
-import {EMPTY_COMPANY_ANALYSIS,parseCompanyAnalysis,type CompanyAnalysis,type NamedNote,type OrganizationalEntry} from "@/lib/planning/companyAnalysis";
-import styles from "./CompanyAnalysis0201.module.css";
-import {RotevoTablerIcon,type RotevoIconName} from "@/Components/RotevoTablerIcon";
 
-type Props={icon?:RotevoIconName;value?:CompanyAnalysis|null;published?:boolean;preview:boolean;onSave?:(value:CompanyAnalysis)=>Promise<void>;onPublish?:()=>Promise<void>};
-const blocks=[["identity","Caracterização Empresarial"],["history","Trajetória e Evolução"],["organization","Estrutura e Organização"],["governance","Governança e Decisões"],["conditions","Estágio e Condições Atuais"],["synthesis","Síntese da Análise"]] as const;
-const newId=()=>typeof crypto!=="undefined" && "randomUUID" in crypto?crypto.randomUUID():String(Date.now())+"-"+Math.random().toString(36).slice(2);
-const has=(text?:string)=>Boolean(text?.trim());
-const nonempty=(items:NamedNote[])=>items.filter(item=>has(item.title)||has(item.description));
-function Field({label,value,onChange,multiline=false,helper}:{label:string;value:string;onChange:(value:string)=>void;multiline?:boolean;helper?:string}){
- return <label className={styles.field}><span>{label}</span>{multiline?<textarea rows={3} value={value} onChange={event=>onChange(event.target.value)} maxLength={12000}/>:<input value={value} onChange={event=>onChange(event.target.value)} maxLength={12000}/>}{helper&&<small>{helper}</small>}</label>;
+import { useRef, useState } from "react";
+import { RotevoTablerIcon, type RotevoIconName } from "@/Components/RotevoTablerIcon";
+import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
+import {
+  companyAnalysisForEditing, companyAnalysisForPresentation, companyAnalysisHasContent, companyAnalysisReviewReady,
+  companyAreaStatuses, sameCompanyData, validCompanyAnalysis, type AreaStatus, type CompanyAnalysis,
+  type CompanyAnalysisDraft, type CompanyAnalysisReview, type CompanyArea,
+} from "@/lib/planning/companyAnalysis";
+import { emptyCompanyText } from "@/lib/planning/companyAnalysisRichText";
+import CompanyAnalysisRichEditor from "./CompanyAnalysisRichEditor";
+import CompanyAnalysis0201Presentation from "./CompanyAnalysis0201Presentation";
+import styles from "./CompanyAnalysis0201.module.css";
+
+type Props = {
+  icon?: RotevoIconName;
+  value?: CompanyAnalysis | null;
+  published?: boolean;
+  preview: boolean;
+  onSave?: (value: CompanyAnalysisDraft) => Promise<void>;
+  onPublish?: () => Promise<void>;
+};
+
+const statuses: Record<CompanyAnalysisReview, string> = { draft: "Rascunho", review: "Em revisão", approved: "Aprovada" };
+
+function downloadOriginal(value: Record<string, unknown>) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(value, null, 2)], { type: "application/json" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "analise-da-empresa-versao-anterior.json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-function Repeater<T extends NamedNote>({label,items,onChange,render,newItem}:{label:string;items:T[];onChange:(items:T[])=>void;render:(item:T,onPatch:(patch:Partial<T>)=>void)=>ReactNode;newItem:()=>T}){
- const update=(i:number,patch:Partial<T>)=>onChange(items.map((item,j)=>j===i?{...item,...patch}:item));
- return <div className={styles.repeater}><div className={styles.repeatHeading}><h4>{label}</h4><button type="button" onClick={()=>onChange([...items,newItem()])}>+ Adicionar</button></div>
- {items.map((item,i)=><div className={styles.repeatItem} key={item.id}>
-   {render(item,patch=>update(i,patch))}
-   <div className={styles.repeatActions}><button type="button" disabled={i===0} onClick={()=>{const a=[...items];[a[i-1],a[i]]=[a[i],a[i-1]];onChange(a);}}>Subir</button><button type="button" disabled={i===items.length-1} onClick={()=>{const a=[...items];[a[i+1],a[i]]=[a[i],a[i+1]];onChange(a);}}>Descer</button><button type="button" onClick={()=>onChange(items.filter((_,j)=>j!==i))}>Remover</button></div>
- </div>)}</div>;
-}
-const note=():NamedNote=>({id:newId(),title:"",description:""});
-function Heading({number,title}:{number:number;title:string}){return <div className={styles.blockHeading}><span>{String(number).padStart(2,"0")}</span><h3>{title}</h3></div>;}
-function Empty(){return <p className={styles.empty}>Informação ainda não preenchida.</p>;}
-function TextBlock({label,text}:{label:string;text:string}){return has(text)?<div className={styles.textBlock}><h4>{label}</h4><p>{text}</p></div>:null;}
-function NoteList({items}:{items:NamedNote[]}){const a=nonempty(items);return a.length?<div className={styles.noteGrid}>{a.map(item=><article key={item.id}><h4>{item.title}</h4>{has(item.description)&&<p>{item.description}</p>}</article>)}</div>:null;}
-export default function CompanyAnalysis0201({icon="refresh",value,published=false,preview,onSave,onPublish}:Props){
- const [draft,setDraft]=useState<CompanyAnalysis>(()=>parseCompanyAnalysis(value??EMPTY_COMPANY_ANALYSIS));
- const [saving,setSaving]=useState(false),[publishing,setPublishing]=useState(false),[notice,setNotice]=useState("");
- const changed=JSON.stringify(draft)!==JSON.stringify(parseCompanyAnalysis(value));
- const patch=<K extends keyof CompanyAnalysis>(section:K,changes:Partial<CompanyAnalysis[K]>)=>setDraft(current=>({...current,[section]:{...current[section],...changes}}));
- const field=<K extends keyof CompanyAnalysis>(section:K,key:keyof CompanyAnalysis[K],label:string,multiline=false,helper?:string)=>{
-   const source=draft[section] as unknown as Record<string,unknown>;
-   return <Field label={label} value={String(source[key as string]??"")} multiline={multiline} helper={helper} onChange={text=>patch(section,{[key]:text} as Partial<CompanyAnalysis[K]>)}/>;
- };
- const groups=preview?parseCompanyAnalysis(value??draft):draft;
- const blockHasContent=(id:keyof CompanyAnalysis)=>Object.values(groups[id] as unknown as Record<string,unknown>).some(v=>(typeof v==="string"&&has(v))||(Array.isArray(v)&&v.some(item=>item&&typeof item==="object"&&("title" in item)&&has(item.title))));
- const duration=groups.identity.founded.trim().match(/^\d{4}$/);
- const years=duration?new Date().getFullYear()-Number(duration[0]):null;
- async function save(){if(!onSave||saving)return;setSaving(true);setNotice("");try{await onSave(draft);setNotice("Análise da Empresa salva.");}catch(e){setNotice(e instanceof Error?e.message:"Não foi possível salvar. Tente novamente.");}finally{setSaving(false);}}
- async function publish(){if(!onPublish||publishing||changed)return;setPublishing(true);setNotice("");try{await onPublish();setNotice("Versão da página disponibilizada. O acesso do cliente depende também da publicação do planejamento.");}catch(e){setNotice(e instanceof Error?e.message:"Não foi possível disponibilizar a página.");}finally{setPublishing(false);}}
- const orgKinds={department:"Departamento",workstream:"Frente de atuação",person:"Pessoa e função",external:"Apoio externo"};
- return <div className={styles.root}>
-  <header className={styles.intro}><div><p>PLANEJAMENTO V5 · 02.01</p><h2 className={styles.pageTitle}><RotevoTablerIcon name={icon} size={26} stroke={1.8}/><span>Análise da Empresa</span></h2>{!preview&&<small>{published?"Uma versão anterior ou atual foi disponibilizada.":"Página não disponibilizada ao cliente."}</small>}</div>{!preview&&<div className={styles.topActions}><button type="button" onClick={()=>void save()} disabled={!onSave||saving}>{saving?"Salvando…":"Salvar rascunho"}</button>{onPublish&&<button type="button" onClick={()=>void publish()} disabled={publishing||saving||changed||!value}>{publishing?"Disponibilizando…":"Disponibilizar página"}</button>}</div>}</header>
-  {notice&&<p role="status" className={styles.notice}>{notice}</p>}
-  {blocks.map(([id,title],i)=>!preview||blockHasContent(id)?<section key={id} className={styles.block} aria-label={title}><Heading number={i+1} title={title}/>
-   {!preview&&id==="identity"&&<div className={styles.fields}>
-     {field("identity","displayName","Nome de apresentação")}{field("identity","mainActivity","Atividade principal")}{field("identity","businessNature","Natureza do negócio")}
-     {field("identity","sector","Setor")}{field("identity","specialty","Ramo específico")}{field("identity","niche","Especialização ou nicho")}
-     {field("identity","founded","Ano de fundação / início",false,"Informe apenas a precisão conhecida.")}{field("identity","referenceLocation","Localização de referência")}{field("identity","geographicScope","Abrangência geográfica")}
-     {field("identity","operatingMode","Modalidade principal de atuação")}{field("identity","deliveryProfile","Atendimento e entrega",true)}
-     <div className={styles.wide}><Repeater label="Características distintivas atuais" items={draft.identity.traits} onChange={items=>patch("identity",{traits:items})} newItem={note} render={(item,change)=><><Field label="Característica objetiva" value={item.title} onChange={title=>change({title})}/><Field label="Descrição" value={item.description} onChange={description=>change({description})} multiline/><Field label="Fundamentação interna (não publicada)" value={item.evidence??""} onChange={evidence=>change({evidence})} multiline/></>}/></div>
-     <div className={styles.wide}>{field("identity","summary","Síntese empresarial",true)}</div>
+
+export default function CompanyAnalysis0201({ icon = "refresh", value, published = false, preview, onSave, onPublish }: Props) {
+  const [draft, setDraft] = useState(() => companyAnalysisForEditing(value));
+  const [baseline, setBaseline] = useState(draft);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<{ message: string; error?: boolean } | null>(null);
+  const lock = useRef(false);
+  const pending = !sameCompanyData(draft, baseline);
+  const needsFirstSave = !!value && !("formatVersion" in value && value.formatVersion === 3 && "reviewStatus" in value);
+  useUnsavedChanges(!!onSave && pending);
+
+  function update(change: Partial<CompanyAnalysisDraft>) {
+    setDraft(previous => ({ ...previous, ...change, reviewStatus: "draft" }));
+  }
+
+  function changeArea(id: string, change: Partial<CompanyArea>) {
+    update({ areas: draft.areas.map(area => area.id === id ? { ...area, ...change } : area) });
+  }
+
+  function moveArea(index: number, offset: number) {
+    const areas = [...draft.areas];
+    const [area] = areas.splice(index, 1);
+    areas.splice(index + offset, 0, area);
+    update({ areas });
+  }
+
+  async function perform(action: () => Promise<void>, message: string) {
+    if (lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    setNotice(null);
+    try {
+      await action();
+      setNotice({ message });
+    } catch (cause) {
+      setNotice({ error: true, message: cause instanceof Error ? cause.message : "Não foi possível concluir. Tente novamente." });
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
+
+  function persist(reviewStatus: CompanyAnalysisReview, message: string) {
+    if (!onSave) return;
+    const next = { ...draft, reviewStatus };
+    if (!validCompanyAnalysis(next)) {
+      setNotice({ error: true, message: "Confira o tamanho e os campos da análise antes de salvar." });
+      return;
+    }
+    void perform(async () => {
+      await onSave(next);
+      setBaseline(next);
+      setDraft(next);
+    }, message);
+  }
+
+  const visible = onSave ? draft : companyAnalysisForPresentation(value);
+  const ready = companyAnalysisReviewReady(draft);
+  return <div className={styles.root}>
+    <header className={styles.intro}>
+      <h2 className={styles.pageTitle}><RotevoTablerIcon name={icon} size={26} stroke={1.8} /><span>Análise da Empresa</span></h2>
+      <p>Compreenda a realidade atual do negócio e os fatores que influenciam seu funcionamento.</p>
+    </header>
+    {onSave && <div className={styles.editorial}>
+      <div>
+        <strong>{statuses[draft.reviewStatus]}</strong>
+        {pending && <p>Alterações não salvas.</p>}
+        {published && <p>Existe uma versão disponibilizada ao cliente.</p>}
+      </div>
+      {!preview && <div className={styles.actions}>
+        <button type="button" className={styles.primaryButton} disabled={busy || (!pending && !needsFirstSave)} onClick={() => persist("draft", "Rascunho salvo.")}>Salvar rascunho</button>
+        {draft.reviewStatus === "draft" && <button type="button" disabled={busy || pending || !ready || !value || needsFirstSave} onClick={() => persist("review", "Análise enviada para revisão.")}>Enviar para revisão</button>}
+        {draft.reviewStatus === "review" && <button type="button" disabled={busy || pending || !ready} onClick={() => persist("approved", "Análise aprovada.")}>Aprovar análise</button>}
+        {draft.reviewStatus !== "draft" && <button type="button" disabled={busy || pending} onClick={() => persist("draft", "Rascunho reaberto.")}>Reabrir rascunho</button>}
+        {onPublish && draft.reviewStatus === "approved" && <button type="button" disabled={busy || pending || !ready} onClick={() => {
+          if (window.confirm("Disponibilizar a versão aprovada da Análise da Empresa?")) void perform(onPublish, "Página disponibilizada conforme o acesso configurado para o planejamento.");
+        }}>Disponibilizar página</button>}
+      </div>}
     </div>}
-   {preview&&id==="identity"&&<div><h3 className={styles.entityTitle}>{groups.identity.displayName || "Empresa"}</h3><TextBlock label="Atividade principal" text={groups.identity.mainActivity}/><div className={styles.attributes}>{([["Natureza",groups.identity.businessNature],["Setor",groups.identity.sector],["Ramo",groups.identity.specialty],["Nicho",groups.identity.niche],["Início",groups.identity.founded],["Tempo de atuação",years!==null&&years>=0&&years<300?years+" anos":""],["Localização",groups.identity.referenceLocation],["Abrangência",groups.identity.geographicScope],["Modalidade",groups.identity.operatingMode],["Atendimento",groups.identity.deliveryProfile]] as const).filter(([,v])=>has(v)).map(([label,txt])=><div key={label}><span>{label}</span><strong>{txt}</strong></div>)}</div><NoteList items={groups.identity.traits}/><TextBlock label="Caracterização da empresa" text={groups.identity.summary}/></div>}
-   {!preview&&id==="history"&&<><Repeater label="Marcos da trajetória" items={draft.history.milestones} onChange={milestones=>patch("history",{milestones})} newItem={()=>({...note(),period:""})} render={(item,change)=><><Field label="Ano, mês/ano, data ou período" value={item.period} onChange={period=>change({period})}/><Field label="Acontecimento" value={item.title} onChange={title=>change({title})}/><Field label="Descrição resumida" value={item.description} onChange={description=>change({description})} multiline/></>}/>{field("history","reading","Leitura editorial da trajetória",true)}</>}
-   {preview&&id==="history"&&<><div className={styles.timeline}>{groups.history.milestones.filter(m=>has(m.title)).map(m=><div className={styles.milestone} key={m.id}><time>{m.period}</time><span className={styles.dot}/><div><h4>{m.title}</h4><p>{m.description}</p></div></div>)}</div><TextBlock label="Leitura da trajetória" text={groups.history.reading}/></>}
-   {!preview&&id==="organization"&&<><div className={styles.fields}>{field("organization","organizationName","Nome da organização")}{field("organization","lead","Responsável principal")}{field("organization","leadRole","Papel ou função")}{field("organization","description","Descrição da organização atual",true)}</div><Repeater<OrganizationalEntry> label="Elementos organizacionais" items={draft.organization.entries} onChange={entries=>patch("organization",{entries})} newItem={()=>({...note(),kind:"workstream" as const})} render={(item,change)=><><label className={styles.field}>Classificação<select value={item.kind} onChange={e=>change({kind:e.target.value as typeof item.kind})}>{Object.entries(orgKinds).map(([key,title])=><option key={key} value={key}>{title}</option>)}</select></label><Field label="Título / função" value={item.title} onChange={title=>change({title})}/><Field label="Descrição" value={item.description} onChange={description=>change({description})} multiline/><label className={styles.field}>Vínculo hierárquico conhecido (opcional)<select value={item.parentId??""} onChange={e=>change({parentId:e.target.value})}><option value="">Sem relação informada</option>{draft.organization.entries.filter(e=>e.id!==item.id&&has(e.title)).map(e=><option key={e.id} value={e.id}>{e.title}</option>)}</select></label></>}/></>}
-   {preview&&id==="organization"&&<div><div className={styles.orgLead}><strong>{groups.organization.organizationName}</strong><p>{groups.organization.lead}{has(groups.organization.leadRole)?" · "+groups.organization.leadRole:""}</p><p>{groups.organization.description}</p></div><div className={styles.orgGrid}>{groups.organization.entries.filter(e=>has(e.title)).map(e=><div key={e.id}><small>{orgKinds[e.kind]}</small><h4>{e.title}</h4><p>{e.description}</p>{e.parentId&&<small>Vinculado a: {groups.organization.entries.find(row=>row.id===e.parentId)?.title??"Não informado"}</small>}</div>)}</div></div>}
-   {!preview&&id==="governance"&&<><div className={styles.fields}>{field("governance","summary","Como as decisões são tomadas?",true)}{field("governance","decisionMakers","Responsáveis pelas decisões")}</div><Repeater label="Responsabilidades decisórias" items={draft.governance.responsibilities} onChange={responsibilities=>patch("governance",{responsibilities})} newItem={()=>({...note(),responsible:""})} render={(item,change)=><><Field label="Assunto / dimensão" value={item.title} onChange={title=>change({title})}/><Field label="Responsável" value={item.responsible} onChange={responsible=>change({responsible})}/><Field label="Observação" value={item.description} onChange={description=>change({description})} multiline/></>}/>{field("governance","conclusion","Conclusão do modelo decisório",true)}</>}
-   {preview&&id==="governance"&&<><TextBlock label="Modelo de decisão" text={groups.governance.summary}/><TextBlock label="Responsáveis" text={groups.governance.decisionMakers}/><div className={styles.governance}>{groups.governance.responsibilities.filter(r=>has(r.title)).map(r=><div key={r.id}><strong>{r.title}</strong><span>{r.responsible}</span><p>{r.description}</p></div>)}</div><TextBlock label="Conclusão" text={groups.governance.conclusion}/></>}
-   {!preview&&id==="conditions"&&<><div className={styles.fields}>{field("conditions","stage","Caracterização do estágio atual")}{field("conditions","description","Descrição complementar",true)}</div><Repeater label="Condições e condicionantes" items={draft.conditions.items} onChange={items=>patch("conditions",{items})} newItem={()=>({...note(),caveat:""})} render={(item,change)=><><Field label="Condicionante" value={item.title} onChange={title=>change({title})}/><Field label="Descrição objetiva" value={item.description} onChange={description=>change({description})} multiline/><Field label="Ressalva, se necessária" value={item.caveat??""} onChange={caveat=>change({caveat})} multiline/></>}/></>}
-   {preview&&id==="conditions"&&<><TextBlock label="Estágio atual" text={groups.conditions.stage}/><TextBlock label="Condições atuais" text={groups.conditions.description}/><NoteList items={groups.conditions.items}/>{groups.conditions.items.filter(m=>has(m.caveat)).map(m=><p key={m.id} className={styles.caveat}>Ressalva: {m.caveat}</p>)}</>}
-   {!preview&&id==="synthesis"&&<><div className={styles.fields}>{field("synthesis","conclusion","Conclusão principal",true)}{field("synthesis","explanation","Descrição analítica complementar",true)}</div><Repeater label="Principais constatações" items={draft.synthesis.findings} onChange={findings=>patch("synthesis",{findings})} newItem={note} render={(item,change)=><><Field label="Constatação" value={item.title} onChange={title=>change({title})}/><Field label="Explicação" value={item.description} onChange={description=>change({description})} multiline/></>}/>{field("synthesis","caveats","Ressalvas relevantes",true)}</>}
-   {preview&&id==="synthesis"&&<><div className={styles.conclusion}>{groups.synthesis.conclusion||"Conclusão ainda não informada."}</div><TextBlock label="Análise" text={groups.synthesis.explanation}/><NoteList items={groups.synthesis.findings}/><TextBlock label="Ressalvas" text={groups.synthesis.caveats}/></>}
-  </section>:null)}
-  {!preview&&<div className={styles.footer}><button type="button" onClick={()=>void save()} disabled={saving||!onSave}>{saving?"Salvando…":"Salvar rascunho"}</button></div>}
- </div>;
+    {notice && <p className={styles.notice} role={notice.error ? "alert" : "status"}>{notice.message}</p>}
+    <div className={styles.overview}>
+      <h3>Visão geral da empresa</h3>
+      {preview ? <>
+        <CompanyAnalysis0201Presentation value={visible} />
+        {!companyAnalysisHasContent(visible) && <p className={styles.hint}>A análise ainda não foi preenchida.</p>}
+      </> : <div className={styles.fields} inert={busy}>
+        <section className={styles.block} aria-label="Sobre a empresa">
+          <CompanyAnalysisRichEditor label="Sobre a empresa" value={draft.about} onChange={about => update({ about })} />
+        </section>
+        <section className={styles.block} aria-label="Áreas de atuação">
+          <div className={styles.blockHeader}>
+            <h4>Áreas de atuação</h4>
+            <button type="button" disabled={draft.areas.length >= 500} onClick={() => update({ areas: [...draft.areas, { id: crypto.randomUUID(), name: "", description: emptyCompanyText(), status: "" }] })}>Adicionar área</button>
+          </div>
+          {draft.areas.map((area, index) => <fieldset className={styles.areaFields} key={area.id}>
+            <legend>{area.name.trim() || `Área ${index + 1}`}</legend>
+            <div className={styles.areaMetadata}>
+              <label className={styles.field}>Nome da área<input value={area.name} maxLength={160} onChange={event => changeArea(area.id, { name: event.target.value })} /></label>
+              <label className={styles.field}>Situação atual<select value={area.status} onChange={event => changeArea(area.id, { status: event.target.value as AreaStatus })}>
+                {Object.entries(companyAreaStatuses).map(([status, label]) => <option key={status} value={status}>{label}</option>)}
+              </select></label>
+            </div>
+            <CompanyAnalysisRichEditor label="Descrição da área" value={area.description} onChange={description => changeArea(area.id, { description })} />
+            <div className={styles.actions}>
+              <button type="button" aria-label={`Subir área ${index + 1}`} disabled={index === 0} onClick={() => moveArea(index, -1)}>Subir</button>
+              <button type="button" aria-label={`Descer área ${index + 1}`} disabled={index + 1 === draft.areas.length} onClick={() => moveArea(index, 1)}>Descer</button>
+              <button type="button" aria-label={`Excluir área ${index + 1}`} onClick={() => {
+                if (window.confirm("Excluir esta área do rascunho?")) update({ areas: draft.areas.filter(item => item.id !== area.id) });
+              }}>Excluir</button>
+            </div>
+          </fieldset>)}
+          {!draft.areas.length && <p className={styles.hint}>Nenhuma área cadastrada.</p>}
+          {!ready && draft.areas.some(area => !area.name.trim()) && <p className={styles.hint}>Preencha o nome das áreas com descrição antes de enviar para revisão.</p>}
+        </section>
+        <section className={styles.block} aria-label="Contexto empresarial atual">
+          <CompanyAnalysisRichEditor label="Contexto empresarial atual" value={draft.context} onChange={context => update({ context })} />
+        </section>
+        <section className={styles.block} aria-label="Análise geral da empresa">
+          <CompanyAnalysisRichEditor label="Análise geral da empresa" value={draft.conclusion} onChange={conclusion => update({ conclusion })} />
+        </section>
+      </div>}
+    </div>
+    {!preview && draft.legacySnapshot && <div className={styles.archive}>
+      <button type="button" onClick={() => { if (draft.legacySnapshot) downloadOriginal(draft.legacySnapshot); }}>Baixar dados da versão anterior</button>
+    </div>}
+  </div>;
 }

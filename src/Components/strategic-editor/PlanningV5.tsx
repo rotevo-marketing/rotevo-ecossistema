@@ -6,6 +6,7 @@ import type {CompanyAnalysis} from "@/lib/planning/companyAnalysis";
 import ProjectTimeline, { type ExecutionItem } from "@/Components/cliente/ProjectTimeline";
 import { RotevoTablerIcon } from "@/Components/RotevoTablerIcon";
 import { planningV5Stages, V5_TIMELINE_PAGE } from "@/lib/planning/v5";
+import { confirmDiscardChanges } from "@/hooks/useUnsavedChanges";
 import styles from "./PlanningV5.module.css";
 
 export type PlanningV5Timeline = {
@@ -54,7 +55,10 @@ export default function PlanningV5({
           {expandedStage === item.code && <ul className={styles.pages}>
             {item.pages.map(candidate => <li key={candidate.code}>
               <button type="button" aria-current={candidate.code === selection ? "page" : undefined}
-                onClick={() => setSelection(candidate.code)}>
+                onClick={() => {
+                  if (selection === "02.01" && candidate.code !== selection && onSaveCompanyAnalysis && !confirmDiscardChanges()) return;
+                  setSelection(candidate.code);
+                }}>
                 <RotevoTablerIcon name={candidate.icon} size={17} stroke={1.8}/><span>{candidate.title}</span>
               </button>
             </li>)}

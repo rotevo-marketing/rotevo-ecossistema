@@ -1,48 +1,53 @@
-# Rotevo V5 | Apresentação estratégica alinhada aos Docs do Notion
+# Rotevo V5 | 27 páginas de Docs alinhadas ao Notion
 
 **Data:** 29/11/2026  
-**Origem:** [Notion — Docs V5](https://app.notion.com/p/419fdd272e2d81259014da5b73c9b875) — base Estratégias.  
-**Amostra confirmatória:** [Elania Piffer](https://app.notion.com/p/419fdd272e2d811fb90cde5a375aa948) e [Rosane Rubim](https://app.notion.com/p/419fdd272e2d818ba095c8e0c2939f87).  
-**Filtro de origem:** campo `Tipo = Página estratégica`, ordenado por `Ordem` 27 a 39.  
-**Status:** implementação em branch isolada, sem publicação.
+**Fontes:** [Notion — Docs V5](https://app.notion.com/p/419fdd272e2d81259014da5b73c9b875), estratégia de [Elania Piffer](https://app.notion.com/p/419fdd272e2d811fb90cde5a375aa948).  
+**Filtro correto:** `Tipo = Estudo interno`, ordenado por `Ordem`; 28 registros na estratégia, dos quais **1 pertence a Investigar e não entra na apresentação**. O catálogo de páginas da plataforma deve ter **27 Docs**, como solicitado.
 
-## Escopo aprovado para o menu da apresentação
+## Regra
 
-| Ordem no Notion | Fase | Título na apresentação | Chave interna preservada | Ícone Tabler |
-|---|---|---|---|---|
-| 27 | Diagnosticar | Análise da Empresa | 02.01 | report |
-| 28 | Diagnosticar | Mercado e Concorrência | 02.05 | search |
-| 29 | Diagnosticar | Diagnóstico Estratégico | 02.06 | chart-dots-3 |
-| 30 | Definir o Caminho | Objetivos Estratégicos | 03.01 | target-arrow |
-| 31 | Definir o Caminho | DNA e Posicionamento | 03.02 | shape |
-| 32 | Definir o Caminho | Perfil de Cliente Ideal (ICP) | 03.03 | user-check |
-| 33 | Definir o Caminho | Produtos e Ofertas | 03.04 | shopping-bag |
-| 34 | Conectar com o Cliente | Personas e Jornadas de Compra | 04.01 | users-group |
-| 35 | Conectar com o Cliente | DNA do Conteúdo | 04.02 | align-left |
-| 36 | Conectar com o Cliente | Canais e Conteúdo | 04.03 | device-analytics |
-| 37 | Conectar com o Cliente | Aquisição, Conversão e Relacionamento | 04.04 | chart-funnel |
-| 38 | Plano de Ação | Linha do Tempo | 05.01 | timeline-event-text |
-| 39 | Plano de Ação | Investimentos e Resultados | 05.02 | chart-bar |
+Os registros rotulados `Página estratégica` (13 resumos) **não** são a fonte deste menu. A solicitação trata dos Docs completos: cada um dos 27 estudos das fases 02 a 05 vira uma página própria, com título e ordem exatos do Notion. Não copiar o conteúdo interno automaticamente nem expor estudos não publicados aos clientes.
 
-**Fases e ícones:** Diagnosticar (report), Definir o Caminho (target-arrow), Conectar com o Cliente (users), Plano de Ação (calendar-week).
+## Inventário exato de 27 páginas
 
-## Reconciliação com a versão anterior
+| Ordem relativa | Fase | Código interno preservado | Nome no Notion / Rotevo |
+|---:|---|---|---|
+| 1 | Diagnosticar | 02.01 | Análise da Empresa |
+| 2 | Diagnosticar | 02.02 | Modelo de Negócio |
+| 3 | Diagnosticar | 02.03 | Análise Operacional |
+| 4 | Diagnosticar | 02.04 | Recursos e Capacidade |
+| 5 | Diagnosticar | 02.05 | Diagnóstico de Marketing |
+| 6 | Diagnosticar | 02.06 | Diagnóstico Comercial |
+| 7 | Diagnosticar | 02.07 | Diagnóstico do Portfólio Atual |
+| 8 | Diagnosticar | 02.08 | Pesquisa de Mercado e Demanda |
+| 9 | Diagnosticar | 02.09 | Concorrência e Benchmarking |
+| 10 | Diagnosticar | 02.10 | Análise SWOT e SWOT Cruzada (TOWS) |
+| 11 | Definir o Caminho | 03.01 | Objetivos Estratégicos |
+| 12 | Definir o Caminho | 03.02 | DNA da Empresa |
+| 13 | Definir o Caminho | 03.03 | DNA do Especialista (condicional) |
+| 14 | Definir o Caminho | 03.04 | Posicionamento Estratégico |
+| 15 | Definir o Caminho | 03.05 | Perfil de Cliente Ideal (ICP) |
+| 16 | Definir o Caminho | 03.06 | Produtos, Ofertas, Arquitetura e Precificação |
+| 17 | Conectar com o Cliente | 04.01 | Personas |
+| 18 | Conectar com o Cliente | 04.02 | Jornada de Compra por Persona |
+| 19 | Conectar com o Cliente | 04.03 | DNA do Conteúdo e Tom de Voz |
+| 20 | Conectar com o Cliente | 04.04 | Estratégia Individual dos Canais |
+| 21 | Conectar com o Cliente | 04.05 | Linhas Editoriais |
+| 22 | Conectar com o Cliente | 04.06 | Funil de Conteúdo |
+| 23 | Conectar com o Cliente | 04.07 | Campanhas e Captação |
+| 24 | Conectar com o Cliente | 04.08 | Funil Comercial e CRM |
+| 25 | Conectar com o Cliente | 04.09 | Automações e Relacionamento |
+| 26 | Plano de Ação | 05.01 | Linha do Tempo |
+| 27 | Plano de Ação | 05.02 | Investimentos, Metas e Indicadores |
 
-- A navegação existente continha 16 páginas públicas distribuídas em 4 fases, além de 3 páginas `Investigar` apresentadas em modo de edição. O Notion vigente define **13 páginas estratégicas** nas 4 fases, excluindo a fase interna `Investigar`.
-- Os antigos itens `02.02 Modelo de Negócio`, `02.03 Análise Operacional` e `02.04 Recursos e Capacidade` são **estudos internos**, que deixam de ser páginas da apresentação. Essa alteração não elimina estudos ou dados do Notion.
-- Não foi necessário inventar uma 14ª página ou duplicar páginas; todas as 13 páginas estratégicas já tinham títulos correspondentes no catálogo, mas três estavam misturadas com estudos internos. A ordem e o filtro foram ajustados.
-- Os códigos de armazenamento existentes **não foram renumerados**. Por exemplo, o segundo item visual é `Mercado e Concorrência`, que conserva sua chave histórica `02.05`. A numeração deixou de aparecer visualmente, sendo substituída por ícones oficiais Tabler. Essa decisão impede vincular por acidente conteúdo de um estudo interno a outra página.
-- A área `01 Investigar`, `Diagnóstico Inicial` e `Base Consolidada` não aparece na navegação, inclusive no modo Editar. A fonte interna de investigação permanece intocada no Notion.
-- Permanecem o editor estruturado existente de `Análise da Empresa`, o vínculo `05.01` à Linha do Tempo e a distinção entre edição e publicação. As páginas sem conteúdo autorizado permanecem como áreas de preenchimento ou indisponíveis ao cliente, sem inventar documentos nem publicar estudos internos.
+## Fronteira da implementação
 
-## Preservação e segurança
+- Catálogo V5 e navegação de **27 páginas** com ícones Tabler sem numeração visível. Os códigos internos continuam estáveis para evitar deslocamento de conteúdos persistidos.
+- A fase **Investigar** não aparece nem em Editar nem em Visualizar. O documento `01.01 Base Consolidada do Diagnóstico Inicial` permanece somente na origem Notion, sem página na apresentação.
+- Mantidos os fluxos existentes do editor de `02.01` e da Linha do Tempo `05.01`. Outras páginas permanecem áreas reservadas para preenchimento, pois criar sua interface não equivale a transcrever estudos ou autorizar exposição de conteúdos internos.
+- Não alterar conteúdo de clientes, banco, migrations, Secrets, autorização do portal ou estado de publicação. Sem Preview ou Production até uma autorização específica.
+- Homologação da navegação, integridade das 27 chaves, nomes, ordem e manutenção dos fluxos atuais em CI isolado; teste visual autenticado ainda não realizado.
 
-- **Sem migração de banco, SQL ou alterações em dados reais.** Mudança restrita ao catálogo/navegação e respectivos testes e estilos.
-- **Sem alteração de URL, fluxos de autorização ou publicação**, tokens, Secrets ou variáveis de ambiente.
-- `git.deploymentEnabled=false` preservado; não criar Preview ou Production.
-- Testes: sequência exata das 13 páginas, ausência de Investigar e Base Consolidada, chaves estáveis, ícones do conjunto Tabler já aprovado e manutenção do editor 02.01 / Linha do Tempo 05.01.
-- **Pendente:** homologação visual real com cliente e estrategista, somente após publicação autorizada, sobretudo para documentos históricos que possam ter chaves legadas.
+## Correção de interpretação
 
-## Fora do escopo
-
-Transcrição de conteúdos de estudos do Notion, migração de dados entre projetos, preenchimento automático de páginas e exposição de documentos internos no portal do cliente. Mudanças de conteúdo serão tratadas em etapa separada após avaliação do usuário.
+A primeira versão da branch usou incorretamente a classificação `Página estratégica` (13 resumos). Após a correção solicitada, o catálogo e os testes foram substituídos pelo mapeamento **27 Docs de estudos internos**, excluindo apenas a fase Investigar. Este documento substitui o inventário de 13 itens; não houve deployment dessa versão incorreta.

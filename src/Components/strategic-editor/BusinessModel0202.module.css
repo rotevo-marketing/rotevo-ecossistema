@@ -28,9 +28,26 @@
 .actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
 .actions button, .group > button { cursor: pointer; font-size: .85rem; font-weight: 650; }
 .actions button:disabled, .group > button:disabled { opacity: .55; cursor: not-allowed; }
+.models button { overflow-wrap: anywhere; text-align: start; }
+.models button[aria-pressed="true"] { background: var(--rv3-accent-soft, #efebff); border-color: var(--rv3-accent, #6251ca); }
+.editor > .actions > button:first-child { background: var(--rv3-accent-soft, #efebff); color: var(--rv3-accent, #6251ca); }
 .group > button { justify-self: start; }
 .grid, .pair, .canvas { display: grid; gap: .75rem; grid-template-columns: minmax(0, 1fr); align-items: start; }
 .grid { align-items: stretch; }
+.valueGrid { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+.iconTitle { display: inline-flex; align-items: center; gap: .45rem; }
+.iconTitle svg { flex: none; color: var(--rv3-accent, #6251ca); }
+.valueIcon {
+  display: grid;
+  place-items: center;
+  width: 2.85rem;
+  height: 2.85rem;
+  position: relative;
+  border-radius: .7rem;
+  color: var(--rv3-accent, #6251ca);
+  background: var(--rv3-accent-soft, #efebff);
+}
+.iconCheck { position: absolute; right: .22rem; bottom: .24rem; background: var(--rv3-accent-soft, #efebff); border-radius: 50%; }
 .card {
   display: grid;
   align-content: start;
@@ -51,6 +68,9 @@
 .costs div { padding: .55rem 0; border-bottom: 1px solid var(--rv3-border, #e0e3eb); }
 @container (min-width: 31rem) {
   .grid, .pair, .canvas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (min-width: 38rem) {
+  .valueGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @container (min-width: 48rem) {
   .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }

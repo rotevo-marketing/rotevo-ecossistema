@@ -23,7 +23,7 @@ function renderText(node: CompanyRichNode): ReactNode {
   return <Tag {...(Tag === "ol" && { start: node.attrs?.start })}>{content}</Tag>;
 }
 
-function RichText({ value }: { value: CompanyRichNode }) {
+export function RichText({ value }: { value: CompanyRichNode }) {
   return <div className={styles.richText}>{renderText(value)}</div>;
 }
 

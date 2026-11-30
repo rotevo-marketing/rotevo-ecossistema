@@ -51,3 +51,18 @@ test("02.02 disponibiliza ao cliente apenas a versão publicada pelo acesso já 
   assert.equal(projectForActivePresentation({ ...released, status: "draft" }, false, ["planning"]), null);
   assert.equal(projectForActivePresentation(released, false, ["execution"]), null);
 });
+
+test("02.02 aceita dados anteriores e conserva análise integrada formatada em três modelos independentes", () => {
+  const legacy = { ...primary };
+  delete legacy.situation;
+  assert.deepEqual(readBusinessModelDraft({ models: [legacy], status: "draft" }), { models: [legacy], status: "draft" });
+  const rich = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Análise integrada", marks: [{ type: "bold" }] }] }] };
+  const models = [primary, secondary, { ...primary, id: "third", name: "Terceiro modelo", situation: "implementing", canvas: { ...primary.canvas, segments: ["Terceiro segmento"] } }];
+  const next = { models, status: "review", integratedAnalysis: { analysis: rich, findings: [], conclusion: "" } };
+  assert.deepEqual(readBusinessModelDraft(JSON.parse(JSON.stringify(next))), next);
+  assert.deepEqual(publicBusinessModel(next).integratedAnalysis.analysis, rich);
+  const edited = { ...next.integratedAnalysis, conclusion: "Edição após revisão" };
+  assert.equal(validBusinessModelTransition(next, { ...next, status: "approved", integratedAnalysis: edited }, undefined, undefined), false);
+  const invalid = { type: "doc", content: [{ type: "script", text: "inválido" }] };
+  assert.equal(readBusinessModelDraft({ ...next, integratedAnalysis: { ...edited, analysis: invalid } }), null);
+});

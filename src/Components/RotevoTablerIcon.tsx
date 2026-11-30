@@ -386,6 +386,10 @@ const artwork: Record<string, ReactNode> = {
     <path d="M9 6h6" />
     <path d="M9 9h3" />
   </>,
+  wallet: <>
+    <path d="M17 8v-3a1 1 0 0 0 -1 -1h-10a2 2 0 0 0 0 4h12a1 1 0 0 1 1 1v3m0 4v3a1 1 0 0 1 -1 1h-12a2 2 0 0 1 -2 -2v-12" />
+    <path d="M20 12v4h-4a2 2 0 0 1 0 -4h4" />
+  </>,
   "calendar-heart": <>
     <path d="M11.5 21h-5.5a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v4" />
     <path d="M16 3v4" />
@@ -398,7 +402,7 @@ const artwork: Record<string, ReactNode> = {
 export type RotevoIconName = "refresh" | "briefcase" | "tools" | "stethoscope" | "shopping-cart" | "dna" | "package" | "boxing-glove" | "flexed-biceps" | "sun" | "moon" | "device-desktop" | "dots" | "archive" | "restore" | "external-link" | "menu-2" | "chevron-left" | "chevron-right" | "file-text" | "eye" | "chevron-down" | "chevron-up" | "arrow-left" | "check" | "bell" | "h-2" | "align-left" | "table" | "photo" | "chart-bar" | "bulb" | "arrows-split" | "number-123" | "folder-lock" | "key" | "logout" | "folder-open" | "lock" | "users" | "users-group" | "list-check" | "calendar" | "currency-dollar" | "rocket" | "alert-circle" | "lifebuoy" | "hourglass" | "clock" | "square-rounded-plus" | "search" | "filter" | "user-check" | "folder" | "arrows-sort" | "list" | "layout-kanban" | "calendar-week" | "flag" | "link" | "message-circle" | "circle-check" | "view-360-arrow" | "history" | "x" | "layout-dashboard" | "report" | "shopping-bag" | "filter-2-search" | "user" | "shape" | "target-arrow" | "brand-instagram" | "brand-youtube" | "brand-linkedin" | "speakerphone" | "chart-funnel" | "bolt" | "chart-pie" | "chart-dots-3" | "device-analytics" | "alert-square-rounded" | "timeline-event-text" | "calendar-heart";
 
 export function RotevoTablerIcon({name, size=24, stroke=2.3, className=""}: {
-  name:RotevoIconName | "layers"; size?:number; stroke?:number; className?:string
+  name:RotevoIconName | "layers" | "wallet"; size?:number; stroke?:number; className?:string
 }) {
   return <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"
     width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"

@@ -1,5 +1,5 @@
 import {sameCompanyData} from "./companyAnalysis.ts";
-import {companyRecord} from "./companyAnalysisRichText.ts";
+import {companyRecord, hasCompanyText, normalizeCompanyText, type CompanyRichNode} from "./companyAnalysisRichText.ts";
 
 export const canvasLabels = {
   segments: "Segmentos de clientes", proposition: "Proposta de valor", channels: "Canais",
@@ -10,21 +10,22 @@ export type CanvasKey = keyof typeof canvasLabels;
 export const canvasKeys = Object.keys(canvasLabels) as CanvasKey[];
 
 export const situationLabels = { operating: "Em operação", implementing: "Em implantação", intended: "Intenção" } as const;
-type Situation = keyof typeof situationLabels | "";
-type Entry = { id: string; title: string; description: string };
+export type Situation = keyof typeof situationLabels | "";
+export type BusinessText = string | CompanyRichNode;
+type Entry = { id: string; title: string; description: BusinessText };
+export type BusinessAnalysis = { analysis: BusinessText; findings: Entry[]; conclusion: BusinessText };
 export type BusinessFront = Entry & { situation: Situation };
 export type RevenueStream = BusinessFront & { monetization: string; payer: string };
 export type BusinessModel = {
-  id: string; referenceDate: string; name: string; description: string;
-  fronts: BusinessFront[]; creation: string; delivery: string; capture: string;
+  id: string; referenceDate: string; name: string; description: BusinessText; situation?: Situation;
+  fronts: BusinessFront[]; creation: BusinessText; delivery: BusinessText; capture: BusinessText;
   canvas: Record<CanvasKey, string[]>; revenues: RevenueStream[]; costs: Entry[];
-  analysis: string; findings: Entry[]; conclusion: string;
-};
-export type BusinessModelSnapshot = { models: BusinessModel[] };
+} & BusinessAnalysis;
+export type BusinessModelSnapshot = { models: BusinessModel[]; integratedAnalysis?: BusinessAnalysis };
 export type BusinessModelDraft = BusinessModelSnapshot & { status: "draft" | "review" | "approved" };
 
 export function newBusinessModel(id: string): BusinessModel {
-  return { id, referenceDate: "", name: "", description: "", fronts: [], creation: "", delivery: "", capture: "",
+  return { id, referenceDate: "", name: "", description: "", situation: "", fronts: [], creation: "", delivery: "", capture: "",
     canvas: { segments: [], proposition: [], channels: [], relationships: [], revenue: [], resources: [], activities: [], partners: [], costs: [] },
     revenues: [], costs: [], analysis: "", findings: [], conclusion: "" };
 }
@@ -32,8 +33,12 @@ export function newBusinessModel(id: string): BusinessModel {
 function shortText(value: unknown): value is string {
   return typeof value === "string" && value.length <= 240;
 }
-function longText(value: unknown): value is string {
-  return typeof value === "string" && value.length <= 12000;
+function longText(value: unknown): BusinessText | null {
+  if (typeof value === "string") return value.length <= 12000 ? value : null;
+  return normalizeCompanyText(value);
+}
+export function hasBusinessText(value: BusinessText): boolean {
+  return typeof value === "string" ? !!value.trim() : hasCompanyText(value);
 }
 function id(value: unknown): value is string {
   return typeof value === "string" && /^[\w-]{1,80}$/.test(value);
@@ -60,8 +65,9 @@ function list<T extends { id: string }>(value: unknown, read: (item: unknown) =>
   return result;
 }
 function entry(value: unknown): Entry | null {
-  if (!companyRecord(value) || !id(value.id) || !shortText(value.title) || !longText(value.description)) return null;
-  return { id: value.id, title: value.title, description: value.description };
+  if (!companyRecord(value) || !id(value.id) || !shortText(value.title)) return null;
+  const description = longText(value.description);
+  return description === null ? null : { id: value.id, title: value.title, description };
 }
 function front(value: unknown): BusinessFront | null {
   const base = entry(value);
@@ -85,22 +91,33 @@ function canvas(value: unknown): BusinessModel["canvas"] | null {
 }
 function model(value: unknown): BusinessModel | null {
   if (!companyRecord(value)) return null;
-  const { id: key, referenceDate, name, description, creation, delivery, capture, analysis, conclusion } = value;
-  if (!id(key) || !date(referenceDate) || !shortText(name) || !longText(description) || !longText(creation) ||
-      !longText(delivery) || !longText(capture) || !longText(analysis) || !longText(conclusion)) return null;
+  const { id: key, referenceDate, name } = value;
+  if (!id(key) || !date(referenceDate) || !shortText(name) || (value.situation !== undefined && !situation(value.situation))) return null;
+  const description = longText(value.description), creation = longText(value.creation), delivery = longText(value.delivery), capture = longText(value.capture);
+  if (description === null || creation === null || delivery === null || capture === null) return null;
   const fronts = list(value.fronts, front, 60);
   const revenues = list(value.revenues, revenue, 60);
   const costs = list(value.costs, entry, 60);
-  const findings = list(value.findings, entry, 60);
+  const analysis = readAnalysis(value);
   const grid = canvas(value.canvas);
-  if (!fronts || !revenues || !costs || !findings || !grid) return null;
-  return { id: key, referenceDate, name, description, creation, delivery, capture, analysis, conclusion, fronts, revenues, costs, findings, canvas: grid };
+  if (!fronts || !revenues || !costs || !analysis || !grid) return null;
+  return { id: key, referenceDate, name, description, creation, delivery, capture, ...analysis, fronts, revenues, costs, canvas: grid,
+    ...(value.situation !== undefined && { situation: value.situation }) };
+}
+
+function readAnalysis(value: unknown): BusinessAnalysis | null {
+  if (!companyRecord(value)) return null;
+  const analysis = longText(value.analysis), conclusion = longText(value.conclusion), findings = list(value.findings, entry, 60);
+  return analysis === null || conclusion === null || !findings ? null : { analysis, findings, conclusion };
 }
 
 export function readBusinessModelSnapshot(value: unknown): BusinessModelSnapshot | null {
   if (!companyRecord(value) || JSON.stringify(value).length > 350000) return null;
   const models = list(value.models, model, 20);
-  return models ? { models } : null;
+  if (!models) return null;
+  if (value.integratedAnalysis === undefined) return { models };
+  const integratedAnalysis = readAnalysis(value.integratedAnalysis);
+  return integratedAnalysis ? { models, integratedAnalysis } : null;
 }
 
 export function readBusinessModelDraft(value: unknown): BusinessModelDraft | null {
@@ -112,8 +129,8 @@ export function readBusinessModelDraft(value: unknown): BusinessModelDraft | nul
 }
 
 export function businessModelReady(value: BusinessModelSnapshot): boolean {
-  return value.models.length > 0 && value.models.every(item =>
-    item.name.trim() && item.referenceDate && item.description.trim() &&
+  return value.models.length > 0 && (value.integratedAnalysis?.findings.every(row => row.title.trim()) ?? true) && value.models.every(item =>
+    item.name.trim() && item.referenceDate && hasBusinessText(item.description) &&
     [...item.fronts, ...item.revenues, ...item.costs, ...item.findings].every(row => row.title.trim()));
 }
 
@@ -134,6 +151,7 @@ export function validBusinessModelTransition(before: unknown, after: unknown, pu
   }
   if (next.status === "draft") return before == null || !!readBusinessModelDraft(before);
   const previous = readBusinessModelDraft(before);
-  if (!previous || !businessModelReady(next) || !sameCompanyData(previous.models, next.models)) return false;
+  if (!previous || !businessModelReady(next) || !sameCompanyData(previous.models, next.models) ||
+      !sameCompanyData(previous.integratedAnalysis, next.integratedAnalysis)) return false;
   return (previous.status === "draft" && next.status === "review") || (previous.status === "review" && next.status === "approved");
 }

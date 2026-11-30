@@ -1,10 +1,11 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 
 import PlanningV5 from "@/Components/strategic-editor/PlanningV5";
+import {RotevoTablerIcon} from "@/Components/RotevoTablerIcon";
 import {publicCompanyAnalysis,type CompanyAnalysis} from "@/lib/planning/companyAnalysis";
 import { isPlanningV5 } from "@/lib/planning/v5";
 import { projectForClient } from "@/lib/security/projectForClient";
@@ -77,6 +78,14 @@ function PlanejamentoClienteContent() {
 
 
   const [planningTab,setPlanningTab]=useState<"preview"|"editor">("editor");
+  const secondaryMenuRef=useRef<HTMLDetailsElement>(null);
+  useEffect(()=>{
+    const onPointer=(event:PointerEvent)=>{if(secondaryMenuRef.current && event.target instanceof Node && !secondaryMenuRef.current.contains(event.target))secondaryMenuRef.current.open=false;};
+    const onKey=(event:KeyboardEvent)=>{if(event.key==="Escape" && secondaryMenuRef.current?.open){secondaryMenuRef.current.open=false;secondaryMenuRef.current.querySelector("summary")?.focus();}};
+    document.addEventListener("pointerdown",onPointer);
+    document.addEventListener("keydown",onKey);
+    return()=>{document.removeEventListener("pointerdown",onPointer);document.removeEventListener("keydown",onKey);};
+  },[]);
 
   const client = project ? getProjectClient(project) : null;
 
@@ -280,9 +289,72 @@ function PlanejamentoClienteContent() {
 
         {!isLoading && project ? (
           <>
-            <section className="pw-project-header rv-ui3-planning-header"><div className="pw-breadcrumb"><Link href="/admin?section=projects">Projetos</Link><span>/</span>{client?.name}<span>/</span>Planejamento</div><div className="pw-project-title rv-ui3-planning-title"><div className="pw-project-photo-wrap"><div className="pw-project-photo">{coverImageUrl?<img src={coverImageUrl} alt={`Foto do projeto ${project.title}`}/>:<span>{(client?.name??project.title).charAt(0).toUpperCase()}</span>}</div></div><div className="pw-project-identity"><p className="pw-project-client">{client?.name}</p><h1>{project.title}</h1><div className="pw-project-meta"><span>Planejamento Rotevo V5</span><span className="pw-meta-divider" aria-hidden="true"/><span className="pw-status pw-project-status"><span className="pw-project-status-dot"/>{getStatusLabel(project.status)}</span></div></div><button className="pw-outline pw-project-client-view" onClick={()=>setPlanningTab("preview")}>Visão do cliente ↗</button></div><div className="workspace-project-controls rv-ui3-planning-controls"><span>Atualizado em {formatDate(project.updated_at)}</span><Link href={`/admin/planejamentos/${clientSlug}/acesso?projectId=${project.id}`}>Configurar acesso</Link><Link href={`/apresentacao/${project.slug}`}>Abrir apresentação ↗</Link>{project.status!=="archived"&&<button className="pw-outline" disabled={isPublishing} onClick={()=>{if(window.confirm(project.status==="published"?"Retirar a apresentação do acesso do cliente?":"Disponibilizar ao cliente a apresentação e as páginas V5 já disponibilizadas?"))void handlePublish(project.status==="published"?"draft":"published");}}>{isPublishing?"Atualizando…":project.status==="published"?"Retirar apresentação":"Disponibilizar apresentação"}</button>}</div>{errorMessage&&<p role="alert" className="se-notice">{errorMessage}</p>}{successMessage&&<p role="status" className="se-notice">{successMessage}</p>}</section>
-
-            {!isPlanningV5(project.data) && project.status !== "archived" && <section className="rv-ui3-progressive-settings mx-auto w-full max-w-none px-5 pt-4 sm:px-8 lg:px-10"><div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E3E7F0] bg-white py-4"><div className="max-w-xl"><h2 className="text-sm font-bold">Leitura progressiva no Portal do Cliente</h2><p className="mt-1 text-xs leading-5 text-[#697386]">Permitir acesso às páginas V5 disponibilizadas, mesmo antes da publicação integral do projeto.</p></div><button type="button" disabled={isPublishing} onClick={async()=>{try{setErrorMessage("");const enabled=project.data?.planningClientAccessEnabled===true;const saved=await saveAuthorizedProjectData(project,{...project.data,planningClientAccessEnabled:!enabled});setProject(p=>p?.id===project.id?{...p,data:saved.data,updated_at:saved.updated_at}:p);setSuccessMessage(!enabled?"Leitura progressiva habilitada.":"Leitura progressiva desabilitada.");}catch(e){setErrorMessage(e instanceof Error?e.message:"Não foi possível atualizar o acesso.");}}} className={"cursor-pointer rounded-lg px-4 py-2.5 text-xs font-semibold "+(project.data?.planningClientAccessEnabled?"border border-[#D1DBE4] bg-white text-[#4B5563]":"bg-[#6D35F5] text-white")}>{project.data?.planningClientAccessEnabled?"Desabilitar leitura progressiva":"Habilitar leitura progressiva"}</button></div></section>}
+            <section className="pw-project-header rv-ui3-planning-header">
+              <nav className="pw-breadcrumb" aria-label="Caminho do planejamento">
+                <Link href="/admin?section=projects">Projetos</Link>
+                <RotevoTablerIcon name="chevron-right" size={13} stroke={1.7}/>
+                <Link href={`/admin?section=projects&client=${encodeURIComponent(client?.name??"")}`}>{client?.name??"Cliente"}</Link>
+                <RotevoTablerIcon name="chevron-right" size={13} stroke={1.7}/>
+                <span aria-current="page">Planejamento</span>
+              </nav>
+              <div className="pw-project-title rv-ui3-planning-title">
+                <div className="pw-project-photo-wrap"><div className="pw-project-photo">
+                  {coverImageUrl?<img src={coverImageUrl} alt={`Foto do projeto ${project.title}`}/>:<span>{(client?.name??project.title).charAt(0).toUpperCase()}</span>}
+                </div></div>
+                <div className="pw-project-identity">
+                  <h1>{project.title}</h1>
+                  <p className="pw-project-client">{client?.name}</p>
+                  <div className="planning-compact-meta">
+                    <span className="pw-status pw-project-status"><span className="pw-project-status-dot"/>{getStatusLabel(project.status)}</span>
+                    <span className="planning-updated">Atualizado em {formatDate(project.updated_at)}</span>
+                  </div>
+                </div>
+              </div>
+              <div className="planning-header-actions">
+                <div className="planning-view-switch" role="group" aria-label="Modo do planejamento">
+                  <button type="button" aria-pressed={planningTab==="editor"} onClick={()=>setPlanningTab("editor")}>Editar</button>
+                  <button type="button" aria-pressed={planningTab==="preview"} onClick={()=>setPlanningTab("preview")}>Visualizar</button>
+                </div>
+                <div className="planning-right-actions">
+                  <button type="button" className="planning-header-button" onClick={()=>setPlanningTab("preview")}>
+                    <RotevoTablerIcon name="eye" size={17} stroke={1.8}/> Prévia
+                  </button>
+                  <details className="planning-secondary-menu" ref={secondaryMenuRef}>
+                    <summary className="planning-header-button" aria-label="Mais opções do planejamento" title="Mais opções">
+                      <RotevoTablerIcon name="dots" size={18} stroke={1.8}/>
+                    </summary>
+                    <div className="planning-secondary-list" aria-label="Ações secundárias">
+                      <Link href={`/admin/planejamentos/${clientSlug}/acesso?projectId=${project.id}`}>
+                        <RotevoTablerIcon name="users" size={16}/>Configurar acesso
+                      </Link>
+                      <Link href={`/apresentacao/${project.slug}`} onClick={()=>{if(secondaryMenuRef.current)secondaryMenuRef.current.open=false;}}>
+                        <RotevoTablerIcon name="external-link" size={16}/>Abrir apresentação
+                      </Link>
+                      {!isPlanningV5(project.data)&&project.status!=="archived"&&
+                        <button type="button" disabled={isPublishing} onClick={async()=>{
+                          if(secondaryMenuRef.current)secondaryMenuRef.current.open=false;
+                          try{
+                            setErrorMessage("");
+                            const enabled=project.data?.planningClientAccessEnabled===true;
+                            const saved=await saveAuthorizedProjectData(project,{...project.data,planningClientAccessEnabled:!enabled});
+                            setProject(p=>p?.id===project.id?{...p,data:saved.data,updated_at:saved.updated_at}:p);
+                            setSuccessMessage(!enabled?"Leitura progressiva habilitada.":"Leitura progressiva desabilitada.");
+                          }catch(e){setErrorMessage(e instanceof Error?e.message:"Não foi possível atualizar o acesso.");}
+                        }}>
+                          <RotevoTablerIcon name="eye" size={16}/>
+                          {project.data?.planningClientAccessEnabled?"Desabilitar leitura progressiva":"Habilitar leitura progressiva"}
+                        </button>}
+                    </div>
+                  </details>
+                  {project.status!=="archived"&&<button type="button" className="planning-header-button primary" disabled={isPublishing}
+                    onClick={()=>{if(window.confirm(project.status==="published"?"Retirar a apresentação do acesso do cliente?":"Disponibilizar ao cliente a apresentação e as páginas V5 já disponibilizadas?"))void handlePublish(project.status==="published"?"draft":"published");}}>
+                    {isPublishing?"Atualizando…":project.status==="published"?"Retirar publicação":"Publicar"}
+                  </button>}
+                </div>
+              </div>
+              {errorMessage&&<p role="alert" className="se-notice">{errorMessage}</p>}
+              {successMessage&&<p role="status" className="se-notice">{successMessage}</p>}
+            </section>
           </>
         ) : null}
       </section>
@@ -290,6 +362,7 @@ function PlanejamentoClienteContent() {
       {project && !isLoading && <div className="w-full px-5 pb-12 sm:px-8 lg:px-10">
         <PlanningV5 key={project.id} project={project}
           preview={planningTab === "preview"}
+          showModeSwitcher={false}
           onPreviewChange={value => setPlanningTab(value ? "preview" : "editor")}
           companyAnalysis={project.data?.companyAnalysis0201??null}
           publishedCompanyAnalysis={project.data?.publishedCompanyAnalysis0201??null}

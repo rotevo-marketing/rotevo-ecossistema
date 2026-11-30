@@ -302,8 +302,8 @@ function PlanejamentoClienteContent() {
                   {coverImageUrl?<img src={coverImageUrl} alt={`Foto do projeto ${project.title}`}/>:<span>{(client?.name??project.title).charAt(0).toUpperCase()}</span>}
                 </div></div>
                 <div className="pw-project-identity">
-                  <h1>{project.title}</h1>
-                  <p className="pw-project-client">{client?.name}</p>
+                  <h1>{client?.name || project.title}</h1>
+                  {client?.name && <p className="pw-project-client">{project.title}</p>}
                   <div className="planning-compact-meta">
                     <span className="pw-status pw-project-status"><span className="pw-project-status-dot"/>{getStatusLabel(project.status)}</span>
                     <span className="planning-updated">Atualizado em {formatDate(project.updated_at)}</span>

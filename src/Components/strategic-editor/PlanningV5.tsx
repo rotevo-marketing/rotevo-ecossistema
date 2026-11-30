@@ -63,10 +63,10 @@ export default function PlanningV5({
       <div className={styles.panel}>
         {page && !showCompanyAnalysis && <header className={styles.heading}>
           <p className={styles.headingLabel}>{stage && <RotevoTablerIcon name={stage.icon} size={15} stroke={1.8}/>} {stage?.title}</p>
-          <h2>{page.title}</h2>
+          <h2 className={styles.pageTitle}><RotevoTablerIcon name={page.icon} size={26} stroke={1.8}/><span>{page.title}</span></h2>
         </header>}
         {showCompanyAnalysis
-          ? <CompanyAnalysis0201 key={project.id+"-02.01"} value={companyAnalysis} published={!!publishedCompanyAnalysis} preview={preview} onSave={onSaveCompanyAnalysis} onPublish={onPublishCompanyAnalysis}/>
+          ? <CompanyAnalysis0201 icon={page.icon} key={project.id+"-02.01"} value={companyAnalysis} published={!!publishedCompanyAnalysis} preview={preview} onSave={onSaveCompanyAnalysis} onPublish={onPublishCompanyAnalysis}/>
           : page?.code === "02.01" && <div className={styles.placeholder}>Página ainda não disponibilizada.</div>}
         {editingTimeline && <div hidden={preview || !activeTimeline}>{editingTimeline}</div>}
         {activeTimeline && preview && timeline

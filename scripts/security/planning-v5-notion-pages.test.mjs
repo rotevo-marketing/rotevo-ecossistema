@@ -37,7 +37,8 @@ test("presentation uses Tabler icons, not numeric navigation, in preview and edi
  assert.match(ui,/name=\{item.icon\}/);
  assert.match(ui,/name=\{candidate.icon\}/);
  assert.doesNotMatch(ui,/\{item.code\} \| \{item.title\}/);
- assert.doesNotMatch(ui,/\{candidate.code\}/);
+ assert.doesNotMatch(ui,/<span[^>]*>\{candidate.code\}<\/span>/);
+ assert.match(ui,/key=\{candidate.code\}/);
  assert.doesNotMatch(ui,/visibleStages|preview \? visibleStages/);
  assert.match(ui,/activeTimeline && preview && timeline/);
  assert.match(ui,/showCompanyAnalysis/);

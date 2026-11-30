@@ -89,3 +89,25 @@
  .planning-shell-refined .planning-right-actions{width:100%;justify-content:flex-start}
  .planning-shell-refined .rv-ui3-planning-title .pw-project-photo{width:46px;height:46px}
 }
+
+.planning-shell-refined .planning-view-switch {
+  display:inline-flex;align-items:center;gap:3px;padding:3px;
+  border:1px solid #e3e7f0;border-radius:9px;background:#f8f9fd;
+}
+.planning-shell-refined .planning-view-switch button {
+  padding:8px 13px;min-height:33px;border:0;border-radius:7px;
+  background:transparent;color:#66718a;font-size:12px;font-weight:600;cursor:pointer;
+}
+.planning-shell-refined .planning-view-switch button[aria-pressed="true"] {
+  background:#edeaff;color:#6251ca;box-shadow:inset 3px 0 #6c5ce7;
+}
+.planning-shell-refined .planning-secondary-menu>summary {
+  list-style:none;display:flex;justify-content:center;cursor:pointer;
+}
+.planning-shell-refined .planning-secondary-menu>summary::-webkit-details-marker{display:none}
+.planning-shell-refined .planning-secondary-menu[open]>summary {background:#edeaff;color:#6251ca}
+.planning-shell-refined .planning-secondary-menu :is(summary,a,button):focus-visible,
+.planning-shell-refined .planning-view-switch button:focus-visible,
+.planning-shell-refined .planning-header-button:focus-visible {
+ outline:2px solid #6c5ce7;outline-offset:2px;
+}

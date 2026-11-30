@@ -147,11 +147,14 @@ export default function AdminPage() {
   // The client breadcrumb in the planning editor returns to the project list,
   // focused on that client without opening or changing any other project.
   useEffect(()=>{
-    const params=new URLSearchParams(window.location.search);
-    if(params.get("section")==="projects"&&params.has("client")){
-      setSearchTerm((params.get("client")??"").slice(0,160));
-      setStatusFilter("all");
-    }
+    const frame=window.requestAnimationFrame(()=>{
+      const params=new URLSearchParams(window.location.search);
+      if(params.get("section")==="projects"&&params.has("client")){
+        setSearchTerm((params.get("client")??"").slice(0,160));
+        setStatusFilter("all");
+      }
+    });
+    return()=>window.cancelAnimationFrame(frame);
   },[]);
   const [statusFilter, setStatusFilter] = useState<"all" | "draft" | "published">("all");
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);

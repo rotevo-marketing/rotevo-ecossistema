@@ -1,5 +1,6 @@
 import { isPlanningV5, PLANNING_V5 } from "../planning/v5.ts";
 import {publicCompanyAnalysis} from "../planning/companyAnalysis.ts";
+import {publicBusinessModel} from "../planning/businessModel.ts";
 import { projectForClient } from "./projectForClient.ts";
 import {safeLink,projectModules,type PortalModule} from "../operations/model.ts";
 import {validRichContent} from "../planning/richContent.ts";
@@ -64,11 +65,13 @@ export function projectForActivePresentation(row:PresentationProjectRow,strategi
  if(!strategist&&(!projectModules(data).includes("planning")||
     (clientModules&&!clientModules.includes("planning"))||(nativeV5&&!released)))return null;
  const {executionTimeline,portalModules}=projectForClient({...row,updated_at:""},clientModules).data;
+ const businessModel0202=released?publicBusinessModel(data.publishedBusinessModel0202):null;
  return {
   id:row.id,client_id:row.client_id,title:row.title,slug:row.slug,description:row.description,status:row.status,clients:row.clients,
   data:{
    planningStructureVersion:PLANNING_V5,
    companyAnalysis0201:released?publicCompanyAnalysis(data.publishedCompanyAnalysis0201):null,
+   ...(businessModel0202 && {businessModel0202}),
    timeline:(released||strategist)&&portalModules.includes("execution")?{executionTimeline}:null,
   },
  };

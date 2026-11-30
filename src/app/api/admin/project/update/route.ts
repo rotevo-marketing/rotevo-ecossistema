@@ -1,6 +1,7 @@
 import {recordTaskPrivacy} from "@/lib/security/clientTaskPolicy";
 import {validPlanningStages} from "@/lib/planning/stages";
 import {validCompanyAnalysisTransition} from "@/lib/planning/companyAnalysis";
+import {validBusinessModelTransition} from "@/lib/planning/businessModel";
 import {validPlanningAreaSchedule} from "@/lib/planning/areaSchedule";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
@@ -77,6 +78,8 @@ const previousStages=(existing.data as Record<string,unknown>|null)?.planningSta
  if (oldRoot.planningStructureVersion !== nextRoot.planningStructureVersion) return fail(400);
  if(!validCompanyAnalysisTransition(oldRoot.companyAnalysis0201,nextRoot.companyAnalysis0201,
    oldRoot.publishedCompanyAnalysis0201,nextRoot.publishedCompanyAnalysis0201))return fail(400);
+ if(!validBusinessModelTransition(oldRoot.businessModel0202,nextRoot.businessModel0202,
+   oldRoot.publishedBusinessModel0202,nextRoot.publishedBusinessModel0202))return fail(400);
 
  if(JSON.stringify(oldRoot.marketingCampaigns)!==JSON.stringify(nextRoot.marketingCampaigns)&&(!validCampaignRecords(nextRoot.marketingCampaigns)||!validCampaignLinks(nextRoot,oldRoot)))return fail(400);
  if(!validMeetingAgenda(oldRoot,nextRoot))return fail(400);

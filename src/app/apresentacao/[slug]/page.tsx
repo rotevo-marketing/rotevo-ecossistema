@@ -9,11 +9,12 @@ import {useParams,useRouter,useSearchParams} from "next/navigation";
 import Link from "next/link";
 import {supabase} from "@/lib/supabase";
 import type {CompanyAnalysis} from "@/lib/planning/companyAnalysis";
+import type {BusinessModelSnapshot} from "@/lib/planning/businessModel";
 
 type PresentationProject={
  id:string;title:string;slug:string;
  clients:{slug:string}|{slug:string}[]|null;
- data:{planningStructureVersion?:number;timeline?:PlanningV5Timeline|null;companyAnalysis0201?:CompanyAnalysis|null};
+ data:{planningStructureVersion?:number;timeline?:PlanningV5Timeline|null;companyAnalysis0201?:CompanyAnalysis|null;businessModel0202?:BusinessModelSnapshot};
 };
 
 export default function ApresentacaoDinamicaPage(){
@@ -55,6 +56,6 @@ export default function ApresentacaoDinamicaPage(){
  return <main className="rv-ui3 min-h-screen p-4 sm:p-8" style={{background:"var(--rv3-canvas)"}}>
   {process.env.NEXT_PUBLIC_ROTEVO_APPEARANCE_ENABLED === "true" && <AccountAppearanceBootstrap/>}
   <header className="mb-5 flex flex-wrap items-center justify-between gap-3"><h1 className="text-xl font-semibold">{project.title}</h1><Link href={backHref}>Voltar</Link></header>
-  <PlanningV5 key={project.id} project={project} timeline={project.data.timeline} companyAnalysis={project.data.companyAnalysis0201}/>
+  <PlanningV5 key={project.id} project={project} timeline={project.data.timeline} companyAnalysis={project.data.companyAnalysis0201} publishedBusinessModel={project.data.businessModel0202}/>
  </main>;
 }

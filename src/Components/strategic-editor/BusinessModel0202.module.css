@@ -1,0 +1,73 @@
+.root, .group, .editor {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.root { color: var(--rv3-text); container-type: inline-size; }
+.root h2 { display: flex; align-items: center; gap: .65rem; font-size: 1.55rem; font-weight: 700; }
+.root h2 svg { flex: none; }
+.root h3 { font-size: 1.15rem; font-weight: 700; }
+.root h4, .root legend, .root summary, .root dt { font-weight: 650; }
+.root p, .root dd, .root li { white-space: pre-wrap; }
+.editor { border: 0; padding: 0; margin: 0; min-inline-size: 0; }
+.editor > section, .root article.group > section { padding-top: 1rem; border-top: 1px solid var(--rv3-border); }
+.field { display: grid; gap: .35rem; min-width: 0; font-size: .875rem; font-weight: 600; }
+.field :is(input, select, textarea), .actions button, .group > button {
+  min-width: 0;
+  border: 1px solid var(--rv3-border, #e0e3eb);
+  border-radius: .5rem;
+  padding: .55rem .7rem;
+  background: var(--rv3-surface, white);
+  color: inherit;
+  font: inherit;
+}
+.field :is(input, select, textarea) { width: 100%; }
+.field textarea { resize: vertical; }
+.root :is(input, select, textarea, button, summary):focus-visible { outline: 2px solid var(--rv3-accent); outline-offset: 2px; }
+.actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.actions button, .group > button { cursor: pointer; font-size: .85rem; font-weight: 650; }
+.actions button:disabled, .group > button:disabled { opacity: .55; cursor: not-allowed; }
+.group > button { justify-self: start; }
+.grid, .pair, .canvas { display: grid; gap: .75rem; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.grid { align-items: stretch; }
+.card {
+  display: grid;
+  align-content: start;
+  gap: .65rem;
+  min-inline-size: 0;
+  padding: .85rem;
+  border: 1px solid var(--rv3-border, #e0e3eb);
+  border-radius: .65rem;
+  background: var(--rv3-canvas, #f6f7fb);
+}
+.card legend { padding: 0 .3rem; }
+.badge { padding: .15rem .5rem; border-radius: .35rem; background: var(--rv3-surface, white); font-size: .8rem; }
+.canvas { align-items: stretch; }
+.canvas summary { cursor: pointer; }
+.canvas ul { padding-inline-start: 1.2rem; margin-top: .5rem; list-style: disc; }
+.canvas li + li { margin-top: .25rem; }
+.costs { display: grid; gap: .55rem; }
+.costs div { padding: .55rem 0; border-bottom: 1px solid var(--rv3-border, #e0e3eb); }
+@container (min-width: 31rem) {
+  .grid, .pair, .canvas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (min-width: 48rem) {
+  .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .canvas {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    grid-template-areas:
+      "partners partners activities activities proposition proposition relationships relationships segments segments"
+      "partners partners resources resources proposition proposition channels channels segments segments"
+      "costs costs costs costs costs revenue revenue revenue revenue revenue";
+  }
+  .canvas [data-cell="partners"] { grid-area: partners; }
+  .canvas [data-cell="activities"] { grid-area: activities; }
+  .canvas [data-cell="proposition"] { grid-area: proposition; }
+  .canvas [data-cell="relationships"] { grid-area: relationships; }
+  .canvas [data-cell="segments"] { grid-area: segments; }
+  .canvas [data-cell="resources"] { grid-area: resources; }
+  .canvas [data-cell="channels"] { grid-area: channels; }
+  .canvas [data-cell="costs"] { grid-area: costs; }
+  .canvas [data-cell="revenue"] { grid-area: revenue; }
+}

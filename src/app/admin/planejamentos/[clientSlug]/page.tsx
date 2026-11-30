@@ -7,6 +7,7 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import PlanningV5 from "@/Components/strategic-editor/PlanningV5";
 import {RotevoTablerIcon} from "@/Components/RotevoTablerIcon";
 import {publicCompanyAnalysis,type CompanyAnalysis} from "@/lib/planning/companyAnalysis";
+import {publicBusinessModel,type BusinessModelDraft,type BusinessModelSnapshot} from "@/lib/planning/businessModel";
 import { isPlanningV5 } from "@/lib/planning/v5";
 import { projectForClient } from "@/lib/security/projectForClient";
 import ExecutionTimelineEditor from "@/Components/admin/ExecutionTimelineEditor";
@@ -24,6 +25,8 @@ type ProjectData = {
   planningStructureVersion?: number;
   companyAnalysis0201?:CompanyAnalysis;
   publishedCompanyAnalysis0201?:CompanyAnalysis;
+  businessModel0202?:BusinessModelDraft;
+  publishedBusinessModel0202?:BusinessModelSnapshot;
   coverImageUrl?: string | null;
   planningClientAccessEnabled?: boolean;
   executionTimeline?: import("@/Components/cliente/ProjectTimeline").ExecutionItem[];
@@ -366,6 +369,10 @@ function PlanejamentoClienteContent() {
           onPreviewChange={value => setPlanningTab(value ? "preview" : "editor")}
           companyAnalysis={project.data?.companyAnalysis0201??null}
           publishedCompanyAnalysis={project.data?.publishedCompanyAnalysis0201??null}
+          businessModel={project.data?.businessModel0202}
+          publishedBusinessModel={project.data?.publishedBusinessModel0202}
+          onSaveBusinessModel={async(value)=>{const saved=await saveAuthorizedProjectData(project,{...project.data,businessModel0202:value});setProject(p=>p?.id===project.id?{...p,data:saved.data,updated_at:saved.updated_at}:p);}}
+          onPublishBusinessModel={async()=>{const snapshot=publicBusinessModel(project.data?.businessModel0202);if(!snapshot)throw new Error("Salve um modelo válido antes de disponibilizar.");const saved=await saveAuthorizedProjectData(project,{...project.data,publishedBusinessModel0202:snapshot});setProject(p=>p?.id===project.id?{...p,data:saved.data,updated_at:saved.updated_at}:p);}}
           onPublishCompanyAnalysis={async()=>{const snapshot=publicCompanyAnalysis(project.data?.companyAnalysis0201);if(!snapshot)throw new Error("Salve uma análise válida antes de disponibilizar.");const saved=await saveAuthorizedProjectData(project,{...project.data,publishedCompanyAnalysis0201:snapshot});setProject(p=>p?.id===project.id?{...p,data:saved.data,updated_at:saved.updated_at}:p);}}
           onSaveCompanyAnalysis={async(value)=>{const saved=await saveAuthorizedProjectData(project,{...project.data,companyAnalysis0201:value});setProject(p=>p?.id===project.id?{...p,data:saved.data,updated_at:saved.updated_at}:p);}}
           timeline={previewTimeline?.portalModules.includes("execution") ? previewTimeline : null}

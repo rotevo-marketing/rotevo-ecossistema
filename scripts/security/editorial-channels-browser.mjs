@@ -105,15 +105,17 @@ try {
     }
     await page.setViewportSize({ width: 390, height: 844 });
     await choose(editorialChannels.at(-1));
-    await screenshot(view + "-mobile.png");
     const overflow = await page.evaluate(() => {
       const viewport = document.documentElement.clientWidth;
       const width = document.documentElement.scrollWidth;
-      return { viewport, width, elements: width <= viewport ? [] : Array.from(document.querySelectorAll("body *"))
-        .filter(node => node.getBoundingClientRect().right > viewport + 1 && !node.parentElement?.closest(".rv-ui3-editorial-task-list"))
-        .slice(0, 15).map(node => [node.tagName, String(node.className), Math.round(node.getBoundingClientRect().right)]) };
+      const scroll = document.querySelector(".rv-ui3-editorial-task-list");
+      return { viewport, width, scroll: [scroll?.clientWidth, scroll?.scrollWidth, scroll ? getComputedStyle(scroll).overflowX : null],
+        elements: width <= viewport ? [] : Array.from(document.querySelectorAll("body *"))
+          .filter(node => node.getBoundingClientRect().right > viewport + 1 && (getComputedStyle(node).position !== "static" || !node.parentElement?.closest(".rv-ui3-editorial-task-list")))
+          .slice(0, 20).map(node => [node.tagName, String(node.className), Math.round(node.getBoundingClientRect().right)]) };
     });
     assert.ok(overflow.width <= overflow.viewport, view + " mobile page overflow: " + JSON.stringify(overflow));
+    await page.screenshot({ path: resolve(evidence, view + "-mobile.png") });
     const scroller = page.locator(".rv-ui3-editorial-task-list");
     assert.ok(await scroller.evaluate(node => node.scrollWidth > node.clientWidth && getComputedStyle(node).overflowX === "auto"));
     await page.setViewportSize({ width: 1360, height: 950 });

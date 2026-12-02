@@ -268,6 +268,7 @@ try{
  await review.getByRole("link",{name:"Abrir material enviado",exact:true}).waitFor();
  await review.getByRole("button",{name:"Iniciar revisão",exact:true}).click();
  await review.getByText("Em revisão",{exact:true}).waitFor();
+ await snap(admin,"estrategista-em-revisao");
  assert.equal(await taskStatus(),"in_review");
  await review.getByLabel("Justificativa para solicitar ajustes").fill("Envie a nova edição com a abertura completa.");
  await review.getByRole("button",{name:"Solicitar ajustes",exact:true}).click();
@@ -277,6 +278,7 @@ try{
  await client.bringToFront();
  await client.evaluate(()=>window.dispatchEvent(new Event("rotevo:operational-change")));
  await panel.getByText("Envie a nova edição com a abertura completa.",{exact:true}).waitFor();
+ await snap(client,"cliente-ajustes-solicitados");
  const secondUrl="https://drive.google.com/file/d/entrega-revisada/view";
  await panel.getByLabel("Link do material",{exact:true}).fill(secondUrl);
  await panel.getByRole("button",{name:"Enviar nova entrega",exact:true}).click();

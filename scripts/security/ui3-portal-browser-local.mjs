@@ -203,7 +203,7 @@ try {
   await assignedTask.click();
   await delivery.getByLabel("Link do arquivo no Google Drive").fill("https://drive.google.com/file/d/synthetic-browser-ui3/view");
   await delivery.getByLabel("Observação (opcional)").fill("Observação sintética da entrega.");
-  await delivery.getByRole("button",{name:"Enviar link para validação"}).click();
+  await delivery.getByRole("button",{name:"Enviar para revisão"}).click();
   await delivery.getByText("Aguardando validação",{exact:true}).waitFor({timeout:20000});
   await customer.reload({waitUntil:"domcontentloaded",timeout:45000});await openTasks();
   await assignedTask.click();
@@ -363,13 +363,13 @@ try {
  await onboardingModal.getByRole("button",{name:"Fechar"}).click();
  assert.equal(await strategist.getByRole("dialog",{name:"Gerenciar onboarding"}).count(),0);
  console.log("PASS admin onboarding avatar/action and central modal with close; no checklist mutations");
- async function prepareResponsibility(editor){
+ async function prepareResponsibility(editor,content=false){
   await editor.getByRole("region",{name:"Responsabilidade do cliente"}).getByRole("button",{name:"Preparar responsabilidade do cliente"}).click();
   await editor.getByLabel("Conta do cliente").selectOption(secondAccount.id);
   await editor.getByLabel("Instruções").fill("Instrução sintética preparada para liberação posterior.");
   await editor.getByLabel("Prazo",{exact:true}).fill("2027-01-12");
-  await editor.getByRole("button",{name:"Guardar preparação"}).click();
-  await editor.getByText("Responsabilidade preparada.",{exact:false}).waitFor();
+  await editor.getByRole("button",{name:content?"Salvar rascunho":"Preparar no formulário"}).click();
+  await editor.getByText(content?"Rascunho salvo.":"Preparação no formulário.",{exact:false}).first().waitFor();
  }
  // The second client's new task must appear immediately even when urgency sorting would place it on another page.
  await strategist.getByRole("button",{name:"Tarefas",exact:true}).click();
@@ -483,7 +483,7 @@ try {
  await newEditorial.getByLabel("Link do roteiro ou briefing",{exact:true}).fill("https://example.com/script");
  await newEditorial.getByLabel("Link do material da publicação",{exact:true}).fill("https://drive.google.com/file/d/synthetic/view");
  await newEditorial.getByLabel("Legenda",{exact:true}).fill("Legenda sintética\n\nSegunda parte.");
- await prepareResponsibility(newEditorial);
+ await prepareResponsibility(newEditorial,true);
  await newEditorial.getByRole("checkbox",{name:"Compartilhar conteúdo no Portal do Cliente"}).check();
  await newEditorial.getByRole("button",{name:"Salvar conteúdo"}).click();
  await newEditorial.waitFor({state:"hidden"});

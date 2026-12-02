@@ -117,7 +117,7 @@ export function parseClientActionReview(raw:unknown):{
 export type ClientActionInstructions = {instructions:string;reference:string;script:string};
 
 export function safeClientActionSupportUrl(url:string):string|null{
- if(!url||url.length>2048||/[\u0000-\u0020\u007f\\]/.test(url))return null;
+ if(!/^https:\/\//i.test(url)||url.length>2048||/[\u0000-\u0020\u007f\\]/.test(url))return null;
  try{
   const parsed=new URL(url);
   return parsed.protocol==="https:"&&!parsed.username&&!parsed.password?url:null;

@@ -162,7 +162,7 @@ export default function ClientActionCreate({clientId,projectId,resourceId,resour
    <form className="mt-3 space-y-3" onSubmit={submit}>
     {actor&&accounts.length===0&&<p className="text-sm">Nenhuma conta de cliente elegível para este projeto.</p>}
     {accounts.length>0&&<fieldset disabled={saving||busy} className="space-y-3">
-     <label className="block text-xs font-medium">Conta do cliente<select required className={field}
+     <label className="block text-xs font-medium">Conta do cliente<select aria-label="Conta do cliente" required className={field}
       value={recipient} onChange={e=>setRecipient(e.target.value)}>
       <option value="">Selecione a conta</option>
       {accounts.map(account=><option key={account.id} value={account.id}>
@@ -173,11 +173,11 @@ export default function ClientActionCreate({clientId,projectId,resourceId,resour
       value={action} onChange={e=>setAction(e.target.value as ClientActionType)}>
       {Object.entries(assignmentLabels).map(([value,label])=><option key={value} value={value}>{value==="custom"?"Outra responsabilidade":label}</option>)}
      </select></label>
-     <label className="block text-xs font-medium">Instruções<textarea className={field} required minLength={3}
+     <label className="block text-xs font-medium">Instruções<textarea aria-label="Instruções" className={field} required minLength={3}
       maxLength={4000} rows={3} value={instructions} onChange={e=>setInstructions(e.target.value)}/></label>
-     <label className="block text-xs font-medium">Referência<input type="url" maxLength={2048} className={field} value={reference} onChange={e=>setReference(e.target.value)}/></label>
-     <label className="block text-xs font-medium">Roteiro<input type="url" maxLength={2048} className={field} value={script} onChange={e=>setScript(e.target.value)}/></label>
-     <label className="block text-xs font-medium">Prazo<input className={field} required type="date"
+     <label className="block text-xs font-medium">Referência<input aria-label="Referência" type="url" maxLength={2048} className={field} value={reference} onChange={e=>setReference(e.target.value)}/></label>
+     <label className="block text-xs font-medium">Roteiro<input aria-label="Roteiro" type="url" maxLength={2048} className={field} value={script} onChange={e=>setScript(e.target.value)}/></label>
+     <label className="block text-xs font-medium">Prazo<input aria-label="Prazo" className={field} required type="date"
       value={date} onChange={e=>setDate(e.target.value)}/></label>
      {onSaveDraft&&!eligible&&<p className="text-xs">Para atribuir, informe a versão e marque o conteúdo para compartilhamento no Portal do Cliente.</p>}
      <div className="flex flex-wrap gap-2">

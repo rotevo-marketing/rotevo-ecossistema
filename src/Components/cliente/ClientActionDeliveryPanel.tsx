@@ -100,7 +100,7 @@ export default function ClientActionDeliveryPanel({items,userId,onSubmitted}:{
   {error&&<p role="alert" className="mt-2 text-xs text-[#A83E3E]">{error}</p>}
   <ul className="mt-3 divide-y">{items.map(item=><li key={item.id} className="space-y-2 py-3">
     <div className="flex flex-wrap justify-between gap-2"><p className="text-xs font-semibold">{assignmentLabels[item.actionType]??assignmentLabels.custom}</p><span className="text-xs text-[#697386]">{assignmentStatusLabels[item.status]??item.status}</span></div>
-    {item.relatedContentTitle&&<p className="break-words text-xs"><strong>Conteúdo relacionado</strong><br/>{item.relatedContentTitle}</p>}
+    {item.relatedContentTitle&&<div className="break-words text-xs"><p className="font-semibold">Conteúdo relacionado</p><p>{item.relatedContentTitle}</p></div>}
     <ClientActionInstructions value={item.instructions}/>
     {editable(item.status)&&<>
      <label className="block text-xs font-medium">Link do arquivo no Google Drive

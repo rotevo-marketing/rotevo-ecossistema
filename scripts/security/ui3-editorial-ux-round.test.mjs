@@ -14,7 +14,7 @@ test("saved content reveals its channel and month and additional filters stay pr
  assert.match(calendar,/onLifecycleChange/);
  assert.match(client,/!row\.archivedAt&&!row\.deletedAt/);
  assert.match(calendar,/setChannelFilter\(focusItem\.channel\?\.trim\(\)\?getEditorialChannel\(focusItem\.channel\)\.value:"all"\)/);
- assert.match(manager,/setFocusItem\(\{projectId:target\.id/);
+ assert.match(manager,/setFocusItem\(current=>\(\{projectId:target\.id/);
  assert.match(manager,/onChanged\(target\.id,result\.project\.data/);
 });
 test("content creation is centered and preserves protected save and conflict checks",()=>{

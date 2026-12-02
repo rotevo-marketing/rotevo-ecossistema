@@ -64,7 +64,7 @@ const legacy=(await http(route,strategist,"POST",legacyPayload)).assignment;
 const legacyRetry=(await http(route,strategist,"POST",{...legacyPayload,requestKey:"client-action:legacy-"+randomUUID()})).assignment;
 assert.equal(legacyRetry.id,legacy.id);
 assert.equal(legacyRetry.replayed,true);
-await http(route,strategist,"POST",{projectId,resourceType:"task",resourceId:"task-1",resourceVersion:null,clientUserId:recipient.id,actionType:"record_video",instructions:"Grave no formato combinado.",dueDate:date,requestKey:"client-action:task-"+randomUUID(),expectedAuthorUserId:strategist.id});
+await http(route,strategist,"POST",{projectId,resourceType:"task",resourceId:"task-1",resourceVersion:null,clientUserId:recipient.id,actionType:"record_video",instructions:"Grave no formato combinado.",dueDate:date,priority:"normal",requestKey:"client-action:task-"+randomUUID(),expectedAuthorUserId:strategist.id});
 await http(route+"?"+query(other),other,"GET",undefined,403);
 
 const browser=await chromium.launch();
@@ -102,6 +102,7 @@ try{
   await editor.getByLabel("Data de publicação *",{exact:true}).fill(date);
   await editor.getByLabel("Resumo da ideia *",{exact:true}).fill("Ideia de homologação da responsabilidade.");
   await editor.getByLabel("Objetivo do conteúdo *",{exact:true}).fill("Validar o fluxo editorial sintético.");
+  if(!actionType)return;
   await editor.getByLabel("Compartilhar conteúdo no Portal do Cliente").check();
   await form.getByRole("button",{name:"Preparar responsabilidade do cliente",exact:true}).click();
   await form.getByLabel("Conta do cliente").selectOption(recipient.id);
@@ -117,6 +118,10 @@ try{
   await form.getByRole("button",{name:"Abrir responsabilidade do cliente",exact:true}).click();
   await form.getByLabel("Instruções",{exact:true}).waitFor();
  };
+ await openNew("Conteúdo sintético sem responsabilidade");
+ await editor.getByRole("button",{name:"Salvar conteúdo",exact:true}).click();
+ await editor.waitFor({state:"hidden"});
+ assert.equal((await list(recipient)).assignments.length,2);
  let injected=false;
  await admin.route("**/api/admin/project/update",async request=>{
   if(!injected&&request.request().method()==="PATCH"){injected=true;return request.fulfill({status:503,json:{error:"Falha sintética"}});}
@@ -129,6 +134,14 @@ try{
   await priority.selectOption(value);
   assert.equal(await priority.inputValue(),value);
  }
+ await editor.getByLabel("Versão",{exact:true}).fill("");
+ assert.equal(await assign.isDisabled(),true);
+ await form.getByText("Informe uma versão válida.",{exact:true}).waitFor();
+ await editor.getByLabel("Versão",{exact:true}).fill("01");
+ await editor.getByLabel("Data de publicação *",{exact:true}).fill("");
+ assert.equal(await assign.isDisabled(),true);
+ await form.getByText("Informe a data de publicação.",{exact:true}).waitFor();
+ await editor.getByLabel("Data de publicação *",{exact:true}).fill(date);
  await editor.getByLabel("Compartilhar conteúdo no Portal do Cliente").uncheck();
  assert.equal(await assign.isDisabled(),true);
  await saveDraft.click();
@@ -205,6 +218,7 @@ try{
  assert.equal(assigned.resourceVersion,"01");
  assert.equal(assigned.status,"pending");
  assert.equal(assigned.priority,"high");
+ assert.equal((await list(recipient)).assignments.find(item=>item.resourceType==="task").priority,"normal");
  assert.equal((await list(recipient)).assignments.find(item=>item.id===legacy.id).priority,null);
  await http(route,recipient,"PATCH",{assignmentId:assigned.id,priority:"urgent",expectedPriority:"high",expectedAuthorUserId:recipient.id},403);
  assert.equal((await teamList()).assignments.length,4);
@@ -212,6 +226,8 @@ try{
  const {page:client,context}=await login(recipient,"cliente");
  await client.getByRole("navigation",{name:"Navegação do portal"}).getByRole("button",{name:"Tarefas",exact:true}).click();
  await client.getByRole("button",{name:"Gravar vídeo",exact:true}).waitFor();
+ const pendingStatus=client.getByRole("combobox",{name:"Situação: Enviar material",exact:true});
+ assert.equal(await pendingStatus.evaluate(control=>control.closest("td")?.firstElementChild?.style.backgroundColor),"rgb(220, 98, 98)");
  assert.equal(await client.getByText("TÍTULO INTERNO DA TAREFA",{exact:true}).count(),0);
  await client.getByRole("button",{name:"Enviar material",exact:true}).click();
  const panel=client.getByRole("dialog",{name:"Detalhes da tarefa Enviar material"});
@@ -407,6 +423,7 @@ try{
  assert.ok(await admin.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
  await snap(admin,"estrategista-atividade-mobile",false);
  report.push("Progresso persistente, falha recuperável, revisões, correções, reenvio e validação. Formatos de entrega e registros legados verificados.");
+ report.push("Prioridade da atribuição persistida no rascunho, em tarefa e em conteúdo. Edição pela equipe preserva a data original de conclusão e produz evento visível ao cliente.");
  report.push("Conversa antes e depois da validação com histórico, deduplicação, aviso e isolamento. Lista, Kanban e modais a 390 px.");
  console.log(report.join("\n"));
 }catch(error){

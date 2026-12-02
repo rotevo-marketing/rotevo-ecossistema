@@ -83,7 +83,7 @@ export default function EditorialManager({projects,onChanged,notificationTarget}
    const result=await response.json();
    if(!result?.project||typeof result.project.updated_at!=="string"){setError("Não foi possível confirmar a atualização do conteúdo.");return;}
    onChanged(target.id,result.project.data as Project["data"],result.project.updated_at);
-   if(focus===true){const saved=next.find(x=>x.id===editing?.id)??next[next.length-1];if(saved)setFocusItem({projectId:target.id,contentId:saved.id,channel:saved.channel,publishDate:saved.publishDate,nonce:Date.now()});setEditing(null);setNotice("Conteúdo atualizado. Canal e mês selecionados no calendário.");}
+   if(focus===true){const saved=next.find(x=>x.id===editing?.id)??next[next.length-1];if(saved)setFocusItem(current=>({projectId:target.id,contentId:saved.id,channel:saved.channel,publishDate:saved.publishDate,nonce:(current?.nonce??0)+1}));setEditing(null);setNotice("Conteúdo atualizado. Canal e mês selecionados no calendário.");}
    else if(focus===false)setNotice("Conteúdo atualizado. As decisões anteriores foram preservadas.");
    return result.project.data as Project["data"];
   }catch{setError("Falha de conexão ao salvar o conteúdo.");}

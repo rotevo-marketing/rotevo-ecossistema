@@ -169,7 +169,7 @@ export default function ClientActionCreate({clientId,projectId,resourceId,resour
        {[account.full_name,account.email].filter(Boolean).join(" · ")||"Conta vinculada"}
       </option>)}
      </select></label>
-     <label className="block text-xs font-medium">Responsabilidade<select className={field}
+     <label className="block text-xs font-medium">Responsabilidade<select aria-label="Tipo de responsabilidade" className={field}
       value={action} onChange={e=>setAction(e.target.value as ClientActionType)}>
       {Object.entries(assignmentLabels).map(([value,label])=><option key={value} value={value}>{value==="custom"?"Outra responsabilidade":label}</option>)}
      </select></label>

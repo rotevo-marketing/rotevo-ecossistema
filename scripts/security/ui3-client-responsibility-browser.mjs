@@ -67,6 +67,7 @@ await http(route,strategist,"POST",{projectId,resourceType:"task",resourceId:"ta
 await http(route+"?"+query(other),other,"GET",undefined,403);
 
 const browser=await chromium.launch();
+let lastPage;
 const report=[];
 async function login(actor,path){
  const context=await browser.newContext({viewport:{width:1440,height:960},timezoneId:"America/Sao_Paulo",reducedMotion:"reduce"});
@@ -76,6 +77,7 @@ async function login(actor,path){
   return target.hostname==="127.0.0.1"||target.hostname==="localhost"?r.continue():r.abort();
  });
  const page=await context.newPage();
+ lastPage=page;
  await page.goto(app);
  await page.getByLabel("E-mail",{exact:true}).fill(actor.email);
  await page.getByLabel("Senha",{exact:true}).fill(actor.password);
@@ -102,7 +104,7 @@ try{
   await editor.getByLabel("Compartilhar conteúdo no Portal do Cliente").check();
   await form.getByRole("button",{name:"Preparar responsabilidade do cliente",exact:true}).click();
   await form.getByLabel("Conta do cliente").selectOption(recipient.id);
-  await form.getByLabel("Responsabilidade",{exact:true}).selectOption(actionType);
+  await form.getByRole("combobox",{name:"Tipo de responsabilidade",exact:true}).selectOption(actionType);
   await form.getByLabel("Instruções",{exact:true}).fill("Grave em ambiente iluminado.");
   await form.getByLabel("Prazo",{exact:true}).fill(date);
  };
@@ -213,6 +215,9 @@ try{
  assert.equal((await list(recipient)).assignments.find(item=>item.id===firstAssignmentId).status,"validated");
  report.push("Responsabilidades de tarefa e conteúdo visíveis à conta vinculada. Links abertos separadamente. Entrega e revisão reais no laboratório. Outra conta bloqueada.");
  console.log(report.join("\n"));
+}catch(error){
+ if(lastPage)await snap(lastPage,"falha-sintetica",false).catch(()=>{});
+ throw error;
 }finally{
  await writeFile(join(evidence,"resultado.json"),JSON.stringify(report,null,2));
  await browser.close();

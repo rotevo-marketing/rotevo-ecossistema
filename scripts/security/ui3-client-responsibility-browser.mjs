@@ -118,10 +118,6 @@ try{
   await form.getByRole("button",{name:"Abrir responsabilidade do cliente",exact:true}).click();
   await form.getByLabel("Instruções",{exact:true}).waitFor();
  };
- await openNew("Conteúdo sintético sem responsabilidade");
- await editor.getByRole("button",{name:"Salvar conteúdo",exact:true}).click();
- await editor.waitFor({state:"hidden"});
- assert.equal((await list(recipient)).assignments.length,2);
  let injected=false;
  await admin.route("**/api/admin/project/update",async request=>{
   if(!injected&&request.request().method()==="PATCH"){injected=true;return request.fulfill({status:503,json:{error:"Falha sintética"}});}
@@ -422,6 +418,14 @@ try{
  await teamDialog.getByText("Entrega validada",{exact:true}).waitFor();
  assert.ok(await admin.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
  await snap(admin,"estrategista-atividade-mobile",false);
+ await admin.setViewportSize({width:1440,height:960});
+ await teamDialog.getByRole("button",{name:"Fechar",exact:true}).click();
+ await menu.getByRole("button",{name:"Conteúdo",exact:true}).click();
+ const countBeforePlainContent=(await list(recipient)).assignments.length;
+ await openNew("Conteúdo sintético sem responsabilidade");
+ await editor.getByRole("button",{name:"Salvar conteúdo",exact:true}).click();
+ await editor.waitFor({state:"hidden"});
+ assert.equal((await list(recipient)).assignments.length,countBeforePlainContent);
  report.push("Progresso persistente, falha recuperável, revisões, correções, reenvio e validação. Formatos de entrega e registros legados verificados.");
  report.push("Prioridade da atribuição persistida no rascunho, em tarefa e em conteúdo. Edição pela equipe preserva a data original de conclusão e produz evento visível ao cliente.");
  report.push("Conversa antes e depois da validação com histórico, deduplicação, aviso e isolamento. Lista, Kanban e modais a 390 px.");

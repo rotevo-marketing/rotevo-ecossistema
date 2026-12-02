@@ -325,7 +325,24 @@ try{
  assert.equal((await teamList()).assignments.find(x=>x.id===legacy.id).deliveries[0].driveUrl,null);
  await client.getByRole("button",{name:"Kanban",exact:true}).click();
  await client.getByRole("heading",{name:/Feito/}).waitFor();
+ const video=(await list(recipient)).assignments.find(item=>item.actionType==="record_video");
+ await client.getByRole("combobox",{name:"Situação: Gravar vídeo",exact:true}).selectOption("Em andamento");
+ for(let i=0;i<20;i++){
+  if((await list(recipient)).assignments.find(item=>item.id===video.id).status==="in_progress")break;
+  await wait(300);
+ }
+ assert.equal((await list(recipient)).assignments.find(item=>item.id===video.id).status,"in_progress");
  await snap(client,"cliente-kanban");
+ const overviewNav=client.getByRole("navigation",{name:"Navegação do portal"});
+ await overviewNav.getByRole("button",{name:"Visão geral",exact:true}).click();
+ const indicators=client.getByRole("region",{name:"Situação das responsabilidades"});
+ await indicators.getByRole("button",{name:/^Feitas\s+2$/}).waitFor();
+ const validatedIndicator=indicators.getByRole("button",{name:/^Validadas\s+1$/});
+ await validatedIndicator.waitFor();
+ await snap(client,"cliente-visao-geral");
+ await validatedIndicator.click();
+ assert.equal(await client.getByRole("button",{name:"Concluídas",exact:true}).getAttribute("aria-pressed"),"true");
+ await client.getByRole("button",{name:"Enviar material",exact:true}).waitFor();
  await admin.getByRole("button",{name:"Concluídas",exact:true}).click();
  await admin.getByRole("button",{name:/^Enviar material.+Conteúdo sintético com materiais/}).first().click();
  const teamDialog=admin.getByRole("dialog",{name:"Detalhes da atribuição"});

@@ -68,12 +68,13 @@ jobs:
         with:
           version: 2.121.0
       - name: Install browser tools separately from application dependencies
+        timeout-minutes: 4
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/portal-browser-tools"
-          npm install --prefix "$RUNNER_TEMP/portal-browser-tools" --no-save --no-package-lock playwright@1.65.0
-          "$RUNNER_TEMP/portal-browser-tools/node_modules/.bin/playwright" install --with-deps chromium
+          npm install --prefix "$RUNNER_TEMP/portal-browser-tools" --no-save --no-package-lock --fetch-timeout=45000 --fetch-retries=2 playwright@1.65.0
+          PLAYWRIGHT_DOWNLOAD_CONNECTION_TIMEOUT=45000 "$RUNNER_TEMP/portal-browser-tools/node_modules/.bin/playwright" install --only-shell chromium
       - name: Prepare unlinked disposable local database
         shell: bash
         run: |

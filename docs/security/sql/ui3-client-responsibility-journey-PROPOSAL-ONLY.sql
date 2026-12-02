@@ -161,7 +161,9 @@ begin
    where s.assignment_id=a.id and s.submitted_by=a.client_user_id and s.reviewed_at is not null
  ) e left join public.profiles pr on pr.id=e.actor;
  select coalesce(jsonb_agg(jsonb_build_object('id',s.id,'url',s.submission_url,'note',s.note,'attempt',s.attempt_number,
-  'createdAt',s.created_at,'reviewedAt',s.reviewed_at,'feedback',s.reviewer_feedback,'status',s.review_status)
+  'createdAt',s.created_at,'reviewedAt',s.reviewed_at,
+  'feedback',case when auth.uid()<>a.client_user_id or s.review_status='correction_requested' then s.reviewer_feedback end,
+  'status',s.review_status)
   order by s.attempt_number desc),'[]'::jsonb) into deliveries
  from rotevo_workflow.client_action_submissions s where s.assignment_id=a.id and s.submitted_by=a.client_user_id;
  return jsonb_build_object('status',a.status,'history',history,'deliveries',deliveries);

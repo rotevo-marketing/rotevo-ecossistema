@@ -12,7 +12,6 @@ import {EditorialChannelBadge,EditorialChannelIcon} from "./EditorialChannelIden
 import {ContentDetailBadges,ContentDetailMaterials,ContentDetailText} from "./ContentDetailMetadata";
 import EditorialDecision from "@/Components/cliente/EditorialDecision";
 import {TaskDropdown,TaskAvatar} from "@/Components/admin/TaskGridCells";
-import ClientActionCreate from "@/Components/admin/ClientActionCreate";
 import ProjectConversation from "@/Components/shared/ProjectConversation";
 import type {PreparedClientAction} from "@/lib/workflow/clientActionsContract";
 export type EditorialItem={preparedClientAction?:PreparedClientAction;id:string;title:string;channel:string;format:string;publishDate:string;deadlineDate?:string;caption?:string;driveUrl?:string;version?:string;status:"idea"|"idea_pending"|"idea_changes"|"idea_approved"|"production"|"recording"|"review"|"awaiting_client"|"changes_requested"|"approved"|"scheduled"|"published";visibleToClient?:boolean;reviewNotes?:string;archivedAt?:string;deletedAt?:string;owner?:string;ownerUserId?:string;ownerAvatarUrl?:string;priority?:"low"|"normal"|"high"|"urgent";relatedTaskId?:string;ideaSummary?:string;objective?:string;audience?:string;funnelStage?:string;keyMessage?:string;cta?:string;briefUrl?:string;references?:{url:string;note:string}[]};
@@ -224,7 +223,7 @@ export default function EditorialCalendar({projects,clientView=false,onNew,onEdi
     <ContentDetailText title="Legenda">{active.caption||"Nenhuma legenda cadastrada."}</ContentDetailText>
     <ContentDetailMaterials briefUrl={active.briefUrl} driveUrl={active.driveUrl} references={active.references} safeLink={safe}/>
     {!clientView&&onEdit&&contentScope==="active"&&<button type="button" onClick={()=>{onEdit(active.projectId,active);setSelected(null);}} className="mt-5 cursor-pointer rounded-lg bg-[#6C5CE7] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#5949D1]">Editar conteúdo e situação</button>}
-    {!clientView&&process.env.NEXT_PUBLIC_ROTEVO_CLIENT_ACTIONS_ENABLED==="true"&&contentScope==="active"&&active.visibleToClient===true&&active.version&&activeClientId&&<ClientActionCreate key={active.projectId+":"+active.id+":"+active.version} clientId={activeClientId} projectId={active.projectId} resourceType="content" resourceId={active.id} resourceVersion={active.version} prepared={active.preparedClientAction}/>}
+    {!clientView&&process.env.NEXT_PUBLIC_ROTEVO_CLIENT_ACTIONS_ENABLED==="true"&&contentScope==="active"&&activeClientId&&onEdit&&<button type="button" onClick={()=>{onEdit(active.projectId,active);setSelected(null);}} className="mt-5 block rounded-lg border border-[#E3E7F0] px-4 py-2.5 text-sm font-semibold">Participação do cliente</button>}
     </div><aside aria-label="Atualizações e aprovações do conteúdo" className="flex min-h-[300px] min-w-0 flex-col border-t border-[#E3E7F0] bg-white p-4 sm:p-6 lg:overflow-y-auto lg:overscroll-contain lg:border-l lg:border-t-0">
     <div className="border-b border-[#E3E7F0] pb-3"><h4 className="inline-flex items-center gap-2 text-sm font-semibold text-[#323647]"><RotevoTablerIcon name="message-circle" size={17} stroke={1.6}/> Solicitar ajustes</h4></div>
 

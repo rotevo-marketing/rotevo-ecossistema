@@ -1,4 +1,5 @@
 "use client";
+import ClientActionInstructions from "@/Components/cliente/ClientActionInstructions";
 import {useEffect,useId,useMemo,useState} from "react";
 import {request} from "@/lib/operations/api";
 import {supabase} from "@/lib/supabase";
@@ -110,9 +111,10 @@ export default function ClientActionReviewPanel({projects,assignmentId,onReviewe
   :<ul className="mt-3 divide-y divide-[#EDF0F6]">{items.slice(0,20).map(item=><li key={item.submissionId} className="space-y-2 py-3">
    <div className="flex flex-wrap justify-between gap-2">
     <div className="min-w-0"><p className="truncate text-[13px] font-semibold text-[#263146]">{readableAction(item.actionType)} · {item.projectTitle}</p>
-     <p className="mt-1 text-xs text-[#697386]">{item.instructions}</p></div>
+    </div>
     <span className="text-xs text-[#697386]">Tentativa {item.attemptNumber}</span>
    </div>
+   <ClientActionInstructions value={item.instructions}/>
    {item.note&&<p className="rounded-md bg-[#F7F8FB] p-3 text-xs leading-5 text-[#4A5368]">{item.note}</p>}
    {validGoogleDriveUrl(item.driveUrl)&&<a href={item.driveUrl} target="_blank" rel="noopener noreferrer" className="inline-flex rounded-md px-1 py-1 text-xs font-semibold text-[#5949D1] hover:underline">Abrir material no Google Drive</a>}
    <label className="block text-xs font-medium text-[#525B70]">Justificativa para solicitar ajustes

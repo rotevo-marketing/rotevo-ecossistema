@@ -5,9 +5,10 @@ import {useCallback,useEffect,useRef,useState} from "react";
 import {supabase} from "@/lib/supabase";
 import {request} from "@/lib/operations/api";
 import {validGoogleDriveUrl} from "@/lib/workflow/clientActionsContract";
+import ClientActionInstructions from "./ClientActionInstructions";
 
 type Project={id:string;title:string};
-export type ClientAssignment={id:string;projectId:string;projectTitle:string;resourceType:"content"|"task";resourceId:string;resourceVersion:string|null;actionType:string;instructions:string;dueDate:string|null;status:string;updatedAt?:string};
+export type ClientAssignment={id:string;projectId:string;projectTitle:string;resourceType:"content"|"task";resourceId:string;resourceVersion:string|null;actionType:string;instructions:string;dueDate:string|null;status:string;updatedAt?:string;relatedContentTitle?:string};
 const emptyAssignments:ClientAssignment[]=[];
 type Draft={url:string;note:string;requestKey:string};
 const editable=(status:string)=>["pending","in_progress","correction_requested"].includes(status);
@@ -99,7 +100,8 @@ export default function ClientActionDeliveryPanel({items,userId,onSubmitted}:{
   {error&&<p role="alert" className="mt-2 text-xs text-[#A83E3E]">{error}</p>}
   <ul className="mt-3 divide-y">{items.map(item=><li key={item.id} className="space-y-2 py-3">
     <div className="flex flex-wrap justify-between gap-2"><p className="text-xs font-semibold">{assignmentLabels[item.actionType]??assignmentLabels.custom}</p><span className="text-xs text-[#697386]">{assignmentStatusLabels[item.status]??item.status}</span></div>
-    <p className="whitespace-pre-wrap text-xs text-[#525B70]">{item.instructions}</p>
+    {item.relatedContentTitle&&<p className="break-words text-xs"><strong>Conteúdo relacionado</strong><br/>{item.relatedContentTitle}</p>}
+    <ClientActionInstructions value={item.instructions}/>
     {editable(item.status)&&<>
      <label className="block text-xs font-medium">Link do arquivo no Google Drive
       <input type="url" required maxLength={2048} value={urls[item.id]??""}
@@ -113,7 +115,7 @@ export default function ClientActionDeliveryPanel({items,userId,onSubmitted}:{
        className="mt-1 w-full rounded-lg border border-[#E3E6ED] p-2 text-xs"/></label>
      <button type="button" disabled={!!busy} onClick={()=>void submit(item)}
       className="rounded-lg bg-[#6C5CE7] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">
-      {busy===item.id?"Enviando…":"Enviar link para validação"}</button>
+      {busy===item.id?"Enviando…":"Enviar para revisão"}</button>
     </>}
    </li>)}</ul>
  </section>;

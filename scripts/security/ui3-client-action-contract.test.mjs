@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {parseClientActionCreate,parseClientActionList,parseClientActionSubmit,parseClientActionReview,validGoogleDriveUrl} from "../../src/lib/workflow/clientActionsContract.ts";
+import {parseClientActionCreate,parseClientActionList,parseClientActionSubmit,parseClientActionReview,validGoogleDriveUrl,splitClientActionInstructions,formatClientActionInstructions,safeClientActionSupportUrl,matchingClientAction} from "../../src/lib/workflow/clientActionsContract.ts";
 
 const base={
  projectId:"00000000-0000-4000-8000-000000000011",
@@ -141,7 +141,8 @@ test("client panel accepts Drive URLs without file upload or download",()=>{
  assert.match(portal,/assignmentUserId=\{clientActionEnabled\?/);
  assert.doesNotMatch(portal,/Atribuídas a mim/);
  assert.match(tasks,/selected\.assignments&&<ClientActionDeliveryPanel/);
- assert.match(portal,/showSharedTasks=\{workspace\.modules\.includes\("execution" as never\)\}/);
+ assert.doesNotMatch(portal,/showSharedTasks=/);
+ assert.match(tasks,/for\(const assignment of assignments\?\?\[\]\)/);
  assert.ok(panel.includes("validGoogleDriveUrl(url)"));
  assert.ok(panel.includes('type="url"'));
  assert.ok(panel.includes("driveUrl:current.url"));
@@ -149,4 +150,28 @@ test("client panel accepts Drive URLs without file upload or download",()=>{
  for(const forbidden of ['type="file"','.storage.','.upload(','.download(','createSignedUrl','getPublicUrl'])
   assert.ok(!panel.includes(forbidden),"Unexpected file transfer in client panel: "+forbidden);
  assert.ok(!review.includes("createSignedUrl"));
+});
+
+test("support links round-trip through the existing instructions field and legacy labels",()=>{
+ const note={instructions:"Grave um vídeo.\nConfira o enquadramento.",reference:"https://example.test/referencia",script:"https://docs.google.com/document/d/script/edit"};
+ assert.deepEqual(splitClientActionInstructions(formatClientActionInstructions(note)),note);
+ assert.deepEqual(splitClientActionInstructions("Enviar material"),{instructions:"Enviar material",reference:"",script:""});
+ assert.deepEqual(splitClientActionInstructions("Explique a origem.\r\nRoteiro: "+note.script),{instructions:"Explique a origem.",reference:"",script:note.script});
+ const duplicate="Instruções originais\nReferência: https://example.test/anterior\nReferência: "+note.reference;
+ assert.equal(splitClientActionInstructions(duplicate).reference,note.reference);
+ assert.match(splitClientActionInstructions(duplicate).instructions,/https:\/\/example\.test\/anterior/);
+ for(const link of ["javascript:alert(1)","http://example.test","https://user@example.test","https://ex ample.test","https://example.test\\bad"]){
+  assert.equal(safeClientActionSupportUrl(link),null);
+  assert.equal(splitClientActionInstructions("Enviar material\nRoteiro: "+link).script,"");
+ }
+});
+
+test("deduplication requires the same resource, version, recipient, materials, action and deadline",()=>{
+ const target=parseClientActionCreate({...base,instructions:"Enviar arquivo\nReferência: https://example.test/ref"});
+ assert.ok(target);
+ const persisted={...target,id:"assignment",status:"pending",instructions:"Enviar arquivo\r\nReferência: https://example.test/ref"};
+ assert.equal(matchingClientAction([persisted],target)?.id,"assignment");
+ for(const patch of [{resourceVersion:"02"},{clientUserId:"another"},{resourceId:"another"},{dueDate:"2027-12-03"},{actionType:"send_material"},{status:"cancelled"},{instructions:"Enviar arquivo\nReferência: https://example.test/other"}]){
+  assert.equal(matchingClientAction([{...persisted,...patch}],target),undefined);
+ }
 });

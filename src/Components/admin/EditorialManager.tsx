@@ -1,5 +1,6 @@
 "use client";
-import {useEffect,useMemo,useState} from "react";
+import {useEffect,useMemo,useRef,useState} from "react";
+import type {PreparedClientAction} from "@/lib/workflow/clientActionsContract";
 import {useUnsavedChanges} from "@/hooks/useUnsavedChanges";
 import {validateEditorialDates} from "@/lib/workflow/ui3OperationalContracts";
 import DialogFocus from "@/Components/ui/DialogFocus";
@@ -20,6 +21,9 @@ function client(p:Project){return Array.isArray(p.clients)?p.clients[0]:p.client
 function safe(u:string){if(!u)return true;try{return new URL(u).protocol==="https:";}catch{return false;}}
 export default function EditorialManager({projects,onChanged,notificationTarget}:{projects:Project[];onChanged:(id:string,data:Project["data"],updatedAt:string)=>void;notificationTarget?:{projectId:string;contentId:string;nonce:number}|null}){
  const [projectId,setProjectId]=useState(""),[editing,setEditing]=useState<EditorialItem|null>(null);
+ const [assignmentSaving,setAssignmentSaving]=useState(false);
+ const persisting=useRef(false);
+ const newContentId=useRef<string|null>(null);
  const [members,setMembers]=useState<{user_id:string;display_name:string;avatar_url?:string|null}[]>([]);
  const [clientPhotos,setClientPhotos]=useState<Record<string,string>>({});
  useEffect(()=>{let alive=true;void(async()=>{
@@ -43,7 +47,7 @@ export default function EditorialManager({projects,onChanged,notificationTarget}
  const baseline=editing?.id?items.find(item=>item.id===editing.id):blank;
  const dirty=!!editing&&JSON.stringify(editing)!==JSON.stringify(baseline);
  useUnsavedChanges(dirty);
- function discard(){return !saving&&(!dirty||window.confirm("Descartar as alterações não salvas do conteúdo?"));}
+ function discard(){return !saving&&!assignmentSaving&&(!dirty||window.confirm("Descartar as alterações não salvas do conteúdo?"));}
  function close(){if(discard())setEditing(null);}
  const [decisions,setDecisions]=useState<{content_id:string;content_version:string;decision:"approved"|"changes_requested"}[]>([]);
  const [ideaDecisions,setIdeaDecisions]=useState<typeof decisions>([]);
@@ -61,8 +65,9 @@ export default function EditorialManager({projects,onChanged,notificationTarget}
   return decision?editorialStatuses[decision.decision]:item.status==="idea_pending"&&idea?.decision==="approved"?"Ideia aprovada":item.status==="idea_pending"&&idea?.decision==="changes_requested"?"Ajustes solicitados na ideia":editorialStatuses[item.status]??item.status;
  }
 
- async function persist(next:EditorialItem[],target=project,focus=true){
-  if(!target||saving)return;
+ async function persist(next:EditorialItem[],target=project,focus:boolean|"draft"=true){
+  if(!target||persisting.current)return;
+  persisting.current=true;
   setSaving(true);setError("");setNotice("");
   const payload={...(target.data??{}),editorialCalendar:next};
   try {
@@ -78,11 +83,11 @@ export default function EditorialManager({projects,onChanged,notificationTarget}
    const result=await response.json();
    if(!result?.project||typeof result.project.updated_at!=="string"){setError("Não foi possível confirmar a atualização do conteúdo.");return;}
    onChanged(target.id,result.project.data as Project["data"],result.project.updated_at);
-   if(focus){const saved=next.find(x=>x.id===editing?.id)??next[next.length-1];if(saved)setFocusItem({projectId:target.id,contentId:saved.id,channel:saved.channel,publishDate:saved.publishDate,nonce:Date.now()});setEditing(null);setNotice("Conteúdo atualizado. Canal e mês selecionados no calendário.");}
-   else setNotice("Conteúdo atualizado. As decisões anteriores foram preservadas.");
-   return true;
+   if(focus===true){const saved=next.find(x=>x.id===editing?.id)??next[next.length-1];if(saved)setFocusItem({projectId:target.id,contentId:saved.id,channel:saved.channel,publishDate:saved.publishDate,nonce:Date.now()});setEditing(null);setNotice("Conteúdo atualizado. Canal e mês selecionados no calendário.");}
+   else if(focus===false)setNotice("Conteúdo atualizado. As decisões anteriores foram preservadas.");
+   return result.project.data as Project["data"];
   }catch{setError("Falha de conexão ao salvar o conteúdo.");}
-  finally{setSaving(false);}
+  finally{persisting.current=false;setSaving(false);}
  }
  async function changeLifecycle(rows:{projectId:string;id:string}[],action:"archive"|"trash"|"restore"){
   const completed:string[]=[];
@@ -102,7 +107,7 @@ export default function EditorialManager({projects,onChanged,notificationTarget}
   }
   return completed;
  }
- function save(){
+ async function save(preparedClientAction:PreparedClientAction|undefined=editing?.preparedClientAction,keepEditor=false){
   if(!editing||!project)return;
   if(editing.title.trim().length<3){setError("Informe o título do conteúdo.");return;}
   if(!validOperationalDate(editing.publishDate)){setError("Informe uma data de publicação válida.");return;}
@@ -125,12 +130,19 @@ export default function EditorialManager({projects,onChanged,notificationTarget}
    return;
   }
   if(editing.relatedTaskId&&!project.data?.executionTimeline?.some(t=>t.id===editing.relatedTaskId)){setError("A tarefa vinculada precisa pertencer ao mesmo projeto.");return;}
-  const item={...editing,preparedClientAction:editing.preparedClientAction?.projectId===project.id?editing.preparedClientAction:undefined,id:editing.id||crypto.randomUUID(),title:editing.title.trim(),driveUrl:editing.driveUrl?.trim(),references:refs.map(ref=>({url:ref.url.trim(),note:ref.note.trim()}))};
-  void persist(editing.id?items.map(t=>t.id===editing.id?item:t):[...items,item]);
+  const item={...editing,preparedClientAction:preparedClientAction?.projectId===project.id?preparedClientAction:undefined,id:editing.id||(newContentId.current??=crypto.randomUUID()),title:editing.title.trim(),driveUrl:editing.driveUrl?.trim(),references:refs.map(ref=>({url:ref.url.trim(),note:ref.note.trim()}))};
+  if(keepEditor&&original&&JSON.stringify(original)===JSON.stringify(item))return {id:original.id,version:original.version};
+  const data=await persist(editing.id?items.map(t=>t.id===editing.id?item:t):[...items,item],project,keepEditor?"draft":true);
+  if(!keepEditor)return;
+  const saved=data?.editorialCalendar?.find(content=>content.id===item.id);
+  if(!saved||!preparedClientAction||!saved.preparedClientAction||
+   !Object.keys(preparedClientAction).every(key=>saved.preparedClientAction?.[key as keyof PreparedClientAction]===preparedClientAction[key as keyof PreparedClientAction]))return;
+  setEditing(saved);
+  return {id:saved.id,version:saved.version};
  }
  return <div className="rv-ui2-module rv-ui2-editorial rv-ui3-editorial mt-3 space-y-3">
   {notice&&<p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
-  <EditorialCalendar projects={projects} members={members} clientPhotos={clientPhotos} focusItem={focusItem} saving={saving} onBulkLifecycle={changeLifecycle} onLifecycleChange={(id,item,action)=>{void changeLifecycle([{projectId:id,id:item.id}],action);}} onOwnerChange={(id,item,ownerUserId,owner)=>{const target=projects.find(p=>p.id===id);if(!target||saving)return;void persist((target.data?.editorialCalendar??[]).map(row=>row.id===item.id?{...row,ownerUserId,owner}:row),target,false);}} onPriorityChange={(id,item,priority)=>{const target=projects.find(p=>p.id===id);if(!target||saving)return;void persist((target.data?.editorialCalendar??[]).map(row=>row.id===item.id?{...row,priority}:row),target,false);}} onStatusChange={(id,item,status)=>{if(["approved","changes_requested","idea_approved","idea_changes","idea_pending"].includes(status)){setError("A aprovação formal exige uma decisão registrada no fluxo do cliente.");return;}const target=projects.find(p=>p.id===id);if(!target)return;const existing=target.data?.editorialCalendar??[];void persist(existing.map(row=>row.id===item.id?{...row,status}:row),target,false);}} onNew={id=>{if(!discard())return;setProjectId(id||projects[0]?.id||"");setEditing({...blank});setError("");setNotice("");}} onEdit={(id,item)=>{if(!discard())return;setProjectId(id);setEditing({...item});setError("");setNotice("");}}/>
+  <EditorialCalendar projects={projects} members={members} clientPhotos={clientPhotos} focusItem={focusItem} saving={saving} onBulkLifecycle={changeLifecycle} onLifecycleChange={(id,item,action)=>{void changeLifecycle([{projectId:id,id:item.id}],action);}} onOwnerChange={(id,item,ownerUserId,owner)=>{const target=projects.find(p=>p.id===id);if(!target||saving)return;void persist((target.data?.editorialCalendar??[]).map(row=>row.id===item.id?{...row,ownerUserId,owner}:row),target,false);}} onPriorityChange={(id,item,priority)=>{const target=projects.find(p=>p.id===id);if(!target||saving)return;void persist((target.data?.editorialCalendar??[]).map(row=>row.id===item.id?{...row,priority}:row),target,false);}} onStatusChange={(id,item,status)=>{if(["approved","changes_requested","idea_approved","idea_changes","idea_pending"].includes(status)){setError("A aprovação formal exige uma decisão registrada no fluxo do cliente.");return;}const target=projects.find(p=>p.id===id);if(!target)return;const existing=target.data?.editorialCalendar??[];void persist(existing.map(row=>row.id===item.id?{...row,status}:row),target,false);}} onNew={id=>{if(!discard())return;setProjectId(id||projects[0]?.id||"");newContentId.current=null;setEditing({...blank});setError("");setNotice("");}} onEdit={(id,item)=>{if(!discard())return;setProjectId(id);setEditing({...item});setError("");setNotice("");}}/>
   {project&&<details className="rv-ui3-editorial-approval-history border-t border-[#E3E6ED] py-3">
    <summary className="min-h-9 cursor-pointer rounded-lg px-2 py-2 text-xs font-medium text-[#5949D1] hover:bg-[#EDEAFF]">Consultar histórico de aprovações do projeto</summary>
    <EditorialApprovalsPanel key={project.id} projectId={project.id} contentTitles={Object.fromEntries(items.map(item=>[item.id,item.title]))}/>
@@ -143,7 +155,11 @@ export default function EditorialManager({projects,onChanged,notificationTarget}
     <div className="rv-ui3-editorial-form mt-4 grid gap-3 sm:grid-cols-2">
      <label className="text-xs font-medium sm:col-span-2">Título *<input value={editing.title} maxLength={150} onChange={e=>setEditing({...editing,title:e.target.value})} className="mt-1 block w-full rounded-lg border px-3 py-2.5 text-sm"/></label>
      <div className="text-xs font-medium">Responsável<div className="mt-1"><TaskDropdown presentation="detail" kind="people" label="Responsável pelo conteúdo" value={editing.ownerUserId??""} options={[{value:"",label:"Não atribuído"},...members.map(m=>({value:m.user_id,label:m.display_name,photo:m.avatar_url}))]} avatar={{name:editing.owner||"Não atribuído",src:members.find(m=>m.user_id===editing.ownerUserId)?.avatar_url}} onChange={id=>{const person=members.find(m=>m.user_id===id);setEditing({...editing,ownerUserId:id,owner:person?.display_name??""});}}/></div></div>
-     <div className="sm:col-span-2">{process.env.NEXT_PUBLIC_ROTEVO_CLIENT_ACTIONS_ENABLED==="true"&&<ClientActionCreate key={project.id+":"+editing.id} clientId={client(project)?.id} projectId={project.id} resourceType="content" prepared={editing.preparedClientAction} onPrepare={preparedClientAction=>setEditing(current=>current?{...current,preparedClientAction}:current)}/>}</div>
+     <div className="sm:col-span-2">{process.env.NEXT_PUBLIC_ROTEVO_CLIENT_ACTIONS_ENABLED==="true"&&<ClientActionCreate
+      key={project.id} clientId={client(project)?.id} projectId={project.id} resourceType="content" resourceId={editing.id||undefined}
+      resourceVersion={editing.version} prepared={editing.preparedClientAction} busy={saving} onBusyChange={setAssignmentSaving}
+      eligible={editing.visibleToClient===true&&!!editing.version?.trim()&&editing.version===editing.version.trim()&&editing.version.length<=80&&!editing.archivedAt&&!editing.deletedAt}
+      onSaveDraft={draft=>save(draft,true)}/>}</div>
      <label className="text-xs font-medium">Canal *<div className="mt-1 flex items-center gap-2 rounded-lg border px-3 py-1"><EditorialChannelIcon value={editing.channel} size={20}/><select aria-label="Canal do conteúdo" value={editing.channel} onChange={e=>setEditing({...editing,channel:e.target.value})} className="min-w-0 flex-1 cursor-pointer bg-white py-1.5 text-sm">{!editorialChannels.some(x=>x.value===editing.channel)&&<option value={editing.channel}>{editing.channel} (legado)</option>}{editorialChannels.map(channel=><option key={channel.value} value={channel.value}>{channel.label}</option>)}</select></div></label>
      <label className="text-xs font-medium">Formato<input value={editing.format} onChange={e=>setEditing({...editing,format:e.target.value})} className="mt-1 block w-full rounded-lg border px-3 py-2.5 text-sm"/></label>
      <label className="text-xs font-medium">Data de publicação *<input type="date" value={editing.publishDate} onChange={e=>setEditing({...editing,publishDate:e.target.value})} className="mt-1 block w-full rounded-lg border px-3 py-2.5 text-sm"/></label>
@@ -174,6 +190,6 @@ export default function EditorialManager({projects,onChanged,notificationTarget}
     </div>
     <label className="mt-4 flex items-center gap-2 text-sm"><input type="checkbox" checked={editing.visibleToClient===true} onChange={e=>setEditing({...editing,visibleToClient:e.target.checked})} className="h-4 w-4 accent-[#6D35F5]"/> Compartilhar conteúdo no Portal do Cliente</label>
     {process.env.NEXT_PUBLIC_ROTEVO_COLLABORATION_ENABLED==="true"&&editing.id&&items.some(item=>item.id===editing.id&&item.visibleToClient===true)&&<div className="mt-5"><ProjectConversation key={project.id+":"+editing.id} projectId={project.id} resourceType="content" resourceId={editing.id}/></div>}
-    </div><footer className="flex shrink-0 justify-end gap-2 border-t border-[#E3E6ED] bg-white px-4 py-3 sm:px-7"><button type="button" onClick={close} disabled={saving} className="cursor-pointer rounded-lg border px-4 py-2.5 text-sm">Cancelar</button><button type="button" disabled={saving} onClick={save} className="cursor-pointer rounded-lg bg-[#6C5CE7] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#5949D1] disabled:opacity-40">{saving?"Salvando...":"Salvar conteúdo"}</button></footer></section></div>}
+    </div><footer className="flex shrink-0 justify-end gap-2 border-t border-[#E3E6ED] bg-white px-4 py-3 sm:px-7"><button type="button" onClick={close} disabled={saving||assignmentSaving} className="cursor-pointer rounded-lg border px-4 py-2.5 text-sm">Cancelar</button><button type="button" disabled={saving||assignmentSaving} onClick={()=>void save()} className="cursor-pointer rounded-lg bg-[#6C5CE7] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#5949D1] disabled:opacity-40">{saving?"Salvando...":"Salvar conteúdo"}</button></footer></section></div>}
  </div>;
 }

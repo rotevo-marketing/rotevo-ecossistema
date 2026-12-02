@@ -3,52 +3,58 @@
 import {useEffect,useRef,useState,type FormEvent} from "react";
 import {request} from "@/lib/operations/api";
 import {supabase} from "@/lib/supabase";
-import {validClientActionDate,type ClientActionType,type ClientResourceType,type PreparedClientAction} from "@/lib/workflow/clientActionsContract";
+import {announceOperationalChange} from "@/hooks/usePortalRefresh";
+import {assignmentLabels,assignmentStatusLabels} from "@/Components/cliente/ClientActionDeliveryPanel";
+import {
+ clientActionIdentity,formatClientActionInstructions,matchingClientAction,safeClientActionSupportUrl,
+ splitClientActionInstructions,validClientActionDate,type ClientActionType,type ClientResourceType,type PreparedClientAction,
+} from "@/lib/workflow/clientActionsContract";
 
 type Recipient={id:string;full_name:string|null;email:string|null};
+type SavedResource={id:string;version?:string};
+type Receipt={id:string;status:string};
 type Resource={
  clientId?:string;
  projectId:string;
  resourceId?:string;
  prepared?:PreparedClientAction;
  onPrepare?:(draft:PreparedClientAction|undefined)=>void;
+ onSaveDraft?:(draft:PreparedClientAction)=>Promise<SavedResource|undefined>;
  resourceType:ClientResourceType;
  resourceVersion?:string;
-};
-const actionLabels:Record<ClientActionType,string>={
- record_video:"Gravar vídeo",
- send_material:"Enviar material",
- provide_information:"Fornecer informações",
- review_material:"Revisar material",
- custom:"Outra responsabilidade",
+ eligible?:boolean;
+ busy?:boolean;
+ onBusyChange?:(busy:boolean)=>void;
 };
 const field="mt-1 block w-full rounded-lg border border-[#E3E7F0] px-3 py-2 text-sm";
 
-export default function ClientActionCreate({clientId,projectId,resourceId,resourceType,resourceVersion,prepared,onPrepare}:Resource){
+export default function ClientActionCreate({clientId,projectId,resourceId,resourceType,resourceVersion,prepared,onPrepare,onSaveDraft,eligible=true,busy=false,onBusyChange}:Resource){
+ const initial=prepared?.projectId===projectId?prepared:undefined;
  const [opened,setOpened]=useState(false);
  const [accounts,setAccounts]=useState<Recipient[]>([]);
  const [actor,setActor]=useState("");
- const initial=prepared?.projectId===projectId?prepared:undefined;
  const [recipient,setRecipient]=useState(initial?.clientUserId??"");
  const [action,setAction]=useState<ClientActionType>(initial?.actionType??"send_material");
- const [instructions,setInstructions]=useState(initial?.instructions??"");
- const [reference,setReference]=useState("");
- const [brief,setBrief]=useState("");
+ const initialNote=splitClientActionInstructions(initial?.instructions??"");
+ const [instructions,setInstructions]=useState(initialNote.instructions);
+ const [reference,setReference]=useState(initialNote.reference);
+ const [script,setScript]=useState(initialNote.script);
  const [date,setDate]=useState(initial?.dueDate??"");
  const [loading,setLoading]=useState(false);
  const [saving,setSaving]=useState(false);
  const [error,setError]=useState("");
- const [success,setSuccess]=useState(false);
- const attempt=useRef<{payload:string;key:string}|null>(null);
+ const [notice,setNotice]=useState("");
+ const [existing,setExisting]=useState<{resource:string;items:unknown;verified:boolean}>();
+ const [receipt,setReceipt]=useState<{identity:string;assignment:Receipt}>();
  const inFlight=useRef(false);
+ const resourceKey=JSON.stringify([projectId,resourceId,resourceVersion??null]);
 
  useEffect(()=>{
   if(!opened||!clientId)return;
   const selectedClientId=clientId;
   let current=true;
   async function load(){
-   setLoading(true);
-   setError("");
+   setLoading(true);setError("");
    try{
     const {data}=await supabase.auth.getUser();
     if(!data.user)throw Error("Entre novamente para selecionar o destinatário.");
@@ -66,62 +72,96 @@ export default function ClientActionCreate({clientId,projectId,resourceId,resour
   return()=>{current=false;};
  },[clientId,opened]);
 
+ useEffect(()=>{
+  if(!resourceId)return;
+  let current=true;
+  async function load(){
+   try{
+    const {data}=await supabase.auth.getUser();
+    if(!data.user)return;
+    const {assignments}=await request<{assignments:unknown}>("/api/workflow/client-actions/project?"+new URLSearchParams({
+     projectId,expectedAuthorUserId:data.user.id,
+    }));
+    if(current)setExisting({resource:resourceKey,items:assignments,verified:true});
+   }catch{
+    if(current)setExisting({resource:resourceKey,items:[],verified:false});
+   }
+  }
+  void load();
+  return()=>{current=false;};
+ },[projectId,resourceId,resourceKey,initial]);
+
+ const isValid=!!actor&&accounts.some(account=>account.id===recipient)&&!!date&&instructions.trim().length>=3;
+ const note=formatClientActionInstructions({instructions,reference:reference.trim(),script:script.trim()});
+ const target=(resource:SavedResource,note:string,userId=recipient,actionType=action,dueDate=date)=>({
+  projectId,resourceType,resourceId:resource.id,resourceVersion:resource.version??null,
+  clientUserId:userId,actionType,instructions:note,dueDate,
+ });
+ const currentTarget=resourceId?target({id:resourceId,version:resourceVersion},note):undefined;
+ const existingItems=existing?.resource===resourceKey?existing.items:undefined;
+ const assigned=currentTarget?(receipt?.identity===clientActionIdentity(currentTarget)?receipt.assignment:matchingClientAction(existingItems,currentTarget)):undefined;
+ const savedTarget=resourceId&&initial?target({id:resourceId,version:resourceVersion},initial.instructions,initial.clientUserId,initial.actionType,initial.dueDate):undefined;
+ const savedAssignment=savedTarget?(receipt?.identity===clientActionIdentity(savedTarget)?receipt.assignment:matchingClientAction(existingItems,savedTarget)):undefined;
+
  async function submit(event:FormEvent<HTMLFormElement>){
   event.preventDefault();
-  if(inFlight.current||!actor||!accounts.some(account=>account.id===recipient)||!date||instructions.trim().length<3)return;
-  const links=[["Referência",reference.trim()],["Roteiro",brief.trim()]].filter(([,url])=>url);
-  if(links.some(([,url])=>{try{const parsed=new URL(url);return parsed.protocol!=="https:"||!!parsed.username||!!parsed.password;}catch{return true;}})){
-   setError("Informe endereços HTTPS válidos para os links.");return;
+  const submitter=(event.nativeEvent as SubmitEvent).submitter;
+  const draftOnly=onPrepare!==undefined||submitter?.getAttribute("value")==="draft";
+  if(inFlight.current||busy||!isValid||(!draftOnly&&(!eligible||assigned)))return;
+  if([reference.trim(),script.trim()].some(url=>url&&!safeClientActionSupportUrl(url))){
+   setError("Informe endereços HTTPS válidos para a referência e o roteiro.");return;
   }
-  const note=[instructions.trim(),...links.map(([label,url])=>label+": "+url)].join("\n");
   if(!validClientActionDate(date)){setError("Informe um prazo válido.");return;}
   if(note.length>4000){setError("Use até 4.000 caracteres somando instruções e links.");return;}
-  if(onPrepare){
-   onPrepare({projectId,clientUserId:recipient,actionType:action,instructions:note,dueDate:date,requestKey:crypto.randomUUID()});
-   setInstructions(note);setReference("");setBrief("");setOpened(false);setError("");return;
-  }
-  if(!resourceId)return;
-  inFlight.current=true;
-  setSaving(true);
-  setError("");
-  const payload={
-   projectId,resourceType,resourceId,resourceVersion:resourceVersion??null,
-   clientUserId:recipient,actionType:action,instructions:note,
-   dueDate:date,expectedAuthorUserId:actor,
-  };
-  const serialized=JSON.stringify(payload);
-  if(attempt.current?.payload!==serialized)attempt.current={payload:serialized,key:initial?.requestKey??crypto.randomUUID()};
+  const draft:PreparedClientAction={projectId,clientUserId:recipient,actionType:action,instructions:note,dueDate:date,requestKey:initial?.requestKey??crypto.randomUUID()};
+  setError("");setNotice("");
+  if(onPrepare){onPrepare(draft);setOpened(false);return;}
+  inFlight.current=true;setSaving(true);onBusyChange?.(true);
   try{
-   await request("/api/workflow/client-actions","POST",{...payload,requestKey:attempt.current.key});
-   attempt.current=null;
-   setRecipient("");
-   setInstructions("");
-   setDate("");
-   setOpened(false);
-   setSuccess(true);
+   let resource:SavedResource|undefined=resourceId?{id:resourceId,version:resourceVersion}:undefined;
+   if(onSaveDraft){
+    resource=await onSaveDraft(draft);
+    if(!resource)throw Error("O rascunho não foi confirmado. Confira os dados do conteúdo e tente novamente.");
+    setNotice("Rascunho salvo.");
+   }
+   if(draftOnly||!resource)return;
+   const payload=target(resource,note);
+   const identity=clientActionIdentity(payload);
+   const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(identity));
+   const key=Array.from(new Uint8Array(digest),value=>value.toString(16).padStart(2,"0")).join("");
+   const {assignment}=await request<{assignment:Receipt}>("/api/workflow/client-actions","POST",{
+    ...payload,expectedAuthorUserId:actor,requestKey:"client-action:"+key,
+   });
+   if(assignment?.status==="cancelled")throw Error("Esta responsabilidade foi cancelada. Revise os dados antes de criar uma nova atribuição.");
+   if(!assignment?.id||!assignment.status)throw Error("A atribuição não foi confirmada. Tente novamente.");
+   setReceipt({identity,assignment});setNotice("Responsabilidade atribuída à conta selecionada.");
+   announceOperationalChange();
   }catch(cause){
-   setError(cause instanceof Error?cause.message:"Não foi possível registrar a atribuição.");
-  }finally{
-   inFlight.current=false;
-   setSaving(false);
-  }
+   setError(cause instanceof Error?cause.message:"Não foi possível registrar a responsabilidade.");
+  }finally{inFlight.current=false;setSaving(false);onBusyChange?.(false);}
  }
 
+ const released=assigned??(!opened?savedAssignment:undefined);
+ const unverified=initial&&resourceId&&existing?.resource===resourceKey&&existing.verified===false;
  return <section className="mt-4 rounded-xl border border-[#E3E7F0] p-4" aria-label="Responsabilidade do cliente">
-  {onPrepare&&<h4 className="mb-2 text-sm font-semibold">Participação do cliente</h4>}
-  {!clientId?<p className="text-sm">Este projeto não tem cliente vinculado. Selecione um projeto com cliente vinculado para preparar a participação.</p>:<button type="button" aria-expanded={opened} disabled={saving}
+  <h4 className="mb-2 text-sm font-semibold">Participação do cliente</h4>
+  {!clientId?<p className="text-sm">Selecione um projeto com cliente vinculado para preparar a participação.</p>:<button type="button" aria-expanded={opened} disabled={saving||busy}
    className="rounded-lg border border-[#E3E7F0] px-3 py-2 text-sm font-semibold"
-   onClick={()=>{setOpened(value=>!value);setSuccess(false);}}>
-   {onPrepare?"Preparar responsabilidade do cliente":initial?"Liberar responsabilidade preparada":"Atribuir responsabilidade ao cliente"}
+   onClick={()=>{setOpened(value=>!value);setError("");}}>
+   {opened?"Recolher participação":initial?"Abrir responsabilidade do cliente":"Preparar responsabilidade do cliente"}
   </button>}
-  {onPrepare&&initial&&<p role="status" className="mt-2 text-sm">Responsabilidade preparada. Salve o item para guardar o rascunho.</p>}
-  {onPrepare&&initial&&<button type="button" className="mt-2 text-xs underline" onClick={()=>{onPrepare(undefined);setRecipient("");setInstructions("");setDate("");}}>Remover preparação</button>}
-  {success&&<p role="status" className="mt-2 text-sm">Responsabilidade registrada para a conta selecionada.</p>}
+  {released?<p className="mt-2 text-sm">Responsabilidade atribuída · {assignmentStatusLabels[released.status]??released.status}</p>:
+   initial?<p className="mt-2 text-sm">{onPrepare?"Preparação no formulário. Salve a tarefa para guardar os dados.":unverified?"Preparação salva. Situação da atribuição indisponível.":resourceId&&existing?.resource!==resourceKey?"Preparação salva. Consultando atribuição.":"Rascunho salvo."}</p>:
+   <p className="mt-2 text-sm">Nenhuma responsabilidade preparada.</p>}
+  {onPrepare&&initial&&<button type="button" className="mt-2 text-xs underline" disabled={busy||saving} onClick={()=>{
+   onPrepare(undefined);setRecipient("");setInstructions("");setReference("");setScript("");setDate("");setNotice("");
+  }}>Remover preparação</button>}
+  {notice&&<p role="status" className="mt-2 text-sm">{notice}</p>}
+  {error&&<p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
   {opened&&(loading?<p role="status" className="mt-2 text-sm">Carregando contas vinculadas...</p>:
    <form className="mt-3 space-y-3" onSubmit={submit}>
-    {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}
-    {actor&&accounts.length===0&&<p className="text-sm">Nenhuma conta de cliente elegível para este projeto. Vincule uma conta autorizada ao cliente do projeto para atribuir a responsabilidade.</p>}
-    {accounts.length>0&&<fieldset disabled={saving} className="space-y-3">
+    {actor&&accounts.length===0&&<p className="text-sm">Nenhuma conta de cliente elegível para este projeto.</p>}
+    {accounts.length>0&&<fieldset disabled={saving||busy} className="space-y-3">
      <label className="block text-xs font-medium">Conta do cliente<select required className={field}
       value={recipient} onChange={e=>setRecipient(e.target.value)}>
       <option value="">Selecione a conta</option>
@@ -131,17 +171,23 @@ export default function ClientActionCreate({clientId,projectId,resourceId,resour
      </select></label>
      <label className="block text-xs font-medium">Responsabilidade<select className={field}
       value={action} onChange={e=>setAction(e.target.value as ClientActionType)}>
-      {Object.entries(actionLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}
+      {Object.entries(assignmentLabels).map(([value,label])=><option key={value} value={value}>{value==="custom"?"Outra responsabilidade":label}</option>)}
      </select></label>
      <label className="block text-xs font-medium">Instruções<textarea className={field} required minLength={3}
       maxLength={4000} rows={3} value={instructions} onChange={e=>setInstructions(e.target.value)}/></label>
-     <p className="text-xs">Entrega por link do Google Drive, com revisão pela equipe.</p>
-     {onPrepare&&<><label className="block text-xs font-medium">Referência<input type="url" maxLength={2048} className={field} value={reference} onChange={e=>setReference(e.target.value)}/></label><label className="block text-xs font-medium">Roteiro<input type="url" maxLength={2048} className={field} value={brief} onChange={e=>setBrief(e.target.value)}/></label></>}
+     <label className="block text-xs font-medium">Referência<input type="url" maxLength={2048} className={field} value={reference} onChange={e=>setReference(e.target.value)}/></label>
+     <label className="block text-xs font-medium">Roteiro<input type="url" maxLength={2048} className={field} value={script} onChange={e=>setScript(e.target.value)}/></label>
      <label className="block text-xs font-medium">Prazo<input className={field} required type="date"
       value={date} onChange={e=>setDate(e.target.value)}/></label>
-     <button type="submit" className="rounded-lg bg-[#6C5CE7] px-4 py-2 text-sm font-semibold text-white">
-      {saving?"Registrando...":onPrepare?"Guardar preparação":"Confirmar atribuição"}
-     </button>
+     {onSaveDraft&&!eligible&&<p className="text-xs">Para atribuir, informe a versão e marque o conteúdo para compartilhamento no Portal do Cliente.</p>}
+     <div className="flex flex-wrap gap-2">
+      {(onSaveDraft||onPrepare)&&<button type="submit" value="draft" className="rounded-lg border border-[#E3E7F0] px-4 py-2 text-sm font-semibold">
+       {onPrepare?"Preparar no formulário":"Salvar rascunho"}
+      </button>}
+      {!onPrepare&&<button type="submit" value="assign" disabled={!eligible||!!assigned} className="rounded-lg bg-[#6C5CE7] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+       {saving?"Salvando…":"Atribuir ao cliente"}
+      </button>}
+     </div>
     </fieldset>}
    </form>)}
  </section>;

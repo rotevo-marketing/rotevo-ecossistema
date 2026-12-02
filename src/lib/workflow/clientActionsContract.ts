@@ -113,3 +113,46 @@ export function parseClientActionReview(raw:unknown):{
    decision:x.decision,feedback:x.feedback.trim(),expectedAuthorUserId:x.expectedAuthorUserId};
 }
 
+
+export type ClientActionInstructions = {instructions:string;reference:string;script:string};
+
+export function safeClientActionSupportUrl(url:string):string|null{
+ if(!url||url.length>2048||/[\u0000-\u0020\u007f\\]/.test(url))return null;
+ try{
+  const parsed=new URL(url);
+  return parsed.protocol==="https:"&&!parsed.username&&!parsed.password?url:null;
+ }catch{return null;}
+}
+
+/** The assignment RPC stores instructions as text. Only the legacy trailing
+ * labels produced by the form are recognized as explicitly shared materials. */
+export function splitClientActionInstructions(note:string):ClientActionInstructions{
+ const lines=note.trimEnd().split(/\r?\n/);
+ let reference="",script="";
+ while(lines.length>1){
+  const match=/^(Referência|Roteiro): (.+)$/.exec(lines[lines.length-1]);
+  if(!match||!safeClientActionSupportUrl(match[2]))break;
+  if(match[1]==="Referência"){if(reference)break;reference=match[2];}
+  else{if(script)break;script=match[2];}
+  lines.pop();
+ }
+ return {instructions:lines.join("\n").trim(),reference,script};
+}
+
+export function formatClientActionInstructions({instructions,reference,script}:ClientActionInstructions):string{
+ return [instructions.trim(),...(reference?["Referência: "+reference]:[]),...(script?["Roteiro: "+script]:[])].join("\n");
+}
+
+type AssignmentIdentity=Pick<CreateClientAction,"projectId"|"resourceType"|"resourceId"|"resourceVersion"|"clientUserId"|"actionType"|"instructions"|"dueDate">;
+export function clientActionIdentity(action:AssignmentIdentity):string{
+ const {instructions,reference,script}=splitClientActionInstructions(action.instructions);
+ return JSON.stringify([action.projectId,action.resourceType,action.resourceId,action.resourceVersion??null,
+  action.clientUserId,action.actionType,instructions,reference,script,action.dueDate??null]);
+}
+
+export function matchingClientAction(items:unknown,action:AssignmentIdentity):{id:string;status:string}|undefined{
+ if(!Array.isArray(items))return undefined;
+ const identity=clientActionIdentity(action);
+ return items.find(item=>item&&typeof item.id==="string"&&typeof item.status==="string"&&item.status!=="cancelled"
+  &&typeof item.instructions==="string"&&clientActionIdentity(item)===identity);
+}

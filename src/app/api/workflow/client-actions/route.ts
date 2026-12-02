@@ -1,6 +1,6 @@
 import {NextRequest,NextResponse} from "next/server";
 import {createClient} from "@supabase/supabase-js";
-import {parseClientActionCreate,parseClientActionList} from "@/lib/workflow/clientActionsContract";
+import {matchingClientAction,parseClientActionCreate,parseClientActionList} from "@/lib/workflow/clientActionsContract";
 
 export const runtime="nodejs";
 const reply=(status:number,error:string)=>NextResponse.json({error},{status,headers:{"Cache-Control":"no-store"}});
@@ -48,6 +48,13 @@ export async function POST(req:NextRequest){
  if(!params)return reply(400,"Dados inválidos.");
  const access=await authorized(req,params.expectedAuthorUserId);
  if("error" in access)return access.error;
+ // The existing team RPC applies G2 and only returns released, eligible assignments.
+ if(params.requestKey.startsWith("client-action:")){
+  const {data:assignments,error:lookupError}=await access.client.rpc("rotevo_project_client_assignments",{p_project_id:params.projectId});
+  if(lookupError)return rpcError(lookupError.code);
+  const existing=matchingClientAction(assignments,params);
+  if(existing)return NextResponse.json({assignment:{id:existing.id,status:existing.status,replayed:true}},{headers:{"Cache-Control":"no-store"}});
+ }
  const {data,error}=await access.client.rpc("rotevo_client_action_create",{
   p_project_id:params.projectId,p_resource_type:params.resourceType,
   p_resource_id:params.resourceId,p_resource_version:params.resourceVersion,

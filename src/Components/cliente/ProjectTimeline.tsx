@@ -8,7 +8,7 @@ import type {EditorialItem} from "@/Components/cliente/EditorialCalendar";
 import DialogFocus from "@/Components/ui/DialogFocus";
 import {approvalPhaseLabels,matchesOverviewDeadline,type ApprovalCenterRow} from "@/lib/overview/model";
 import SharedTaskChecklist from "./SharedTaskChecklist";
-import type {PreparedClientAction} from "@/lib/workflow/clientActionsContract";
+import {splitClientActionInstructions,type PreparedClientAction} from "@/lib/workflow/clientActionsContract";
 export type ExecutionChecklistItem={id:string;text:string;done:boolean;visibleToClient?:boolean};
 export type ExecutionItem = {
   clientVisibility?:"project"|"confidential";
@@ -136,8 +136,8 @@ function TaskTimeline({projects,clientName,focusTask,assignmentUserId,assigneeNa
    // Each formal client action has its own identity, due date and status.
    const id="client-action:"+assignment.id;
    rows.set(id,{
-    ...metadata,id,assignments:[assignment],virtualAssignment:true,title:action,
-    description:assignment.instructions,owner:assigneeName||clientName||"Você",
+    ...metadata,id,assignments:[{...assignment,relatedContentTitle:editorial?.visibleToClient===true&&editorial.version===assignment.resourceVersion?editorial.title:undefined}],virtualAssignment:true,title:action,
+    description:splitClientActionInstructions(assignment.instructions).instructions,owner:assigneeName||clientName||"Você",
     ownerAvatarUrl:assigneeAvatarUrl||undefined,
     dueDate:assignment.dueDate??undefined,
     status:assignmentStatus[assignment.status]??"planned",

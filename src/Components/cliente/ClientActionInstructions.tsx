@@ -8,7 +8,7 @@ export default function ClientActionInstructions({value}:{value:string}){
   {url:script,label:"Acessar roteiro",icon:"file-text" as const},
  ].filter(material=>material.url);
  return <>
-  <div><h4 className="text-xs font-semibold">Instruções</h4><p className="mt-1 whitespace-pre-wrap break-words text-xs text-[#525B70]">{instructions}</p></div>
+  <div><h4 className="text-sm font-semibold">Instruções</h4><p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-[#525B70]">{instructions}</p></div>
   {materials.length>0&&<section aria-label="Materiais de apoio" className="space-y-2">
    <h4 className="text-xs font-semibold">Materiais de apoio</h4>
    <div className="flex flex-wrap gap-2">{materials.map(material=><a key={material.label} href={material.url}

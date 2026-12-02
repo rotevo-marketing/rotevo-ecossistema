@@ -14,7 +14,7 @@ export type SharedDecisionComposer={body:string;disabled:boolean;onBusy:(busy:bo
 type Approval={phase:"idea"|"final";version:string;onDecision:(decision:"approved"|"changes_requested",comment:string|null)=>void};
 
 function ConversationPanel({projectId,resourceType,resourceId,readOnly=false,approval,contentDetails=false,renderLegacyActions}:{
- projectId:string;resourceType:"task"|"content";resourceId:string;readOnly?:boolean;approval?:Approval;contentDetails?:boolean;renderLegacyActions?:(composer:SharedDecisionComposer)=>React.ReactNode;
+ projectId:string;resourceType:"task"|"content"|"assignment";resourceId:string;readOnly?:boolean;approval?:Approval;contentDetails?:boolean;renderLegacyActions?:(composer:SharedDecisionComposer)=>React.ReactNode;
 }){
  const messageId=useId();
  const [messages,setMessages]=useState<Message[]>([]);
@@ -28,6 +28,7 @@ function ConversationPanel({projectId,resourceType,resourceId,readOnly=false,app
  const pendingDecision=useRef(false);
  const [legacyBusy,setLegacyBusy]=useState(false);
  const pendingSend=useRef(false);
+ const messageRequest=useRef<{body:string;key:string}|null>(null);
  const readRevision=useRef(0);
  const mountedAuthor=useRef<string|null>(null);
  useEffect(()=>{let active=true;mountedAuthor.current=null;void supabase.auth.getUser().then(({data})=>{if(active)mountedAuthor.current=data.user?.id??null;}).catch(()=>{if(active)mountedAuthor.current=null;});return()=>{active=false;mountedAuthor.current=null;};},[projectId,resourceId,resourceType]);
@@ -62,7 +63,13 @@ function ConversationPanel({projectId,resourceType,resourceId,readOnly=false,app
    const {data:actor,error:identityError}=await supabase.auth.getUser();
    const expectedAuthorUserId=mountedAuthor.current;
    if(identityError||!expectedAuthorUserId||actor.user?.id!==expectedAuthorUserId)throw Error("A conta mudou. Reabra o painel antes de enviar.");
-   await request("/api/collaboration/messages","POST",{projectId,resourceType,resourceId,body:body.trim(),expectedAuthorUserId});
+   const message=body.trim();
+   const previous=messageRequest.current;
+   const key=previous?.body===message?previous.key:crypto.randomUUID();
+   if(resourceType==="assignment")messageRequest.current={body:message,key};
+   await request("/api/collaboration/messages","POST",{projectId,resourceType,resourceId,body:body.trim(),expectedAuthorUserId,
+    ...(resourceType==="assignment"?{requestKey:key}:{})});
+   messageRequest.current=null;
    setBody("");await reload();
   }catch(e){setError(e instanceof Error?e.message:"Não foi possível enviar a mensagem. Seu texto foi preservado.");}
   finally{pendingSend.current=false;setSaving(false);}

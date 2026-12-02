@@ -4,14 +4,12 @@ import {usePortalRefresh,announceOperationalChange} from "@/hooks/usePortalRefre
 import {useCallback,useEffect,useRef,useState} from "react";
 import {supabase} from "@/lib/supabase";
 import {request} from "@/lib/operations/api";
-import {validGoogleDriveUrl} from "@/lib/workflow/clientActionsContract";
-import ClientActionInstructions from "./ClientActionInstructions";
+import {canDeliverClientAction,clientJourneyLabels,safeClientActionSupportUrl,teamJourneyLabels,validGoogleDriveUrl,type ClientActionDetails} from "@/lib/workflow/clientActionsContract";
+import {ClientActionDeliveries,moveClientAction} from "@/Components/shared/ClientActionJourney";
 
 type Project={id:string;title:string};
 export type ClientAssignment={id:string;projectId:string;projectTitle:string;resourceType:"content"|"task";resourceId:string;resourceVersion:string|null;actionType:string;instructions:string;dueDate:string|null;status:string;updatedAt?:string;relatedContentTitle?:string};
 const emptyAssignments:ClientAssignment[]=[];
-type Draft={url:string;note:string;requestKey:string};
-const editable=(status:string)=>["pending","in_progress","correction_requested"].includes(status);
 
 export function useClientAssignments(projects:Project[],userId?:string){
  const key=JSON.stringify([userId,projects.map(p=>[p.id,p.title]).sort()]);
@@ -44,79 +42,120 @@ export function useClientAssignments(projects:Project[],userId?:string){
  useEffect(()=>{const timer=window.setTimeout(()=>void refresh(),0);return()=>{window.clearTimeout(timer);invalidate();};},[key,refresh,invalidate]);
  usePortalRefresh(refresh,!!userId);
  return {items:snapshot.key===key?snapshot.items:emptyAssignments,loading:!!userId&&(loading||snapshot.key!==key),error:snapshot.key===key?error:"",
-  markSubmitted:(id:string)=>{setSnapshot(current=>current.key===key?{...current,items:current.items.map(item=>item.id===id?{...item,status:"submitted"}:item)}:current);announceOperationalChange();}};
+  markStatus:(id:string,status:string)=>{setSnapshot(current=>current.key===key?{...current,items:current.items.map(item=>item.id===id?{...item,status}:item)}:current);announceOperationalChange();}};
 }
 
 export const assignmentLabels:Record<string,string>={
  record_video:"Gravar vídeo",send_material:"Enviar material",provide_information:"Fornecer informações",
  review_material:"Revisar material",custom:"Atribuição"
 };
-export const assignmentStatusLabels:Record<string,string>={
- pending:"Pendente",in_progress:"Em andamento",submitted:"Aguardando validação",
- correction_requested:"Correção solicitada",validated:"Validada",cancelled:"Cancelada"
-};
 
-/** The client uploads directly to Google Drive and submits the link. */
-export default function ClientActionDeliveryPanel({items,userId,onSubmitted}:{
- items:ClientAssignment[];userId:string;onSubmitted:(id:string)=>void;
-}){
- const [urls,setUrls]=useState<Record<string,string>>({});
- const [notes,setNotes]=useState<Record<string,string>>({});
- const [drafts,setDrafts]=useState<Record<string,Draft>>({});
- const [busy,setBusy]=useState(""),[error,setError]=useState("");
- const inFlight=useRef(false);
- async function submit(item:ClientAssignment){
-  if(inFlight.current||!editable(item.status))return;
-  const url=(urls[item.id]??"").trim(),note=(notes[item.id]??"").trim();
-  if(!validGoogleDriveUrl(url)){setError("Cole um link válido do Google Drive.");return;}
-  const draft=drafts[item.id];
-  if(draft&&(draft.url!==url||draft.note!==note)){
-   setError("A tentativa anterior está pendente. Mantenha o link e a observação até confirmar o envio.");return;
-  }
-  inFlight.current=true;
-  setBusy(item.id);setError("");
-  const current=draft??{url,note,requestKey:"client-drive:"+crypto.randomUUID()};
-  if(!draft)setDrafts(v=>({...v,[item.id]:current}));
+// Existing strategist callers use this export.
+export const assignmentStatusLabels=teamJourneyLabels;
+
+export function ClientActionStatusControl({item,userId,onDone,onStatus}:{item:ClientAssignment;userId:string;onDone:()=>void;onStatus:(id:string,status:string)=>void}){
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState("");
+ const pending=useRef(false);
+ if(!canDeliverClientAction(item.status))return <span>{clientJourneyLabels[item.status]}</span>;
+ async function start(){
+  if(pending.current)return;
+  pending.current=true;setBusy(true);setError("");
   try{
-   const {data,error:authError}=await supabase.auth.getUser();
-   if(authError||data.user?.id!==userId)throw Error("Sessão expirada.");
-   const result=await request<{submission:{id:string}}>(
-    "/api/workflow/client-actions/submit","POST",{
-     assignmentId:item.id,driveUrl:current.url,note:current.note,
-     requestKey:current.requestKey,expectedAuthorUserId:userId
-    });
+   const result=await moveClientAction(item,"in_progress",userId);
+   onStatus(item.id,result.status);
+  }catch(error){setError(error instanceof Error?error.message:"Não foi possível alterar a situação.");}
+  finally{pending.current=false;setBusy(false);}
+ }
+ return <div className="min-w-0">
+  <select aria-label={"Situação: "+(assignmentLabels[item.actionType]??assignmentLabels.custom)} disabled={busy}
+   className="max-w-full rounded border border-transparent bg-transparent py-1 text-sm font-semibold hover:border-current focus-visible:outline-2"
+   value={clientJourneyLabels[item.status]} onChange={event=>event.target.value==="Feito"?onDone():void start()}>
+   {item.status==="pending"&&<option>Pendente</option>}
+   <option>Em andamento</option><option>Feito</option>
+  </select>
+  {item.status==="correction_requested"&&<p className="text-xs font-semibold text-[#87521F]">Ajustes solicitados</p>}
+  {error&&<p role="alert" className="max-w-52 break-words text-xs text-[#9C3340]">{error}</p>}
+ </div>;
+}
+
+const field="mt-1 block w-full rounded-lg border border-[#CFD4DF] p-2 text-sm";
+
+export default function ClientActionDeliveryPanel({item,userId,onSubmitted,deliveries,focusDelivery=false}:{
+ item:ClientAssignment;userId:string;onSubmitted:(id:string,status:string)=>void;deliveries:ClientActionDetails["deliveries"];focusDelivery?:boolean;
+}){
+ const [url,setUrl]=useState("");
+ const [note,setNote]=useState("");
+ const [confirmed,setConfirmed]=useState(false);
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState("");
+ const pending=useRef(false);
+ const draft=useRef<{url:string;note:string;key:string}|null>(null);
+ const form=useRef<HTMLFormElement>(null);
+ const video=item.actionType==="record_video";
+ const material=video||item.actionType==="send_material";
+ const information=item.actionType==="provide_information";
+ const review=item.actionType==="review_material";
+ const showForm=canDeliverClientAction(item.status);
+ useEffect(()=>{
+  if(focusDelivery)form.current?.querySelector<HTMLElement>("input,textarea")?.focus();
+ },[focusDelivery]);
+
+ async function submit(event:React.FormEvent<HTMLFormElement>){
+  event.preventDefault();
+  if(pending.current||!showForm)return;
+  const link=url.trim(),response=note.trim();
+  if(video&&!validGoogleDriveUrl(link)){setError("Cole um link válido do Google Drive.");return;}
+  if(!video&&(material||link)&&!safeClientActionSupportUrl(link)){setError("Informe um link HTTPS válido.");return;}
+  if(information&&!response){setError("Preencha sua resposta.");return;}
+  if(!material&&!information&&!confirmed){setError("Confirme que realizou a responsabilidade.");return;}
+  const current=draft.current?.url===link&&draft.current.note===response?draft.current:{
+   url:link,note:response,key:"client-action-delivery:"+crypto.randomUUID()
+  };
+  draft.current=current;
+  pending.current=true;setBusy(true);setError("");
+  try{
+   const {data,error}=await supabase.auth.getUser();
+   if(error||data.user?.id!==userId)throw Error("Sessão expirada.");
+   const result=await request<{submission:{id:string;status:string;replayed:boolean}}>("/api/workflow/client-actions/submit","POST",{
+    assignmentId:item.id,driveUrl:video?link:null,note:response,
+    ...(!video&&link?{linkUrl:link}:{}),
+    requestKey:current.key,expectedAuthorUserId:userId
+   });
    const identity=await supabase.auth.getUser();
    if(identity.error||identity.data.user?.id!==userId)throw Error("A sessão mudou.");
-   if(!result.submission?.id)throw Error("A entrega não foi confirmada.");
-   onSubmitted(item.id);
-   setUrls(v=>({...v,[item.id]:""}));setNotes(v=>({...v,[item.id]:""}));
-   setDrafts(v=>{const next={...v};delete next[item.id];return next;});
-  }catch(e){setError(e instanceof Error?e.message:"Não foi possível registrar o link da entrega.");}
-  finally{inFlight.current=false;setBusy("");}
+   if(!result.submission?.id)throw Error("A entrega ainda não foi confirmada.");
+   draft.current=null;
+   setUrl("");setNote("");setConfirmed(false);
+   onSubmitted(item.id,result.submission.status);
+  }catch(error){setError(error instanceof Error?error.message:"Não foi possível registrar sua entrega.");}
+  finally{pending.current=false;setBusy(false);}
  }
- return <section data-ui3-client-actions aria-label="Instruções e entrega" className="rounded-xl border border-[#E3E6ED] p-4">
-  <h3 className="text-sm font-semibold">Instruções e entrega</h3>
-  <p className="mt-1 text-xs text-[#697386]">Grave ou prepare o material no Google Drive e cole o link aqui. A Rotevo não armazena arquivos.</p>
-  {error&&<p role="alert" className="mt-2 text-xs text-[#A83E3E]">{error}</p>}
-  <ul className="mt-3 divide-y">{items.map(item=><li key={item.id} className="space-y-2 py-3">
-    <div className="flex flex-wrap justify-between gap-2"><p className="text-xs font-semibold">{assignmentLabels[item.actionType]??assignmentLabels.custom}</p><span className="text-xs text-[#697386]">{assignmentStatusLabels[item.status]??item.status}</span></div>
-    {item.relatedContentTitle&&<div className="break-words text-xs"><p className="font-semibold">Conteúdo relacionado</p><p>{item.relatedContentTitle}</p></div>}
-    <ClientActionInstructions value={item.instructions}/>
-    {editable(item.status)&&<>
-     <label className="block text-xs font-medium">Link do arquivo no Google Drive
-      <input type="url" required maxLength={2048} value={urls[item.id]??""}
-       onChange={e=>setUrls(v=>({...v,[item.id]:e.target.value}))}
-       placeholder="https://drive.google.com/file/d/..."
-       className="mt-1 w-full rounded-lg border border-[#E3E6ED] p-2 text-xs"/></label>
-     <p className="text-[11px] text-[#697386]">Confira se a equipe da Rotevo tem permissão para visualizar o material no Drive.</p>
-     <label className="block text-xs font-medium">Observação (opcional)
-      <textarea maxLength={4000} rows={2} value={notes[item.id]??""}
-       onChange={e=>setNotes(v=>({...v,[item.id]:e.target.value}))}
-       className="mt-1 w-full rounded-lg border border-[#E3E6ED] p-2 text-xs"/></label>
-     <button type="button" disabled={!!busy} onClick={()=>void submit(item)}
-      className="rounded-lg bg-[#6C5CE7] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">
-      {busy===item.id?"Enviando…":"Enviar para revisão"}</button>
-    </>}
-   </li>)}</ul>
+
+ return <section data-ui3-client-actions aria-label="Minha entrega" className="space-y-3 rounded-xl border border-[#E3E6ED] p-4">
+  <h3 className="text-sm font-semibold">Minha entrega</h3>
+  {(item.status==="submitted"||item.status==="in_review")&&<p role="status" className="rounded-md bg-[#FFF8EC] p-3 text-sm text-[#7A4C10]">Sua parte foi registrada. A equipe da Rotevo fará a validação.</p>}
+  {item.status==="validated"&&<p role="status" className="rounded-md bg-[#F0FBF3] p-3 text-sm text-[#176F40]">A equipe da Rotevo validou sua entrega.</p>}
+  {item.status==="correction_requested"&&<p className="rounded-md bg-[#FFF2E6] p-3 text-sm text-[#87521F]">A equipe solicitou ajustes. Consulte as orientações da última entrega e envie a nova versão.</p>}
+  {deliveries.length>0&&<ClientActionDeliveries deliveries={deliveries}/>}
+  {showForm&&<form ref={form} onSubmit={submit} className="space-y-3">
+   {!material&&<label className="block text-sm font-medium">{information?"Resposta":review?"Parecer ou observação (opcional)":"Informações ou observação (opcional)"}
+    <textarea className={field} rows={3} maxLength={4000} required={information} value={note} onChange={e=>setNote(e.target.value)}/>
+   </label>}
+   <label className="block text-sm font-medium">{video?"Link do arquivo no Google Drive":material?"Link do material":"Link complementar (opcional)"}
+    <input type="url" required={material} maxLength={2048} value={url} onChange={e=>setUrl(e.target.value)} placeholder={video?"https://drive.google.com/file/d/...":undefined} className={field}/>
+   </label>
+   {video&&<p className="text-xs text-[#697386]">Conceda à equipe da Rotevo acesso para visualizar o material no Drive.</p>}
+   {material&&<label className="block text-sm font-medium">Observação (opcional)
+    <textarea className={field} rows={2} maxLength={4000} value={note} onChange={e=>setNote(e.target.value)}/>
+   </label>}
+   {!material&&!information&&<label className="flex items-start gap-2 text-sm"><input type="checkbox" required checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/>
+    {review?"Confirmo que revisei o material.":"Confirmo que concluí esta responsabilidade."}
+   </label>}
+   {error&&<p role="alert" className="text-sm text-[#9C3340]">{error}</p>}
+   <button type="submit" disabled={busy} className="rounded-lg bg-[#6C5CE7] px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">
+    {busy?"Registrando…":item.status==="correction_requested"?"Enviar nova entrega":"Marcar como feito"}
+   </button>
+  </form>}
  </section>;
 }

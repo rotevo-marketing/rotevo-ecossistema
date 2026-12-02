@@ -3,12 +3,13 @@ import {Fragment,useEffect,useMemo,useRef,useState} from "react";
 import {RotevoTablerIcon} from "@/Components/RotevoTablerIcon";
 import {TaskAvatar} from "@/Components/admin/TaskGridCells";
 import ProjectConversation from "@/Components/shared/ProjectConversation";
-import ClientActionDeliveryPanel, {assignmentLabels,assignmentStatusLabels,useClientAssignments,type ClientAssignment} from "@/Components/cliente/ClientActionDeliveryPanel";
+import {assignmentLabels,ClientActionStatusControl,useClientAssignments,type ClientAssignment} from "@/Components/cliente/ClientActionDeliveryPanel";
 import type {EditorialItem} from "@/Components/cliente/EditorialCalendar";
 import DialogFocus from "@/Components/ui/DialogFocus";
 import {approvalPhaseLabels,matchesOverviewDeadline,type ApprovalCenterRow} from "@/lib/overview/model";
 import SharedTaskChecklist from "./SharedTaskChecklist";
-import {splitClientActionInstructions,type PreparedClientAction} from "@/lib/workflow/clientActionsContract";
+import ClientResponsibilityDialog from "./ClientResponsibilityDialog";
+import {clientJourneyLabels,isClientActionOverdue,splitClientActionInstructions,type PreparedClientAction} from "@/lib/workflow/clientActionsContract";
 export type ExecutionChecklistItem={id:string;text:string;done:boolean;visibleToClient?:boolean};
 export type ExecutionItem = {
   clientVisibility?:"project"|"confidential";
@@ -45,10 +46,11 @@ export type ExecutionItem = {
   checklist?:ExecutionChecklistItem[];
   activityLog?:{at:string;summary:string}[];
   visibleToClient?:boolean;
+  sharedResponsibilityOrigin?:boolean;
 };
 
 type Project={id:string;title:string;status?:string;clientAvatarUrl?:string|null;data:{executionTimeline?:ExecutionItem[];editorialCalendar?:EditorialItem[];deliverySchedule?:Record<string,string>|null}|null};
-type Row=ExecutionItem&{approval?:ApprovalCenterRow;projectKey:string;projectTitle:string;projectAvatarUrl?:string;assignments?:ClientAssignment[];virtualAssignment?:boolean};
+type Row=ExecutionItem&{approval?:ApprovalCenterRow;projectKey:string;projectTitle:string;projectAvatarUrl?:string;assignments?:ClientAssignment[];virtualAssignment?:boolean;sharedOrigin?:ExecutionItem};
 type Status="planned"|"in_progress"|"blocked"|"completed"|"cancelled";
 type Priority="low"|"normal"|"high"|"urgent";
 const statuses:{id:Status;name:string;color:string}[]=[
@@ -56,7 +58,7 @@ const statuses:{id:Status;name:string;color:string}[]=[
 {id:"in_progress",name:"Em andamento",color:"#4D96E8"},
 {id:"blocked",name:"Aguardando",color:"#F2AA39"},
 {id:"completed",name:"Concluída",color:"#12A66C"},
-{id:"cancelled",name:"Cancelada",color:"#B57A89"}];
+{id:"cancelled",name:"Cancelada",color:"#A6ADBA"}];
 const priorities:{id:Priority;name:string;color:string}[]=[
 {id:"urgent",name:"Urgente",color:"#D9415C"},{id:"high",name:"Alta",color:"#E89639"},
 {id:"normal",name:"Normal",color:"#5C80C7"},{id:"low",name:"Baixa",color:"#9CA5B2"}];
@@ -71,14 +73,14 @@ const safeLink=(v?:string)=>{if(!v)return null;try{const u=new URL(v);return u.p
 const label=(status?:string)=>statuses.find(s=>s.id===status)?.name??"Pendente";
 const statusColor=(status?:string)=>statuses.find(s=>s.id===status)?.color??statuses[0].color;
 const assignmentStatus:Record<string,Status>={
- pending:"planned",in_progress:"in_progress",submitted:"blocked",
+ pending:"planned",in_progress:"in_progress",submitted:"blocked",in_review:"blocked",
  correction_requested:"in_progress",validated:"completed",cancelled:"cancelled"
 };
-const rowStatus=(item:Row)=>item.approval?approvalPhaseLabels[item.approval.phase]:assignmentStatusLabels[item.assignments?.[0]?.status??""]??label(item.status);
+const rowStatus=(item:Row)=>item.approval?approvalPhaseLabels[item.approval.phase]:clientJourneyLabels[item.assignments?.[0]?.status??""]??label(item.status);
 const priorityInfo=(priority?:string)=>priorities.find(p=>p.id===priority)??priorities[2];
 const isRow=(v:unknown):v is ExecutionItem=>!!v&&typeof v==="object"&&typeof (v as ExecutionItem).id==="string"&&typeof (v as ExecutionItem).title==="string";
 
-type Props={projects:Project[];clientName?:string;assignmentUserId?:string;assigneeName?:string;assigneeAvatarUrl?:string;focusTask?:{projectId:string;taskId:string;nonce:number}|null};
+type Props={projects:Project[];clientName?:string;assignmentUserId?:string;assigneeName?:string;assigneeAvatarUrl?:string;initialStatus?:Status|"overdue";focusTask?:{projectId:string;taskId:string;nonce:number}|null};
 type Scope={title:string;deadline:"today"|"overdue";day:string;openModule?:()=>void;};
 
 export default function ProjectTimeline(props:Props){
@@ -86,9 +88,22 @@ export default function ProjectTimeline(props:Props){
  return <TaskTimeline {...props} sources={sources}/>;
 }
 
-export function DailyClientTaskCenters({day,openModule,...props}:Props&{day:string;openModule:()=>void}){
+export function DailyClientTaskCenters({day,openModule,openFilter,...props}:Props&{day:string;openModule:()=>void;openFilter?:(status:Status|"overdue")=>void}){
  const sources=useClientAssignments(props.projects,props.assignmentUserId);
+ const unclosed=new Set(props.projects.filter(p=>!["archived","closed","cancelled"].includes(p.status??"")).map(p=>p.id));
+ const rows=sources.items.filter(item=>unclosed.has(item.projectId));
+ const counts=([
+  ["planned","Pendentes"],["in_progress","Em andamento"],["blocked","Feitas"],["completed","Validadas"],["overdue","Atrasadas"]
+ ] as const).map(([id,name])=>({id,name,count:rows.filter(item=>id==="overdue"?
+  isClientActionOverdue(item.status,item.dueDate,day):assignmentStatus[item.status]===id).length}));
  return <>
+  {props.assignmentUserId&&<section aria-label="Situação das responsabilidades" className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+   {counts.map(({id,name,count})=><button key={id} type="button" onClick={()=>openFilter?openFilter(id):openModule()}
+    className="min-w-0 rounded-xl border border-[#E3E7F0] bg-white p-3 text-left hover:border-[#A58ADB] focus-visible:outline-2 focus-visible:outline-[#6C5CE7]">
+    <span className="block text-xs font-medium text-[#525B70]">{name}</span>
+    <strong className="mt-1 block text-lg tabular-nums">{sources.loading?(count||"…"):sources.error?"—":count}</strong>
+   </button>)}
+  </section>}
   <TaskTimeline {...props} sources={sources} scope={{title:"Para hoje",deadline:"today",day,openModule}}/>
   <TaskTimeline {...props} sources={sources} scope={{title:"Atrasadas",deadline:"overdue",day,openModule}}/>
  </>;
@@ -98,12 +113,12 @@ export function ApprovalTaskCenter({projects,rows,clientName}:{projects:Project[
  return <TaskTimeline projects={projects} clientName={clientName} approvals={rows}/>;
 }
 
-function TaskTimeline({projects,clientName,focusTask,assignmentUserId,assigneeName,assigneeAvatarUrl,sources,scope,approvals}:Props&{sources?:ReturnType<typeof useClientAssignments>;scope?:Scope;approvals?:ApprovalCenterRow[]}){
+function TaskTimeline({projects,clientName,focusTask,initialStatus,assignmentUserId,assigneeName,assigneeAvatarUrl,sources,scope,approvals}:Props&{sources?:ReturnType<typeof useClientAssignments>;scope?:Scope;approvals?:ApprovalCenterRow[]}){
  const [view,setView]=useState<"list"|"board">("list");
- const [section,setSection]=useState<"active"|"completed">("active");
+ const [section,setSection]=useState<"active"|"completed">(initialStatus==="completed"?"completed":"active");
  const [search,setSearch]=useState(""),[searchOpen,setSearchOpen]=useState(false);
  const [owner,setOwner]=useState("all"),[peopleOpen,setPeopleOpen]=useState(false);
- const [status,setStatus]=useState("all"),[priority,setPriority]=useState("all"),[deadline,setDeadline]=useState("all");
+ const [status,setStatus]=useState(initialStatus==="overdue"?"all":initialStatus??"all"),[priority,setPriority]=useState("all"),[deadline,setDeadline]=useState(initialStatus==="overdue"?"overdue":"all");
  const [projectFilter,setProjectFilter]=useState("all"),[filterOpen,setFilterOpen]=useState(false);
  const [sort,setSort]=useState<"due"|"priority"|"title">("due");
  const [group,setGroup]=useState<"project"|"flat">(scope||approvals?"project":"flat");
@@ -111,9 +126,11 @@ function TaskTimeline({projects,clientName,focusTask,assignmentUserId,assigneeNa
  const [moreOpen,setMoreOpen]=useState(false),[collapsed,setCollapsed]=useState<Record<string,boolean>>({});
  const [selection,setSelected]=useState<Row|null>(null),[page,setPage]=useState(1);
  const [completedMonth,setCompletedMonth]=useState("");
+ const [focusDelivery,setFocusDelivery]=useState(false);
+ const visibleStatuses=approvals?statuses:statuses.filter(s=>s.id!=="cancelled").map(s=>({...s,name:s.id==="blocked"?"Feito":s.id==="completed"?"Validado":s.name}));
  const pageSize=30;
  const assignments=sources?.items;
- const assignmentsLoading=sources?.loading,assignmentsError=sources?.error,markSubmitted=sources?.markSubmitted;
+ const assignmentsLoading=sources?.loading,assignmentsError=sources?.error,markStatus=sources?.markStatus;
  const items=useMemo<Row[]>(()=>projects.flatMap(project=>{
   const metadata={projectKey:project.id,projectTitle:project.title,projectAvatarUrl:project.clientAvatarUrl??undefined};
   if(scope&&["archived","closed","cancelled"].includes(project.status??""))return [];
@@ -132,13 +149,14 @@ function TaskTimeline({projects,clientName,focusTask,assignmentUserId,assigneeNa
    if(task?.deletedAt||task?.archivedAt||task?.status==="cancelled"||editorial?.deletedAt||editorial?.archivedAt)continue;
    if(assignment.status==="cancelled")continue;
    const action=assignmentLabels[assignment.actionType]??assignmentLabels.custom;
-   // Do not reveal the title, description or checklist of the linked internal task.
-   // Each formal client action has its own identity, due date and status.
+   // Origins come from the authorized client projection. The responsibility keeps its own identity, deadline and status.
+   const sharedOrigin=task?.sharedResponsibilityOrigin===true?task:undefined;
    const id="client-action:"+assignment.id;
    rows.set(id,{
-    ...metadata,id,assignments:[{...assignment,relatedContentTitle:editorial?.visibleToClient===true&&editorial.version===assignment.resourceVersion?editorial.title:undefined}],virtualAssignment:true,title:action,
+    ...metadata,id,sharedOrigin,assignments:[{...assignment,relatedContentTitle:editorial?.visibleToClient===true&&editorial.version===assignment.resourceVersion?editorial.title:sharedOrigin?.title}],virtualAssignment:true,title:action,
     description:splitClientActionInstructions(assignment.instructions).instructions,owner:assigneeName||clientName||"Você",
     ownerAvatarUrl:assigneeAvatarUrl||undefined,
+    priority:sharedOrigin?.priority,
     dueDate:assignment.dueDate??undefined,
     status:assignmentStatus[assignment.status]??"planned",
     completedAt:assignment.status==="validated"?assignment.updatedAt:undefined,
@@ -152,20 +170,22 @@ function TaskTimeline({projects,clientName,focusTask,assignmentUserId,assigneeNa
   if(!focusTask||focusedTaskNonce.current===focusTask.nonce)return;
   const target=items.find(item=>item.projectKey===focusTask.projectId&&item.id===focusTask.taskId);
   if(target){
-   const timer=window.setTimeout(()=>{focusedTaskNonce.current=focusTask.nonce;setSelected(target);},0);
+   const timer=window.setTimeout(()=>{focusedTaskNonce.current=focusTask.nonce;setFocusDelivery(false);setSelected(target);},0);
    return()=>window.clearTimeout(timer);
   }
  },[focusTask,items]);
  const people=useMemo(()=>[...new Set(items.map(i=>i.owner?.trim()).filter((v):v is string=>!!v))].sort((a,b)=>a.localeCompare(b,"pt-BR")),[items]);
  const filtered=useMemo(()=>items.filter(i=>{
-  if(scope&&!matchesOverviewDeadline(i,scope.deadline,scope.day))return false;
+  const responsibility=i.assignments?.[0];
+  if(scope&&(!matchesOverviewDeadline(i,scope.deadline,scope.day)
+   ||(responsibility&&scope.deadline==="overdue"&&!isClientActionOverdue(responsibility.status,responsibility.dueDate,scope.day))))return false;
   if(section==="completed"?(i.status!=="completed"||(completedMonth&&!i.completedAt?.startsWith(completedMonth))):(view==="list"&&(i.status==="completed"||i.status==="cancelled")))return false;
   if(projectFilter!=="all"&&i.projectKey!==projectFilter)return false;
   if(owner!=="all"&&(owner==="unassigned"?!!i.owner?.trim():i.owner!==owner))return false;
   if(status!=="all"&&(i.status??"planned")!==status)return false;
-  if(priority!=="all"&&(i.priority??"normal")!==priority)return false;
-  if(deadline!=="all"){const d=i.dueDate??"";if(deadline==="today"&&d!==today())return false;if(deadline==="overdue"&&!(d&&d<today()&&isOpen(i)))return false;if(deadline==="upcoming"&&!(d&&d>today()))return false;}
-  const q=search.trim().toLocaleLowerCase("pt-BR");return !q||[i.title,i.projectTitle,i.owner,i.description].some(v=>v?.toLocaleLowerCase("pt-BR").includes(q));
+  if(priority!=="all"&&i.priority!==priority)return false;
+  if(deadline!=="all"){const d=i.dueDate??"";if(deadline==="today"&&d!==today())return false;if(deadline==="overdue"&&!(d&&d<today()&&(responsibility?isClientActionOverdue(responsibility.status,d,today()):isOpen(i))))return false;if(deadline==="upcoming"&&!(d&&d>today()))return false;}
+  const q=search.trim().toLocaleLowerCase("pt-BR");return !q||[i.title,i.projectTitle,i.owner,i.description,responsibility?.relatedContentTitle].some(v=>v?.toLocaleLowerCase("pt-BR").includes(q));
  }).sort((a,b)=>sort==="title"?a.title.localeCompare(b.title,"pt-BR"):sort==="priority"?priorities.findIndex(p=>p.id===(a.priority??"normal"))-priorities.findIndex(p=>p.id===(b.priority??"normal")):(a.dueDate??"9999").localeCompare(b.dueDate??"9999")),[items,section,completedMonth,projectFilter,owner,status,priority,deadline,search,sort,view,scope]);
  const currentPage=Math.min(page,Math.max(1,Math.ceil(filtered.length/pageSize)));
  const paged=filtered.slice((currentPage-1)*pageSize,currentPage*pageSize);
@@ -179,7 +199,14 @@ function TaskTimeline({projects,clientName,focusTask,assignmentUserId,assigneeNa
  const reset=()=>{setSearch("");setOwner("all");setStatus("all");setPriority("all");setDeadline("all");setProjectFilter("all");setCompletedMonth("");setSort("due");setPage(1);};
  const tableColumns=1+Object.values(columns).filter(Boolean).length;
  const tabler=(name:Parameters<typeof RotevoTablerIcon>[0]["name"],size=16)=><RotevoTablerIcon name={name} size={size} stroke={1.7}/>;
- const openRow=(row:Row)=>row.approval?row.approval.open():setSelected(row);
+ const openRow=(row:Row,delivery=false)=>{
+  if(row.approval){row.approval.open();return;}
+  setFocusDelivery(delivery);setSelected(row);
+ };
+ const statusControl=(item:Row)=>{
+  const assignment=item.assignments?.[0];
+  return assignment&&assignmentUserId&&markStatus?<ClientActionStatusControl item={assignment} userId={assignmentUserId} onDone={()=>openRow(item,true)} onStatus={markStatus}/>:rowStatus(item);
+ };
  const action="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md px-2 text-xs text-[#323647] hover:bg-[#F3F4F8] focus-visible:outline-2 focus-visible:outline-[#6C5CE7]";
  const conversationEnabled=process.env.NEXT_PUBLIC_ROTEVO_COLLABORATION_ENABLED==="true";
  return <div className="rv-ui2-module rv-ui2-client-execution rv-ui3-client-task-center space-y-4 text-[#323647]">
@@ -198,7 +225,7 @@ function TaskTimeline({projects,clientName,focusTask,assignmentUserId,assigneeNa
    {!scope&&!approvals&&<nav aria-label="Organização das tarefas" className="mt-4 flex flex-wrap gap-2">{([{id:"active",label:"Ativas"},{id:"completed",label:"Concluídas"}] as const).map(t=><button type="button" key={t.id} aria-pressed={section===t.id} onClick={()=>{setSection(t.id);setPage(1);setStatus("all");}} className={"cursor-pointer rounded-lg border px-4 py-2 text-xs font-semibold "+(section===t.id?"border-[#6D35F5] bg-[#F0EBFF] text-[#6034B7]":"border-[#DCE2EC] text-[#525B70]")}>{t.label}</button>)}</nav>}
    {filterOpen&&<div role="group" aria-label="Filtros avançados das tarefas" className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-[#E3E7F0] bg-[#FBFCFE] p-3">{[
     {label:"Projeto",value:projectFilter,set:setProjectFilter,choices:[{id:"all",name:"Todos os projetos"},...projects.map(p=>({id:p.id,name:p.title}))]},
-    {label:"Situação",value:status,set:setStatus,choices:[{id:"all",name:"Todas as situações"},...statuses.map(s=>({id:s.id,name:s.name}))]},
+    {label:"Situação",value:status,set:setStatus,choices:[{id:"all",name:"Todas as situações"},...visibleStatuses.map(s=>({id:s.id,name:s.name}))]},
     {label:"Prioridade",value:priority,set:setPriority,choices:[{id:"all",name:"Todas as prioridades"},...priorities.map(p=>({id:p.id,name:p.name}))]},
     {label:"Prazo",value:deadline,set:setDeadline,choices:[{id:"all",name:"Todos os prazos"},{id:"today",name:"Hoje"},{id:"overdue",name:"Atrasadas"},{id:"upcoming",name:"Futuras"}]}
    ].map(f=><label key={f.label} className="text-xs font-semibold text-[#525B70]">{f.label}<select value={f.value} onChange={e=>{f.set(e.target.value);setPage(1);}} className="mt-1 block h-9 max-w-[220px] rounded-lg border border-[#DDE2EC] bg-white px-2 text-xs">{f.choices.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</select></label>)}<button type="button" onClick={reset} className="mt-4 rounded-lg border px-3 py-2 text-xs">Limpar filtros</button></div>}
@@ -207,17 +234,21 @@ function TaskTimeline({projects,clientName,focusTask,assignmentUserId,assigneeNa
    <div className="rv-ui2-task-board mt-4 overflow-x-auto rounded-lg border border-[#E3E7F0]"><table className="w-full min-w-[850px] border-collapse text-left text-sm">
     <thead className="bg-[#F7F8FC] text-xs font-semibold text-[#525B70]"><tr>{([["Tarefa","list","title"],["Projeto","folder","project"],["Responsável","user-check","owner"],["Situação","filter","status"],["Prioridade","flag","priority"],["Prazo","calendar-week","due"]] as const).filter(([, ,key])=>key==="title"||columns[key as keyof typeof columns]).map(([title,ico])=><th scope="col" key={title} className="border-b border-r border-[#E3E7F0] px-3 py-3"><span className="inline-flex items-center gap-2">{tabler(ico)}{title}</span></th>)}</tr></thead>
     <tbody className="divide-y divide-[#EDF0F6]">{groupRows.map(([groupKey,g])=><Fragment key={groupKey}>{group!=="flat"&&<tr key={"header-"+groupKey} className="bg-[#FAF9FE]"><td colSpan={tableColumns} className="border-b border-[#E9E6F2] p-0"><button type="button" aria-expanded={!collapsed[groupKey]} onClick={()=>setCollapsed(v=>({...v,[groupKey]:!v[groupKey]}))} className="flex min-h-11 w-full items-center gap-2 border-l-[3px] border-[#8173C8] px-3 text-left text-xs font-semibold">{tabler(collapsed[groupKey]?"chevron-right":"chevron-down")}<TaskAvatar name={g.name} src={g.avatar} size={24}/><span>{g.name}</span><span className="ml-auto text-xs font-normal text-[#697386]">{g.items.length} tarefa(s)</span></button></td></tr>}{!collapsed[groupKey]&&g.items.map(item=><tr key={item.projectKey+":"+item.id} className="hover:bg-[#FBFAFF]">
-     <td className="max-w-[360px] border-l-4 border-r border-[#E3E7F0] px-3 py-3" style={{borderLeftColor:statusColor(item.status)}}><button type="button" onClick={()=>openRow(item)} className="cursor-pointer rounded-md px-1 py-1 text-left text-[13px] font-medium leading-5 text-[#323B4D] no-underline transition-colors hover:bg-[#F7F7FB] hover:text-[#5949D1] focus-visible:outline-2 focus-visible:outline-[#6D35F5]">{item.title}</button>{item.description&&<p className="mt-1 flex items-center gap-1 text-[11px] text-[#697386]">{tabler("align-left",13)} Descrição disponível</p>}</td>
+     <td className="max-w-[360px] border-l-4 border-r border-[#E3E7F0] px-3 py-3" style={{borderLeftColor:statusColor(item.status)}}><button type="button" onClick={()=>openRow(item)} className="cursor-pointer rounded-md px-1 py-1 text-left text-[13px] font-medium leading-5 text-[#323B4D] no-underline transition-colors hover:bg-[#F7F7FB] hover:text-[#5949D1] focus-visible:outline-2 focus-visible:outline-[#6D35F5]">{item.title}</button>{item.assignments?.[0]?.relatedContentTitle&&<p className="mt-1 break-words px-1 text-xs text-[#525B70]">{item.assignments[0].relatedContentTitle}</p>}{!item.assignments&&item.description&&<p className="mt-1 flex items-center gap-1 text-[11px] text-[#697386]">{tabler("align-left",13)} Descrição disponível</p>}</td>
      {columns.project&&<td className="w-[95px] border-r border-[#E3E7F0] px-3 py-2 text-center"><span title={item.projectTitle}><TaskAvatar name={item.projectTitle} src={item.projectAvatarUrl} size={26}/></span></td>}
      {columns.owner&&<td className="w-[95px] border-r border-[#E3E7F0] px-3 py-2 text-center">{item.owner?<span title={item.owner}><TaskAvatar name={item.owner} src={item.ownerAvatarUrl} size={26}/></span>:<span title="Não atribuído"><TaskAvatar name="Não atribuído" size={26}/></span>}</td>}
-     {columns.status&&<td className="min-w-[125px] border-r border-[#E3E7F0] p-0"><span className="flex min-h-10 items-center px-3 text-xs font-semibold text-[#050810]" style={{backgroundColor:statusColor(item.status)}}>{rowStatus(item)}</span></td>}
-     {columns.priority&&<td className="min-w-[115px] border-r border-[#E3E7F0] p-0"><span className="flex min-h-10 items-center gap-2 px-3 text-xs font-semibold text-[#050810]" style={{backgroundColor:(scope||approvals)&&!item.priority?undefined:priorityInfo(item.priority).color}}>{(scope||approvals)&&!item.priority?"—":<>{tabler("flag",14)}{priorityInfo(item.priority).name}</>}</span></td>}
+     {columns.status&&<td className="min-w-[125px] border-r border-[#E3E7F0] p-0"><span className="flex min-h-10 items-center px-3 text-xs font-semibold text-[#050810]" style={{backgroundColor:statusColor(item.status)}}>{statusControl(item)}</span></td>}
+     {columns.priority&&<td className="min-w-[115px] border-r border-[#E3E7F0] p-0"><span className="flex min-h-10 items-center gap-2 px-3 text-xs font-semibold text-[#050810]" style={{backgroundColor:!item.priority?undefined:priorityInfo(item.priority).color}}>{!item.priority?"—":<>{tabler("flag",14)}{priorityInfo(item.priority).name}</>}</span></td>}
      {columns.due&&<td className="min-w-[120px] border-r border-[#E3E7F0] px-3 py-2 text-xs text-[#525B70]"><span className="inline-flex items-center gap-2">{tabler("calendar-week",15)}{relativeDate(item.dueDate)}</span></td>}
     </tr>)}</Fragment>)}</tbody>
    </table></div>:
-   <div className="mt-4 flex gap-3 overflow-x-auto pb-3" aria-label="Quadro Kanban com cinco situações">{statuses.map(col=><section key={col.id} className="w-[258px] shrink-0 self-start rounded-xl border border-[#E9EDF3] bg-[#F7F8FA] p-2.5"><h3 className="mb-2 flex min-h-8 items-center justify-between gap-2 px-1 text-xs font-semibold text-[#475467]"><span className="inline-flex items-center gap-2"><span className="h-2 w-2 rounded-full" style={{backgroundColor:col.color}}/>{col.name}</span><span>{filtered.filter(x=>(x.status??"planned")===col.id).length}</span></h3><div className="space-y-2">{paged.filter(x=>(x.status??"planned")===col.id).map(item=><article key={item.projectKey+":"+item.id} className="rounded-xl border border-[#E2E6ED] bg-white p-3"><button type="button" onClick={()=>openRow(item)} className="w-full cursor-pointer text-left text-[13px] font-medium leading-5 text-[#283247] hover:text-[#6034B7]">{item.title}</button>{(item.assignments||item.approval)&&<p className="mt-1 text-xs text-[#697386]">{item.projectTitle} · {rowStatus(item)}</p>}{item.description?.trim()&&<span aria-label="Descrição preenchida" title="Descrição preenchida" className="mt-2 inline-flex text-[#8B95A5]">{tabler("align-left")}</span>}<div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-[#EFF0F4] pt-2"><span title={item.owner||"Não atribuído"} className="inline-flex h-7 w-7 items-center justify-center">{item.owner?<TaskAvatar name={item.owner} src={item.ownerAvatarUrl} size={25}/>:tabler("user")}</span><span className="inline-flex min-h-7 items-center gap-1 rounded-md border border-[#E8EAF0] px-1.5 text-[11px] text-[#596579]">{tabler("calendar-week",14)}{relativeDate(item.dueDate)}</span><span className="ml-auto inline-flex items-center gap-1 text-[11px] font-medium" style={{color:priorityInfo(item.priority).color}}>{(scope||approvals)&&!item.priority?"—":<>{tabler("flag",14)}{priorityInfo(item.priority).name}</>}</span></div></article>)}</div></section>)}</div>}
+   <div className="mt-4 flex gap-3 overflow-x-auto pb-3" aria-label="Quadro Kanban">{visibleStatuses.map(col=><section key={col.id} className="w-[258px] shrink-0 self-start rounded-xl border border-[#E9EDF3] bg-[#F7F8FA] p-2.5"><h3 className="mb-2 flex min-h-8 items-center justify-between gap-2 px-1 text-xs font-semibold text-[#475467]"><span className="inline-flex items-center gap-2"><span className="h-2 w-2 rounded-full" style={{backgroundColor:col.color}}/>{col.name}</span><span>{filtered.filter(x=>(x.status??"planned")===col.id).length}</span></h3><div className="space-y-2">{paged.filter(x=>(x.status??"planned")===col.id).map(item=><article key={item.projectKey+":"+item.id} className="rounded-xl border border-[#E2E6ED] bg-white p-3"><button type="button" onClick={()=>openRow(item)} className="w-full cursor-pointer text-left text-[13px] font-medium leading-5 text-[#283247] hover:text-[#6034B7]">{item.title}</button>{item.assignments?.[0]?.relatedContentTitle&&<p className="mt-1 break-words text-xs text-[#525B70]">{item.assignments[0].relatedContentTitle}</p>}{(item.assignments||item.approval)&&<p className="mt-1 text-xs text-[#697386]">{item.projectTitle}</p>}<div className="mt-1 text-xs">{statusControl(item)}</div>{item.description?.trim()&&<span aria-label="Descrição preenchida" title="Descrição preenchida" className="mt-2 inline-flex text-[#8B95A5]">{tabler("align-left")}</span>}<div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-[#EFF0F4] pt-2"><span title={item.owner||"Não atribuído"} className="inline-flex h-7 w-7 items-center justify-center">{item.owner?<TaskAvatar name={item.owner} src={item.ownerAvatarUrl} size={25}/>:tabler("user")}</span><span className="inline-flex min-h-7 items-center gap-1 rounded-md border border-[#E8EAF0] px-1.5 text-[11px] text-[#596579]">{tabler("calendar-week",14)}{relativeDate(item.dueDate)}</span><span className="ml-auto inline-flex items-center gap-1 text-[11px] font-medium" style={{color:priorityInfo(item.priority).color}}>{!item.priority?"—":<>{tabler("flag",14)}{priorityInfo(item.priority).name}</>}</span></div></article>)}</div></section>)}</div>}
    {filtered.length>pageSize&&<nav aria-label="Paginação das tarefas" className="mt-4 flex justify-end gap-2"><button type="button" disabled={currentPage<=1} onClick={()=>setPage(v=>Math.max(1,v-1))} className="rounded-lg border px-3 py-2 text-xs disabled:opacity-40">Anterior</button><span className="py-2 text-xs">Página {currentPage} de {Math.ceil(filtered.length/pageSize)}</span><button type="button" disabled={currentPage>=Math.ceil(filtered.length/pageSize)} onClick={()=>setPage(v=>v+1)} className="rounded-lg border px-3 py-2 text-xs disabled:opacity-40">Próxima</button></nav>}
   </section>
-  {selected&&<div className="fixed inset-0 z-[130] flex items-center justify-center p-2 sm:p-5"><button type="button" aria-label="Fechar detalhes" className="absolute inset-0 bg-[#090D1C]/60" onClick={()=>setSelected(null)}/><section role="dialog" aria-modal="true" aria-label={"Detalhes da tarefa "+selected.title} className="relative z-10 flex h-[min(94dvh,940px)] w-full max-w-[1340px] flex-col overflow-hidden rounded-2xl border border-[#E3E6ED] bg-white text-[#293144] shadow-2xl"><DialogFocus onClose={()=>setSelected(null)}/><header className="flex shrink-0 items-center justify-between gap-3 border-b border-[#E5E9F1] px-5 py-3"><div><p className="inline-flex items-center gap-2 text-xs font-medium text-[#697386]">{tabler("list-check",15)} Detalhes da tarefa</p></div><button type="button" aria-label="Fechar" onClick={()=>setSelected(null)} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-[#E3E7F0]">{tabler("x",18)}</button></header><div className={"grid min-h-0 flex-1 grid-cols-1 overflow-y-auto lg:overflow-hidden "+(selected.virtualAssignment?"":"lg:grid-cols-[minmax(0,1.4fr)_minmax(320px,1fr)]")}><div className="min-w-0 space-y-5 p-5 lg:overflow-y-auto"><div><h2 className="text-[21px] font-semibold leading-snug tracking-tight text-[#252B3A] sm:text-[23px]">{selected.title}</h2><p className="mt-2 inline-flex items-center gap-2 text-xs font-medium text-[#687487]">{tabler("folder",15)} {selected.projectTitle}</p></div><div className="grid grid-cols-1 gap-x-6 gap-y-3 py-2 text-xs sm:grid-cols-2"><div className="flex min-w-0 items-center gap-3"><span className="w-20 shrink-0 text-[#697386]">Situação</span><span className="inline-flex items-center gap-2 font-semibold text-[#323647]"><span className="h-2 w-2 rounded-full" style={{backgroundColor:statusColor(selected.status)}}/>{rowStatus(selected)}</span></div><div className="flex min-w-0 items-center gap-3"><span className="w-20 shrink-0 text-[#697386]">Responsável</span><span className="inline-flex min-w-0 items-center gap-2 font-semibold text-[#323647]"><TaskAvatar name={selected.owner||"Não atribuído"} src={selected.ownerAvatarUrl} size={26}/><span className="truncate">{selected.owner||"Não atribuído"}</span></span></div><div className="flex min-w-0 items-center gap-3"><span className="w-20 shrink-0 text-[#697386]">Prioridade</span><span className="inline-flex items-center gap-2 font-semibold text-[#323647]"><span style={{color:priorityInfo(selected.priority).color}}>{tabler("flag",16)}</span>{priorityInfo(selected.priority).name}</span></div><div className="flex min-w-0 items-center gap-3"><span className="w-20 shrink-0 text-[#697386]">Prazo</span><span className="inline-flex items-center gap-2 rounded-md border border-[#E3E7F0] bg-white px-3 py-2 font-medium text-[#323647]">{prettyDate(selected.dueDate)}{tabler("calendar-week",16)}</span></div>{selected.launchDate&&<div className="flex items-center gap-3"><span className="w-20 shrink-0 text-[#697386]">Lançamento</span><span className="inline-flex items-center gap-2 rounded-md border border-[#E3E7F0] bg-white px-3 py-2 font-medium text-[#323647]">{prettyDate(selected.launchDate)}{tabler("calendar-week",16)}</span></div>}</div>{assignmentUserId&&markSubmitted&&selected.assignments&&<ClientActionDeliveryPanel userId={assignmentUserId} items={selected.assignments} onSubmitted={markSubmitted}/>} {!selected.virtualAssignment&&<><section><h3 className="text-sm font-semibold">Descrição da tarefa</h3><p className="rv-ui3-task-description mt-3 whitespace-pre-wrap break-words rounded-xl border p-4 text-sm leading-7">{selected.description||"Sem descrição compartilhada."}</p></section><section className="space-y-2"><h3 className="text-sm font-semibold">Materiais</h3>{safeLink(selected.driveUrl)&&<a href={safeLink(selected.driveUrl)!} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-lg border border-[#E3E7F0] px-3 py-2 text-xs font-medium text-[#5949D1] hover:bg-[#F7F5FF]">{tabler("external-link",15)} Abrir material</a>}{safeLink(selected.referenceUrl)&&<a href={safeLink(selected.referenceUrl)!} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-lg border border-[#E3E7F0] px-3 py-2 text-xs font-medium text-[#5949D1]">{tabler("external-link",15)} Abrir referência</a>}</section><SharedTaskChecklist task={selected}/></>}</div>{!selected.virtualAssignment&&<aside className="min-w-0 border-t border-[#E3E7F0] bg-white p-4 lg:overflow-y-auto lg:border-l lg:border-t-0"><h3 className="border-b border-[#E3E7F0] pb-3 text-sm font-semibold">Conversa e atividade</h3>{conversationEnabled?<ProjectConversation key={selected.projectKey+":"+selected.id} projectId={selected.projectKey} resourceType="task" resourceId={selected.id}/>:<div className="mt-4 rounded-xl border border-[#E5E9F1] bg-[#FAFBFD] p-3"><p className="mb-3 text-xs leading-5 text-[#697386]">Aqui você poderá solicitar ajustes e conversar com a Rotevo quando a comunicação estiver disponível.</p><label className="sr-only" htmlFor="client-task-message-unavailable">Mensagem indisponível</label><textarea id="client-task-message-unavailable" rows={3} disabled placeholder="Escrever uma solicitação (em breve)" className="w-full resize-none rounded-lg border border-[#E3E7F0] bg-white p-3 text-xs disabled:cursor-not-allowed"/><p className="mt-2 text-[11px] text-[#8B95A5]">Envio desativado até a homologação.</p></div>}</aside>}</div></section></div>}
+  {selected?.assignments?.[0]&&assignmentUserId&&markStatus&&<ClientResponsibilityDialog
+   key={selected.assignments[0].id} item={selected.assignments[0]} title={selected.title} owner={selected.owner??"Cliente"}
+   avatar={selected.ownerAvatarUrl} priority={selected.priority?priorityInfo(selected.priority).name:undefined} userId={assignmentUserId} focusDelivery={focusDelivery} onClose={()=>setSelected(null)} onStatus={markStatus}
+   sharedChecklist={selected.sharedOrigin?.checklist?.length?<SharedTaskChecklist task={{...selected.sharedOrigin,progress:undefined}}/>:undefined}/>}
+  {selected&&!selected.virtualAssignment&&<div className="fixed inset-0 z-[130] flex items-center justify-center p-2 sm:p-5"><button type="button" aria-label="Fechar detalhes" className="absolute inset-0 bg-[#090D1C]/60" onClick={()=>setSelected(null)}/><section role="dialog" aria-modal="true" aria-label={"Detalhes da tarefa "+selected.title} className="relative z-10 flex h-[min(94dvh,940px)] w-full max-w-[1340px] flex-col overflow-hidden rounded-2xl border border-[#E3E6ED] bg-white text-[#293144] shadow-2xl"><DialogFocus onClose={()=>setSelected(null)}/><header className="flex shrink-0 items-center justify-between gap-3 border-b border-[#E5E9F1] px-5 py-3"><div><p className="inline-flex items-center gap-2 text-xs font-medium text-[#697386]">{tabler("list-check",15)} Detalhes da tarefa</p></div><button type="button" aria-label="Fechar" onClick={()=>setSelected(null)} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-[#E3E7F0]">{tabler("x",18)}</button></header><div className={"grid min-h-0 flex-1 grid-cols-1 overflow-y-auto lg:overflow-hidden "+(selected.virtualAssignment?"":"lg:grid-cols-[minmax(0,1.4fr)_minmax(320px,1fr)]")}><div className="min-w-0 space-y-5 p-5 lg:overflow-y-auto"><div><h2 className="text-[21px] font-semibold leading-snug tracking-tight text-[#252B3A] sm:text-[23px]">{selected.title}</h2><p className="mt-2 inline-flex items-center gap-2 text-xs font-medium text-[#687487]">{tabler("folder",15)} {selected.projectTitle}</p></div><div className="grid grid-cols-1 gap-x-6 gap-y-3 py-2 text-xs sm:grid-cols-2"><div className="flex min-w-0 items-center gap-3"><span className="w-20 shrink-0 text-[#697386]">Situação</span><span className="inline-flex items-center gap-2 font-semibold text-[#323647]"><span className="h-2 w-2 rounded-full" style={{backgroundColor:statusColor(selected.status)}}/>{rowStatus(selected)}</span></div><div className="flex min-w-0 items-center gap-3"><span className="w-20 shrink-0 text-[#697386]">Responsável</span><span className="inline-flex min-w-0 items-center gap-2 font-semibold text-[#323647]"><TaskAvatar name={selected.owner||"Não atribuído"} src={selected.ownerAvatarUrl} size={26}/><span className="truncate">{selected.owner||"Não atribuído"}</span></span></div><div className="flex min-w-0 items-center gap-3"><span className="w-20 shrink-0 text-[#697386]">Prioridade</span><span className="inline-flex items-center gap-2 font-semibold text-[#323647]"><span style={{color:priorityInfo(selected.priority).color}}>{tabler("flag",16)}</span>{priorityInfo(selected.priority).name}</span></div><div className="flex min-w-0 items-center gap-3"><span className="w-20 shrink-0 text-[#697386]">Prazo</span><span className="inline-flex items-center gap-2 rounded-md border border-[#E3E7F0] bg-white px-3 py-2 font-medium text-[#323647]">{prettyDate(selected.dueDate)}{tabler("calendar-week",16)}</span></div>{selected.launchDate&&<div className="flex items-center gap-3"><span className="w-20 shrink-0 text-[#697386]">Lançamento</span><span className="inline-flex items-center gap-2 rounded-md border border-[#E3E7F0] bg-white px-3 py-2 font-medium text-[#323647]">{prettyDate(selected.launchDate)}{tabler("calendar-week",16)}</span></div>}</div>{!selected.virtualAssignment&&<><section><h3 className="text-sm font-semibold">Descrição da tarefa</h3><p className="rv-ui3-task-description mt-3 whitespace-pre-wrap break-words rounded-xl border p-4 text-sm leading-7">{selected.description||"Sem descrição compartilhada."}</p></section><section className="space-y-2"><h3 className="text-sm font-semibold">Materiais</h3>{safeLink(selected.driveUrl)&&<a href={safeLink(selected.driveUrl)!} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-lg border border-[#E3E7F0] px-3 py-2 text-xs font-medium text-[#5949D1] hover:bg-[#F7F5FF]">{tabler("external-link",15)} Abrir material</a>}{safeLink(selected.referenceUrl)&&<a href={safeLink(selected.referenceUrl)!} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-lg border border-[#E3E7F0] px-3 py-2 text-xs font-medium text-[#5949D1]">{tabler("external-link",15)} Abrir referência</a>}</section><SharedTaskChecklist task={selected}/></>}</div>{!selected.virtualAssignment&&<aside className="min-w-0 border-t border-[#E3E7F0] bg-white p-4 lg:overflow-y-auto lg:border-l lg:border-t-0"><h3 className="border-b border-[#E3E7F0] pb-3 text-sm font-semibold">Conversa e atividade</h3>{conversationEnabled?<ProjectConversation key={selected.projectKey+":"+selected.id} projectId={selected.projectKey} resourceType="task" resourceId={selected.id}/>:<div className="mt-4 rounded-xl border border-[#E5E9F1] bg-[#FAFBFD] p-3"><p className="mb-3 text-xs leading-5 text-[#697386]">Aqui você poderá solicitar ajustes e conversar com a Rotevo quando a comunicação estiver disponível.</p><label className="sr-only" htmlFor="client-task-message-unavailable">Mensagem indisponível</label><textarea id="client-task-message-unavailable" rows={3} disabled placeholder="Escrever uma solicitação (em breve)" className="w-full resize-none rounded-lg border border-[#E3E7F0] bg-white p-3 text-xs disabled:cursor-not-allowed"/><p className="mt-2 text-[11px] text-[#8B95A5]">Envio desativado até a homologação.</p></div>}</aside>}</div></section></div>}
  </div>;
 }

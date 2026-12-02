@@ -1,12 +1,19 @@
 import {NextRequest,NextResponse} from "next/server";
 import {createClient,type SupabaseClient} from "@supabase/supabase-js";
-import {canAccessConversation,parseMessageBody,parseResource,requiredModule,sharedContentVersion} from "@/lib/collaboration/guards";
+import {canAccessConversation,isUuid,parseMessageBody,parseResource,requiredModule,sharedContentVersion} from "@/lib/collaboration/guards";
 import {workspaceForClient} from "@/lib/operations/model";
 
 export const runtime="nodejs";
 const fail=(status:number)=>NextResponse.json({error:status===429?"Limite de mensagens atingido. Tente novamente em um minuto.":"Conversa indisponível ou acesso não autorizado."},{status,headers:{"Cache-Control":"no-store"}});
 const safe=(payload:unknown,status=200)=>NextResponse.json(payload,{status,headers:{"Cache-Control":"no-store"}});
-type Params={projectId:string;resourceId:string;resourceType:"task"|"content"};
+type Params={projectId:string;resourceId:string;resourceType:"task"|"content"|"assignment"};
+function conversationResource(raw:unknown):Params|null{
+ if(raw&&typeof raw==="object"&&"resourceType" in raw&&raw.resourceType==="assignment"){
+  const {projectId,resourceId}=raw as Record<string,unknown>;
+  return isUuid(projectId)&&isUuid(resourceId)?{projectId,resourceId,resourceType:"assignment"}:null;
+ }
+ return parseResource(raw);
+}
 type Message={id:string;project_id:string;resource_type:string;resource_id:string;content_version:string|null;author_role:string;author_user_id:string;body:string;created_at:string};
 type VisibleMessage=Omit<Message,"author_user_id">&{author_name:string;author_avatar_url:string|null};
 const PAGE_SIZE=30;
@@ -36,8 +43,9 @@ async function authorize(req:NextRequest,params:Params,write:boolean){
  if(!url||!anon||!secret)return {status:503 as const};
  const header=req.headers.get("authorization");
  if(!header?.startsWith("Bearer ")||!header.slice(7).trim())return {status:401 as const};
- const auth=createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false}});
- const {data:identity,error:authError}=await auth.auth.getUser(header.slice(7));
+ const token=header.slice(7).trim();
+ const auth=createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false},global:{headers:{Authorization:"Bearer "+token}}});
+ const {data:identity,error:authError}=await auth.auth.getUser(token);
  if(authError||!identity.user)return {status:401 as const};
  if(identity.user.app_metadata?.rotevo_password_reset_required===true)return {status:403 as const};
  const admin=createClient(url,secret,{auth:{persistSession:false,autoRefreshToken:false}});
@@ -47,6 +55,12 @@ async function authorize(req:NextRequest,params:Params,write:boolean){
  const {data:project,error:projectError}=await admin.from("planning_projects").select("id,client_id,data").eq("id",params.projectId).maybeSingle();
  if(projectError)return {status:503 as const};
  if(!project)return {status:404 as const};
+ if(params.resourceType==="assignment"){
+  if(process.env.ROTEVO_CLIENT_ACTIONS_ENABLED!=="true")return {status:503 as const};
+  const {error}=await auth.rpc("rotevo_client_action_details",{p_assignment_id:params.resourceId,p_project_id:params.projectId});
+  if(error)return {status:error.code==="42501"?403 as const:503 as const};
+  return {admin,auth,userId:identity.user.id,role:profile.role as string,projectClientId:project.client_id as string,contentVersion:null};
+ }
  let modules:string[]=[];
  let teamActive: boolean|undefined,assigned:boolean|undefined,permissions:string[]|undefined;
  if(profile.role==="client"){
@@ -132,7 +146,7 @@ async function presentMessages(admin:SupabaseClient,rows:Message[],projectClient
 }
 
 export async function GET(req:NextRequest){
- const params=parseResource({projectId:req.nextUrl.searchParams.get("projectId"),resourceId:req.nextUrl.searchParams.get("resourceId"),resourceType:req.nextUrl.searchParams.get("resourceType")});
+ const params=conversationResource({projectId:req.nextUrl.searchParams.get("projectId"),resourceId:req.nextUrl.searchParams.get("resourceId"),resourceType:req.nextUrl.searchParams.get("resourceType")});
  if(!params)return fail(400);
  const session=await authorize(req,params,false);
  if("status" in session && typeof session.status==="number")return fail(session.status);
@@ -153,7 +167,7 @@ export async function GET(req:NextRequest){
 }
 export async function POST(req:NextRequest){
  let raw:unknown;try{raw=await req.json();}catch{return fail(400);}
- const params=parseResource(raw);
+ const params=conversationResource(raw);
  if(!params||!raw||typeof raw!=="object"||Array.isArray(raw))return fail(400);
  const body=parseMessageBody((raw as Record<string,unknown>).body);
  if(body===null)return fail(400);
@@ -161,6 +175,16 @@ export async function POST(req:NextRequest){
  if("status" in session && typeof session.status==="number")return fail(session.status);
  const expectedAuthor=(raw as Record<string,unknown>).expectedAuthorUserId;
  if(expectedAuthor!==undefined&&(typeof expectedAuthor!=="string"||expectedAuthor!==session.userId))return fail(409);
+ if(params.resourceType==="assignment"){
+  const key=(raw as Record<string,unknown>).requestKey;
+  if(!isUuid(key)||expectedAuthor!==session.userId||!session.auth)return fail(400);
+  const {data,error}=await session.auth.rpc("rotevo_client_action_message",{
+   p_assignment_id:params.resourceId,p_project_id:params.projectId,p_request_key:key,p_body:body
+  });
+  if(error?.code==="P0001"&&error.message==="rotevo_collaboration_rate_limited")return fail(429);
+  if(error)return fail(error.code==="42501"?403:error.code==="23505"?409:503);
+  return safe({message:{id:data}},201);
+ }
  const {data,error}=await session.admin.from("rotevo_collaboration_messages").insert({
   project_id:params.projectId,resource_type:params.resourceType,resource_id:params.resourceId,
   author_user_id:session.userId,author_role:session.role,content_version:session.contentVersion,body

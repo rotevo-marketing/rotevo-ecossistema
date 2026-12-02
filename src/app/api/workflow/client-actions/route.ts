@@ -1,6 +1,6 @@
 import {NextRequest,NextResponse} from "next/server";
 import {createClient} from "@supabase/supabase-js";
-import {matchingClientAction,parseClientActionCreate,parseClientActionList} from "@/lib/workflow/clientActionsContract";
+import {isClientActionId,matchingClientAction,parseClientActionCreate,parseClientActionList,parseClientActionMove} from "@/lib/workflow/clientActionsContract";
 
 export const runtime="nodejs";
 const reply=(status:number,error:string)=>NextResponse.json({error},{status,headers:{"Cache-Control":"no-store"}});
@@ -35,9 +35,31 @@ export async function GET(req:NextRequest){
  if(!params)return reply(400,"Parâmetros inválidos.");
  const access=await authorized(req,params.expectedAuthorUserId);
  if("error" in access)return access.error;
+ const assignmentId=req.nextUrl.searchParams.get("assignmentId");
+ if(assignmentId!==null){
+  if(!isClientActionId(assignmentId))return reply(400,"Parâmetros inválidos.");
+  const {data,error}=await access.client.rpc("rotevo_client_action_details",{p_assignment_id:assignmentId,p_project_id:params.projectId});
+  if(error)return rpcError(error.code);
+  return NextResponse.json({details:data},{headers:{"Cache-Control":"no-store"}});
+ }
  const {data,error}=await access.client.rpc("rotevo_client_action_list",{p_project_id:params.projectId});
  if(error)return rpcError(error.code);
  return NextResponse.json({assignments:data??[]},{headers:{"Cache-Control":"no-store"}});
+}
+
+export async function PATCH(req:NextRequest){
+ if(process.env.ROTEVO_CLIENT_ACTIONS_ENABLED!=="true")return reply(503,"Atribuições indisponíveis.");
+ let raw:unknown;
+ try{raw=await req.json();}catch{return reply(400,"Dados inválidos.");}
+ const params=parseClientActionMove(raw);
+ if(!params)return reply(400,"Dados inválidos.");
+ const access=await authorized(req,params.expectedAuthorUserId);
+ if("error" in access)return access.error;
+ const {data,error}=await access.client.rpc("rotevo_client_action_move",{
+  p_assignment_id:params.assignmentId,p_expected_status:params.expectedStatus,p_status:params.status
+ });
+ if(error)return rpcError(error.code);
+ return NextResponse.json({assignment:data},{headers:{"Cache-Control":"no-store"}});
 }
 /** Creating assignments is G2/team-only; the RPC checks tenant/user/resource. */
 export async function POST(req:NextRequest){

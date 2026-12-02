@@ -1,15 +1,16 @@
 import { execFileSync } from "node:child_process";
 import { ESLint } from "eslint";
-const base="afd3210b18b2fd7eda31b9c467ba20e51ffccb62";
+import { relative, resolve } from "node:path";
+const base=process.argv[2]??"c78d593df4ea9a7bc509db45bbaf0ac41a703c58";
 const git=args=>execFileSync("git",args,{encoding:"utf8"});
-const paths=git(["diff","--name-only",base,"HEAD","--","src"]).trim().split("\n").filter(path=>/\.tsx?$/.test(path));
+const paths=git(["diff","--name-only",base,"--","src"]).trim().split(/\r?\n/).filter(path=>/\.tsx?$/.test(path));
 const eslint=new ESLint();
 const results=await eslint.lintFiles(paths);
 console.log((await eslint.loadFormatter("stylish")).format(results));
 const key=message=>JSON.stringify([message.ruleId,message.severity,message.message.split("\n")[0]]);
 for(const result of results){
- const path=paths.find(value=>result.filePath.endsWith("/"+value));
- if(!path)throw new Error("Unexpected ESLint path "+result.filePath);
+ const path=relative(resolve(),result.filePath).replaceAll("\\","/");
+ if(!paths.includes(path))throw new Error("Unexpected ESLint path "+result.filePath);
  const exists=git(["ls-tree",base,"--",path]).length>0;
  const previous=exists?(await eslint.lintText(git(["show",base+":"+path]),{filePath:path}))[0].messages.map(key):[];
  for(const message of result.messages){

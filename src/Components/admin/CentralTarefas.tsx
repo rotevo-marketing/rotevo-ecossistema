@@ -20,6 +20,7 @@ import DialogFocus from "@/Components/ui/DialogFocus";
 import {request} from "@/lib/operations/api";
 import ProjectConversation from "@/Components/shared/ProjectConversation";
 import type {PreparedClientAction} from "@/lib/workflow/clientActionsContract";
+import {isClientActionOverdue,teamJourneyLabels} from "@/lib/workflow/clientActionsContract";
 import ClientActionCreate from "@/Components/admin/ClientActionCreate";
 import {StrategistAssignmentDetails,useStrategistAssignments,type ProjectAssignment} from "./StrategistAssignments";
 import {assignmentLabels,assignmentStatusLabels} from "@/Components/cliente/ClientActionDeliveryPanel";
@@ -81,7 +82,7 @@ function ProjectPicker({projects,value,onChange,allowAll=false,photos={}}:{proje
 }
 const keyOf=(item:Item)=>item.project.id+":"+item.task.id;
 
-type Props = {projects:TaskProject[];onChanged:(id:string,data:TaskProject["data"],updatedAt:string)=>void;onOpenContent?:()=>void;onOpenAssignedContent?:(projectId:string,contentId:string)=>void;notificationTask?:{projectId:string;taskId:string;nonce:number;fromCampaign?:boolean}|null};
+type Props = {projects:TaskProject[];onChanged:(id:string,data:TaskProject["data"],updatedAt:string)=>void;onOpenContent?:()=>void;onOpenAssignedContent?:(projectId:string,contentId:string)=>void;notificationTask?:{projectId:string;taskId:string;nonce:number;fromCampaign?:boolean;assignment?:boolean}|null};
 type Scope = {title:string;deadline:"today"|"overdue";day:string;userId?:string|null;onOpenTasks?:()=>void};
 
 function useTaskCenterSources(projects: TaskProject[], knownUserId?: string|null) {
@@ -119,7 +120,19 @@ export default function CentralTarefas(props: Props) {
 
 export function DailyTaskCenters({day,userId,onOpenTasks,approvals,...props}:Props&{day:string;userId:string|null;onOpenTasks?:()=>void;approvals:ApprovalCenterRow[]}) {
  const sources=useTaskCenterSources(props.projects,userId);
+ const assignmentRows=sources.assignmentSource.rows;
+ const overviewStates=["pending","in_progress","submitted","in_review","correction_requested","validated"] as const;
  return <>
+  {assignmentRows.length>0&&<section aria-label="Responsabilidades dos clientes" className="rounded-xl border border-[#E3E7F0] bg-white p-4">
+   <div className="flex flex-wrap items-center justify-between gap-2">
+    <h3 className="text-sm font-semibold">Responsabilidades dos clientes</h3>
+    {onOpenTasks&&<button type="button" onClick={onOpenTasks} className="text-xs font-semibold text-[#6533CF] hover:underline">Abrir Central de Tarefas</button>}
+   </div>
+   <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
+    {overviewStates.map(status=><div key={status}><dt className="text-xs text-[#525B70]">{teamJourneyLabels[status]}</dt><dd className="mt-1 font-semibold tabular-nums">{assignmentRows.filter(row=>row.status===status).length}</dd></div>)}
+    <div><dt className="text-xs text-[#525B70]">Atrasadas com o cliente</dt><dd className="mt-1 font-semibold tabular-nums">{assignmentRows.filter(row=>isClientActionOverdue(row.status,row.dueDate,day)).length}</dd></div>
+   </dl>
+  </section>}
   <TaskCenter {...props} sources={sources} scope={{title:"Para hoje",deadline:"today",day,userId,onOpenTasks}}/>
   <TaskCenter {...props} sources={sources} scope={{title:"Atrasadas",deadline:"overdue",day,onOpenTasks}}/>
   <TaskCenter {...props} sources={sources} approvals={approvals}/>
@@ -186,15 +199,15 @@ function TaskCenter({projects,onChanged,onOpenContent,onOpenAssignedContent,noti
   const byProject=new Map(projects.map(project=>[project.id,project]));
   for(const assignment of assignmentSource.rows){
    const project=byProject.get(assignment.projectId);
-   if(!project||assignment.status==="cancelled")continue;
+   if(!project)continue;
    const native=assignment.resourceType==="task"?tasks.find(item=>item.project.id===project.id&&item.task.id===assignment.resourceId):undefined;
    const content=assignment.resourceType==="content"?project.data?.editorialCalendar?.find(item=>item.id===assignment.resourceId):undefined;
    if(native?.task.deletedAt||native?.task.archivedAt||native?.task.status==="cancelled"||content?.deletedAt||content?.archivedAt)continue;
-   const id=native?.task.id??"client-assignment:"+assignment.id;
+   const id=assignment.status==="cancelled"?"client-assignment:"+assignment.id:native?.task.id??"client-assignment:"+assignment.id;
    const key=project.id+":"+id;
    const items=[...(rows.get(key)?.assignments??[]),assignment];
    const primary=items.find(item=>item.status==="submitted")??items.find(item=>item.status!=="validated")??items[0];
-   const stage:Record<string,Status>={pending:"planned",in_progress:"in_progress",correction_requested:"in_progress",submitted:"blocked",validated:"completed"};
+   const stage:Record<string,Status>={pending:"planned",in_progress:"in_progress",correction_requested:"in_progress",submitted:"blocked",in_review:"blocked",validated:"completed",cancelled:"cancelled"};
    const client=getClient(project)??null;
    rows.set(key,{project,client,assignments:items,originalTask:native?.task,task:{
     ...native?.task,id,title:native?.task.title??[assignmentLabels[assignment.actionType]??"Atribuição",content?.title].filter(Boolean).join(" · "),
@@ -211,7 +224,14 @@ function TaskCenter({projects,onChanged,onOpenContent,onOpenAssignedContent,noti
   const sharedDescription=x.task.clientDescriptionApproved===true?undefined:projectClientTask(x.task)?.description;
   setDetailKey(x.project.id+":"+x.task.id);setDetailDraft({title:x.task.title,description:x.task.description??"",driveUrl:x.task.driveUrl??"",referenceUrl:x.task.referenceUrl??"",dueDate:x.task.dueDate??"",launchDate:x.task.launchDate??"",visibleToClient:clientTaskVisible(x.task),clientVisibility:x.task.clientVisibility??"project",clientConfidentialReason:x.task.clientConfidentialReason??"",clientDescriptionApproved:x.task.clientDescriptionApproved===true,clientSummary:x.task.clientSummary??(typeof sharedDescription==="string"?sharedDescription:""),checklist:x.task.checklist??[],dependencies:x.task.dependencies??[]});setError("");};
  const focusedNotice=useRef<number|null>(null);
- useEffect(()=>{if(!notificationTask||focusedNotice.current===notificationTask.nonce)return;const target=tasks.find(x=>x.project.id===notificationTask.projectId&&x.task.id===notificationTask.taskId&&(notificationTask.fromCampaign||clientTaskVisible(x.task))&&!x.task.archivedAt&&!x.task.deletedAt);if(!target)return;const timer=window.setTimeout(()=>{focusedNotice.current=notificationTask.nonce;setProjectId(target.project.id);setSection("active");openDetails(target);},0);return()=>window.clearTimeout(timer);},[notificationTask,tasks]);
+ useEffect(()=>{if(!notificationTask||focusedNotice.current===notificationTask.nonce)return;
+  if(notificationTask.assignment){
+   const assignment=displayTasks.find(x=>x.project.id===notificationTask.projectId&&x.assignments?.some(item=>item.id===notificationTask.taskId));
+   if(!assignment)return;
+   const timer=window.setTimeout(()=>{focusedNotice.current=notificationTask.nonce;setAssignmentKey(keyOf(assignment));},0);
+   return()=>window.clearTimeout(timer);
+  }
+  const target=tasks.find(x=>x.project.id===notificationTask.projectId&&x.task.id===notificationTask.taskId&&(notificationTask.fromCampaign||clientTaskVisible(x.task))&&!x.task.archivedAt&&!x.task.deletedAt);if(!target)return;const timer=window.setTimeout(()=>{focusedNotice.current=notificationTask.nonce;setProjectId(target.project.id);setSection("active");openDetails(target);},0);return()=>window.clearTimeout(timer);},[notificationTask,tasks,displayTasks]);
  const deferApprovalRows=embedded&&!selected;
  const linkedContent=selected?(selected.project.data?.editorialCalendar??[]).filter(item=>item.relatedTaskId===selected.task.id&&!item.deletedAt&&!item.archivedAt):[];
  useEffect(()=>{let mounted=true;const pairs=deferApprovalRows?[]:projects.flatMap(p=>(p.data?.editorialCalendar??[]).filter(i=>i.relatedTaskId&&!i.deletedAt&&!i.archivedAt).map(()=>p.id));const ids=[...new Set(pairs)];if(!ids.length){void Promise.resolve().then(()=>{if(mounted){setApprovalRows([]);setApprovalUnavailable(false);}});return()=>{mounted=false;};}void (async()=>{const {data,error}=await supabase.from("editorial_approvals").select("project_id,content_id,content_version,decision,comment,decided_at").in("project_id",ids).order("decided_at",{ascending:false}).limit(150);if(mounted){setApprovalUnavailable(!!error);setApprovalRows(error?[]:(data??[]));}})();return()=>{mounted=false};},[projects,deferApprovalRows]);
@@ -220,9 +240,9 @@ function TaskCenter({projects,onChanged,onOpenContent,onOpenAssignedContent,noti
   .filter(item=>item&&item.status==="planned"&&typeof item.date==="string"&&typeof item.title==="string")
   .map(appointment=>({appointment,project,client:getClient(project)}))),[projects]);
  const todayAppointments=appointments.filter(x=>x.appointment.date===today()).sort((a,b)=>(a.appointment.time??"23:59").localeCompare(b.appointment.time??"23:59"));
- const filtered=useMemo(()=>displayTasks.filter(({task,project,client,originalTask})=>
+ const filtered=useMemo(()=>displayTasks.filter(({task,project,client,originalTask,assignments})=>
   (!scope||(!["archived","closed","cancelled"].includes(project.status??"")&&(!originalTask||isOpen(originalTask))&&matchesOverviewDeadline(originalTask??task,scope.deadline,scope.day)&&(scope.userId===undefined||!!scope.userId&&((originalTask?.ownerUserId??task.ownerUserId)===scope.userId))))&&
-  (section==="trash"?!!task.deletedAt:!task.deletedAt&&(section==="archived"?!!task.archivedAt:!task.archivedAt&&(section==="active"?(view==="board"||isOpen(task)):task.status==="completed")))&&
+  (section==="trash"?!!task.deletedAt:!task.deletedAt&&(section==="archived"?!!task.archivedAt:!task.archivedAt&&(section==="active"?(view==="board"||isOpen(task)||(task.status==="cancelled"&&status==="cancelled")):task.status==="completed")))&&
   (section!=="completed"||completedWindow==="all"||!!task.completedAt&&new Date(task.completedAt).getTime()>=completionNow-Number(completedWindow)*86400000)&&
   (projectId==="all"||project.id===projectId)&&
   (!mineOnly||(!!currentUserId&&task.ownerUserId===currentUserId))&&
@@ -230,7 +250,7 @@ function TaskCenter({projects,onChanged,onOpenContent,onOpenAssignedContent,noti
   (section!=="active"||status==="all"||(task.status??"planned")===status)&&
   (!periodMonth||(periodMode==="due"?task.dueDate?.startsWith(periodMonth):task.status==="completed"&&typeof task.completedAt==="string"&&task.completedAt.slice(0,7)===periodMonth))&&
   (priority==="all"||(task.priority??"normal")===priority)&&
-  (deadline==="all"||(deadline==="today"?task.dueDate===today()&&isOpen(task):deadline==="overdue"?!!task.dueDate&&task.dueDate<today()&&isOpen(task):!!task.dueDate&&task.dueDate>today()&&isOpen(task)))&&
+  (deadline==="all"||(deadline==="today"?task.dueDate===today()&&isOpen(task):deadline==="overdue"?assignments?assignments.some(item=>isClientActionOverdue(item.status,item.dueDate,today())):!!task.dueDate&&task.dueDate<today()&&isOpen(task):!!task.dueDate&&task.dueDate>today()&&isOpen(task)))&&
   (`${task.title} ${project.title} ${client?.name??""} ${task.owner??""}`.toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR")))
  ).sort((a,b)=>{
   const weights:Record<Priority,number>={urgent:0,high:1,normal:2,low:3};
@@ -418,7 +438,7 @@ function TaskCenter({projects,onChanged,onOpenContent,onOpenAssignedContent,noti
     </div><div className="mt-4 flex justify-end gap-2"><button type="button" disabled={!!working} className={buttonClass} onClick={()=>setCreating(false)}>Cancelar</button><button type="button" disabled={!!working||projects.length===0} className="rounded-lg bg-[#0B142A] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50" onClick={()=>void createTask()}>{working?"Salvando...":"Criar tarefa"}</button></div></section></div>}
    {assignmentSource.error&&<p role="status" className="mt-2 text-xs text-[#697386]">{assignmentSource.error}</p>}
    {assignmentDetail?.assignments&&<StrategistAssignmentDetails
-    items={assignmentDetail.assignments} project={assignmentDetail.project} client={assignmentDetail.client?.name}
+    items={assignmentDetail.assignments} initialId={notificationTask?.assignment&&assignmentDetail.assignments.some(item=>item.id===notificationTask.taskId)?notificationTask.taskId:undefined} project={assignmentDetail.project} client={assignmentDetail.client?.name}
     title={assignmentDetail.task.title} onClose={()=>setAssignmentKey(null)} onReviewed={assignmentSource.refresh}
     onOpenResource={assignmentDetail.originalTask?()=>{setAssignmentKey(null);openDetails({...assignmentDetail,task:assignmentDetail.originalTask!});}:
       assignmentDetail.assignments[0].resourceType==="content"&&onOpenAssignedContent?

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {parseClientActionCreate,parseClientActionList,parseClientActionSubmit,parseClientActionReview,validGoogleDriveUrl,splitClientActionInstructions,formatClientActionInstructions,safeClientActionSupportUrl,matchingClientAction} from "../../src/lib/workflow/clientActionsContract.ts";
+import {parseClientActionCreate,parseClientActionList,parseClientActionSubmit,parseClientActionReview,validGoogleDriveUrl,splitClientActionInstructions,formatClientActionInstructions,safeClientActionSupportUrl,matchingClientAction,parseClientActionMove,clientJourneyLabels,teamJourneyLabels,isClientActionOverdue} from "../../src/lib/workflow/clientActionsContract.ts";
 
 const base={
  projectId:"00000000-0000-4000-8000-000000000011",
@@ -140,16 +140,39 @@ test("client panel accepts Drive URLs without file upload or download",()=>{
  const tasks=readFileSync(new URL("../../src/Components/cliente/ProjectTimeline.tsx",import.meta.url),"utf8");
  assert.match(portal,/assignmentUserId=\{clientActionEnabled\?/);
  assert.doesNotMatch(portal,/Atribuídas a mim/);
- assert.match(tasks,/selected\.assignments&&<ClientActionDeliveryPanel/);
+ assert.match(tasks,/<ClientResponsibilityDialog/);
+ const dialog=readFileSync(new URL("../../src/Components/cliente/ClientResponsibilityDialog.tsx",import.meta.url),"utf8");
+ assert.match(dialog,/<ClientActionDeliveryPanel/);
  assert.doesNotMatch(portal,/showSharedTasks=/);
  assert.match(tasks,/for\(const assignment of assignments\?\?\[\]\)/);
- assert.ok(panel.includes("validGoogleDriveUrl(url)"));
+ assert.ok(panel.includes("validGoogleDriveUrl(link)"));
  assert.ok(panel.includes('type="url"'));
- assert.ok(panel.includes("driveUrl:current.url"));
- assert.ok(review.includes("validGoogleDriveUrl(item.driveUrl)"));
+ assert.ok(panel.includes("driveUrl:video?link:null"));
+ assert.ok(review.includes("safeClientActionSupportUrl(item.driveUrl)"));
  for(const forbidden of ['type="file"','.storage.','.upload(','.download(','createSignedUrl','getPublicUrl'])
   assert.ok(!panel.includes(forbidden),"Unexpected file transfer in client panel: "+forbidden);
  assert.ok(!review.includes("createSignedUrl"));
+});
+
+test("delivery contract accepts written responses, confirmation and optional HTTPS without weakening legacy Drive validation",()=>{
+ const item={assignmentId:base.projectId,expectedAuthorUserId:base.expectedAuthorUserId,requestKey:"submission-request-002"};
+ assert.equal(parseClientActionSubmit({...item,driveUrl:null})?.driveUrl,null);
+ assert.equal(parseClientActionSubmit({...item,driveUrl:null,note:" resposta "})?.note,"resposta");
+ assert.equal(parseClientActionSubmit({...item,driveUrl:null,linkUrl:"https://example.test/apendice"})?.driveUrl,"https://example.test/apendice");
+ assert.equal(parseClientActionSubmit({...item,driveUrl:null,linkUrl:"javascript:alert(1)"}),null);
+});
+
+test("formal status changes and overdue indicators respect both portal projections",()=>{
+ const move={assignmentId:base.projectId,expectedAuthorUserId:base.expectedAuthorUserId,expectedStatus:"pending",status:"in_progress"};
+ assert.deepEqual(parseClientActionMove(move),move);
+ assert.equal(parseClientActionMove({...move,status:"validated"}),null);
+ assert.equal(parseClientActionMove({...move,expectedStatus:"constructor"}),null);
+ assert.equal(clientJourneyLabels.submitted,"Feito");
+ assert.equal(clientJourneyLabels.in_review,"Feito");
+ assert.equal(clientJourneyLabels.correction_requested,"Em andamento");
+ assert.equal(teamJourneyLabels.in_review,"Em revisão");
+ assert.equal(isClientActionOverdue("pending","2026-12-01","2026-12-02"),true);
+ for(const status of ["submitted","in_review","validated","cancelled"])assert.equal(isClientActionOverdue(status,"2026-12-01","2026-12-02"),false);
 });
 
 test("support links round-trip through the existing instructions field and legacy labels",()=>{

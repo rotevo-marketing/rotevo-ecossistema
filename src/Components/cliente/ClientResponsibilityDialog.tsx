@@ -1,0 +1,48 @@
+"use client";
+
+import type {ReactNode} from "react";
+import {RotevoTablerIcon} from "@/Components/RotevoTablerIcon";
+import {TaskAvatar} from "@/Components/admin/TaskGridCells";
+import DialogFocus from "@/Components/ui/DialogFocus";
+import {ClientActionJourney,useClientActionDetails} from "@/Components/shared/ClientActionJourney";
+import ClientActionDeliveryPanel,{ClientActionStatusControl,type ClientAssignment} from "./ClientActionDeliveryPanel";
+import ClientActionInstructions from "./ClientActionInstructions";
+
+export default function ClientResponsibilityDialog({item,title,owner,avatar,priority,userId,focusDelivery,onClose,onStatus,sharedChecklist}:{
+ item:ClientAssignment;title:string;owner:string;avatar?:string;priority?:string;userId:string;focusDelivery:boolean;
+ onClose:()=>void;onStatus:(id:string,status:string)=>void;sharedChecklist?:ReactNode;
+}){
+ const {details,error}=useClientActionDetails(item.projectId,item.id,userId);
+ const current={...item,status:details?.status??item.status};
+ const openDelivery=()=>document.getElementById("client-responsibility-delivery")?.querySelector<HTMLElement>("input,textarea")?.focus();
+ return <div className="fixed inset-0 z-[130] flex items-center justify-center p-2 sm:p-5">
+  <button type="button" aria-label="Fechar detalhes" tabIndex={-1} className="absolute inset-0 bg-[#090D1C]/60" onClick={onClose}/>
+  <section role="dialog" aria-modal="true" aria-label={"Detalhes da tarefa "+title} className="relative flex h-[min(94dvh,880px)] w-full max-w-[1260px] min-w-0 flex-col overflow-hidden rounded-2xl border border-[#E3E6ED] bg-white text-[#293144] shadow-2xl">
+   <DialogFocus onClose={onClose}/>
+   <header className="shrink-0 border-b border-[#E3E7F0] p-4 sm:px-6">
+    <div className="flex items-start justify-between gap-3">
+     <div className="min-w-0">
+      <h2 className="break-words text-xl font-semibold leading-tight sm:text-2xl">{title}</h2>
+      {item.relatedContentTitle&&<p className="mt-1 break-words text-sm text-[#525B70]">{item.relatedContentTitle}</p>}
+     </div>
+     <button type="button" aria-label="Fechar" onClick={onClose} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E3E7F0]"><RotevoTablerIcon name="x" size={18}/></button>
+    </div>
+    <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#525B70]">
+     <span className="inline-flex items-center gap-2"><RotevoTablerIcon name="folder" size={15}/>{item.projectTitle}</span>
+     <span className="inline-flex items-center gap-2"><TaskAvatar name={owner} src={avatar} size={24}/>{owner}</span>
+     <span className="inline-flex items-center gap-2"><RotevoTablerIcon name="calendar-week" size={15}/>{item.dueDate?item.dueDate.split("-").reverse().join("/"):"Sem prazo"}</span>
+     {priority&&<span className="inline-flex items-center gap-2"><RotevoTablerIcon name="flag" size={15}/>{priority}</span>}
+     <ClientActionStatusControl item={current} userId={userId} onDone={openDelivery} onStatus={onStatus}/>
+    </div>
+   </header>
+   <ClientActionJourney projectId={item.projectId} assignmentId={item.id} status={current.status} activity={details?.history} error={error}>
+    <ClientActionInstructions value={item.instructions}/>
+    {sharedChecklist}
+    <div id="client-responsibility-delivery">
+     <ClientActionDeliveryPanel item={current} userId={userId} onSubmitted={onStatus} deliveries={details?.deliveries??[]} focusDelivery={focusDelivery}/>
+     {error&&<p role="alert" className="mt-2 text-sm text-[#9C3340]">{error}</p>}
+    </div>
+   </ClientActionJourney>
+  </section>
+ </div>;
+}

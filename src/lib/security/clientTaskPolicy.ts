@@ -12,6 +12,7 @@ export function clientResourceVisible(type:"task"|"content",value:unknown):boole
 export function projectClientTask(value:unknown){
  const t=item(value);if(!t||!clientTaskVisible(t))return null;
  const result:Item&{id:string;title:string;visibleToClient:true}={id:t.id as string,title:t.title as string,visibleToClient:true};
+ if(t.visibleToClient===true)result.sharedResponsibilityOrigin=true;
  for(const key of ["phase","status","kind","startDate","dueDate","completedAt","priority","owner"])
   if(typeof t[key]==="string")result[key]=t[key];
  // Existing explicitly shared descriptions retain their prior approval. Previously private

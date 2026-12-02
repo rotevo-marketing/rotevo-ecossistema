@@ -15,6 +15,7 @@ export type CreateClientAction={
  expectedAuthorUserId:string;
 };
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const isClientActionId=(value:unknown):value is string=>typeof value==="string"&&uuid.test(value);
 const date=/^\d{4}-\d{2}-\d{2}$/;
 export function validClientActionDate(x:string):boolean{
  if(!date.test(x))return false;
@@ -81,18 +82,45 @@ export function validGoogleDriveUrl(raw:unknown):raw is string{
  }catch{return false;}
 }
 export function parseClientActionSubmit(raw:unknown):{
- assignmentId:string;note:string;driveUrl:string;requestKey:string;expectedAuthorUserId:string
+ assignmentId:string;note:string;driveUrl:string|null;requestKey:string;expectedAuthorUserId:string
 }|null{
  if(!raw||typeof raw!=="object"||Array.isArray(raw))return null;
  const x=raw as Record<string,unknown>;
- if(Object.keys(x).some(k=>!["assignmentId","note","driveUrl","requestKey","expectedAuthorUserId"].includes(k)))return null;
+ if(Object.keys(x).some(k=>!["assignmentId","note","driveUrl","linkUrl","requestKey","expectedAuthorUserId"].includes(k)))return null;
+ const link=x.linkUrl;
  if(typeof x.assignmentId!=="string"||!uuid.test(x.assignmentId)
  ||typeof x.expectedAuthorUserId!=="string"||!uuid.test(x.expectedAuthorUserId)
  ||(x.note!==undefined&&(typeof x.note!=="string"||x.note.length>4000))
- ||!validGoogleDriveUrl(x.driveUrl)
+ ||(x.driveUrl!==null&&!validGoogleDriveUrl(x.driveUrl))
+ ||(link!==undefined&&(x.driveUrl!==null||typeof link!=="string"||!safeClientActionSupportUrl(link)||link.includes("@")))
  ||typeof x.requestKey!=="string"||!/^[a-zA-Z0-9:_-]{8,250}$/.test(x.requestKey))return null;
  return {assignmentId:x.assignmentId,note:typeof x.note==="string"?x.note.trim():"",
-  driveUrl:x.driveUrl,requestKey:x.requestKey,expectedAuthorUserId:x.expectedAuthorUserId};
+  driveUrl:typeof link==="string"?link:x.driveUrl,requestKey:x.requestKey,expectedAuthorUserId:x.expectedAuthorUserId};
+}
+
+export const clientJourneyLabels:Record<string,string>={
+ pending:"Pendente",in_progress:"Em andamento",submitted:"Feito",in_review:"Feito",
+ correction_requested:"Em andamento",validated:"Validado",cancelled:"Cancelado"
+};
+export const teamJourneyLabels:Record<string,string>={
+ ...clientJourneyLabels,submitted:"Aguardando validação",in_review:"Em revisão",correction_requested:"Ajustes solicitados"
+};
+export const canDeliverClientAction=(status:string)=>["pending","in_progress","correction_requested"].includes(status);
+export const isClientActionOverdue=(status:string,due:string|null|undefined,day:string)=>Boolean(due&&due<day&&canDeliverClientAction(status));
+
+export type ClientActionDetails={
+ status:string;
+ history:{kind:string;at:string;author:string}[];
+ deliveries:{id:string;url:string|null;note:string;attempt:number;createdAt:string;reviewedAt:string|null;feedback:string|null;status:string}[];
+};
+
+export function parseClientActionMove(raw:unknown){
+ if(!raw||typeof raw!=="object"||Array.isArray(raw))return null;
+ const {assignmentId,expectedAuthorUserId,expectedStatus,status}=raw as Record<string,unknown>;
+ if(!isClientActionId(assignmentId)||!isClientActionId(expectedAuthorUserId)
+  ||typeof expectedStatus!=="string"||!Object.hasOwn(teamJourneyLabels,expectedStatus)
+  ||(status!=="in_progress"&&status!=="in_review"&&status!=="cancelled"))return null;
+ return {assignmentId,expectedAuthorUserId,expectedStatus,status};
 }
 
 export type ClientReviewDecision="validated"|"correction_requested";

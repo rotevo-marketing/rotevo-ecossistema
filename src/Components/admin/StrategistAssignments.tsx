@@ -4,7 +4,8 @@ import {usePortalRefresh} from "@/hooks/usePortalRefresh";
 import {useCallback,useEffect,useMemo,useState} from "react";
 import {request} from "@/lib/operations/api";
 import {supabase} from "@/lib/supabase";
-import {validGoogleDriveUrl} from "@/lib/workflow/clientActionsContract";
+import {ClientActionDeliveries,ClientActionJourney,moveClientAction,useClientActionDetails} from "@/Components/shared/ClientActionJourney";
+import ClientActionInstructions from "@/Components/cliente/ClientActionInstructions";
 import DialogFocus from "@/Components/ui/DialogFocus";
 import {assignmentLabels,assignmentStatusLabels} from "@/Components/cliente/ClientActionDeliveryPanel";
 import ClientActionReviewPanel from "./ClientActionReviewPanel";
@@ -61,30 +62,68 @@ export function useStrategistAssignments(projects:Project[],enabled:boolean){
   refresh:()=>setRevision(value=>value+1)
  };
 }
-export function StrategistAssignmentDetails({items,project,client,title,onClose,onReviewed,onOpenResource}:{
- items:ProjectAssignment[];project:Project;client?:string;title:string;onClose:()=>void;onReviewed:()=>void;onOpenResource?:()=>void;
+export function StrategistAssignmentDetails({items,project,client,title,onClose,onReviewed,onOpenResource,initialId}:{
+ items:ProjectAssignment[];initialId?:string;project:Project;client?:string;title:string;onClose:()=>void;onReviewed:()=>void;onOpenResource?:()=>void;
 }){
- return <div className="fixed inset-0 z-[130] flex items-center justify-center bg-[#090D1C]/60 p-4">
-  <section role="dialog" aria-modal="true" aria-label="Detalhes da atribuição" className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-xl border bg-white p-5 shadow-xl">
+ const [active,setActive]=useState(initialId??items[0]?.id);
+ const item=items.find(row=>row.id===active)??items[0];
+ if(!item)return null;
+ return <div className="fixed inset-0 z-[130] flex items-center justify-center bg-[#090D1C]/60 p-2 sm:p-4">
+  <section role="dialog" aria-modal="true" aria-label="Detalhes da atribuição" className="flex h-[min(94dvh,880px)] w-full max-w-[1260px] min-w-0 flex-col overflow-hidden rounded-2xl border bg-white shadow-xl">
    <DialogFocus onClose={onClose}/>
-   <div className="flex justify-between gap-3"><h2 className="text-lg font-semibold">{title}</h2><button type="button" onClick={onClose} className="rounded-lg border px-3 py-1 text-sm">Fechar</button></div>
-   <p className="mt-1 text-sm">{[client,project.title].filter(Boolean).join(" · ")}</p>
-   {onOpenResource&&<button type="button" className="mt-2 rounded-lg border px-3 py-1 text-sm" onClick={onOpenResource}>Abrir registro original</button>}
-   {items.map(item=><section key={item.id} className="mt-4 rounded-lg border p-4">
-    <h3 className="text-sm font-semibold">{assignmentLabels[item.actionType]??"Atribuição"}</h3>
-    <p className="mt-1 text-xs">{item.responsible??client??"Cliente"} · {assignmentStatusLabels[item.status]??item.status} · {item.dueDate?.split("-").reverse().join("/")??"Sem prazo"}</p>
-    {item.resourceVersion&&<p className="mt-1 text-xs">Versão {item.resourceVersion}</p>}
-    <p className="mt-2 whitespace-pre-wrap text-sm">{item.instructions}</p>
-    <h4 className="mt-4 text-sm font-semibold">Histórico de entregas</h4>
-    {item.deliveries.length===0?<p className="mt-1 text-sm">Nenhuma entrega registrada.</p>:
-     <ul className="mt-1 divide-y">{item.deliveries.map(delivery=><li key={delivery.id} className="space-y-1 py-2 text-sm">
-      <p>Entrega {delivery.attempt} · {assignmentStatusLabels[delivery.status]??delivery.status}</p>
-      {delivery.note&&<p className="whitespace-pre-wrap">{delivery.note}</p>}
-      {delivery.feedback&&<p className="whitespace-pre-wrap">{delivery.feedback}</p>}
-      {validGoogleDriveUrl(delivery.driveUrl)&&<a className="underline" href={delivery.driveUrl} target="_blank" rel="noopener noreferrer">Abrir material no Google Drive</a>}
-     </li>)}</ul>}
-    {item.status==="submitted"&&<ClientActionReviewPanel projects={[project]} assignmentId={item.id} onReviewed={onReviewed}/>}
-   </section>)}
+   <header className="shrink-0 border-b border-[#E3E7F0] p-4 sm:px-6">
+    <div className="flex justify-between gap-3">
+     <div className="min-w-0">
+      <h2 className="break-words text-xl font-semibold">{assignmentLabels[item.actionType]??"Responsabilidade"}</h2>
+      {title&&title!==assignmentLabels[item.actionType]&&<p className="mt-1 break-words text-sm text-[#525B70]">{title}</p>}
+     </div>
+     <button type="button" onClick={onClose} className="self-start rounded-lg border px-3 py-2 text-sm">Fechar</button>
+    </div>
+    <p className="mt-2 text-sm">{[project.title,item.responsible??client??"Cliente",assignmentStatusLabels[item.status],item.dueDate?.split("-").reverse().join("/")??"Sem prazo"].join(" · ")}</p>
+    {items.length>1&&<label className="mt-2 block text-xs font-semibold">Responsabilidade
+     <select className="ml-2 max-w-full rounded border p-1" value={item.id} onChange={event=>setActive(event.target.value)}>
+      {items.map(row=><option key={row.id} value={row.id}>{assignmentLabels[row.actionType]} · {row.responsible??"Cliente"} · {assignmentStatusLabels[row.status]}</option>)}
+     </select>
+    </label>}
+   </header>
+   <StrategistJourney key={item.id} item={item} project={project} onReviewed={onReviewed} onOpenResource={onOpenResource}/>
   </section>
  </div>;
+}
+
+function StrategistJourney({item,project,onReviewed,onOpenResource}:{
+ item:ProjectAssignment;project:Project;onReviewed:()=>void;onOpenResource?:()=>void;
+}){
+ const {details,error}=useClientActionDetails(project.id,item.id);
+ const status=details?.status??item.status;
+ const [busy,setBusy]=useState(false);
+ const [failure,setFailure]=useState("");
+ const [confirmCancel,setConfirmCancel]=useState(false);
+ async function move(next:"in_progress"|"cancelled"){
+  if(busy)return;
+  setBusy(true);setFailure("");
+  try{
+   const {data,error}=await supabase.auth.getUser();
+   if(error||!data.user)throw Error("Sessão expirada.");
+   await moveClientAction({id:item.id,status},next,data.user.id);
+   setConfirmCancel(false);
+   onReviewed();
+  }catch(error){setFailure(error instanceof Error?error.message:"Falha ao alterar a situação.");}
+  finally{setBusy(false);}
+ }
+ return <ClientActionJourney projectId={project.id} assignmentId={item.id} status={status} activity={details?.history} error={error}>
+  <ClientActionInstructions value={item.instructions}/>
+  {onOpenResource&&<button type="button" className="rounded-lg border px-3 py-2 text-sm" onClick={onOpenResource}>Abrir registro original</button>}
+  {details&&<section className="space-y-2">
+   <h3 className="text-sm font-semibold">Entregas do cliente</h3>
+   {details.deliveries.length>0?<ClientActionDeliveries deliveries={details.deliveries}/>:<p className="text-sm text-[#697386]">Nenhuma entrega registrada.</p>}
+  </section>}
+  {(status==="submitted"||status==="in_review")&&<ClientActionReviewPanel projects={[project]} assignmentId={item.id} onReviewed={onReviewed}/>}
+  {status==="pending"&&<button type="button" disabled={busy} onClick={()=>void move("in_progress")} className="rounded-lg border px-3 py-2 text-sm">Marcar em andamento</button>}
+  {status!=="validated"&&status!=="cancelled"&&<div className="flex flex-wrap gap-2">
+   <button type="button" disabled={busy} onClick={()=>confirmCancel?void move("cancelled"):setConfirmCancel(true)} className="rounded-lg border px-3 py-2 text-sm text-[#9C3340]">{confirmCancel?"Confirmar cancelamento":"Cancelar responsabilidade"}</button>
+   {confirmCancel&&<button type="button" onClick={()=>setConfirmCancel(false)} className="rounded-lg border px-3 py-2 text-sm">Voltar</button>}
+  </div>}
+  {failure&&<p role="alert" className="text-sm text-[#9C3340]">{failure}</p>}
+ </ClientActionJourney>;
 }

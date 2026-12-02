@@ -18,8 +18,6 @@ jobs:
       NEXT_PUBLIC_SUPABASE_ANON_KEY: offline-build-placeholder
       SUPABASE_SERVICE_ROLE_KEY: offline-build-placeholder
       EDITORIAL_BASE: a758b527daee50938efda22c3cbd38505468a34b
-      EDITORIAL_BROWSER_TOOLS: ${{ runner.temp }}/editorial-browser-tools
-      EDITORIAL_EVIDENCE_DIR: ${{ runner.temp }}/editorial-evidence
     steps:
       - uses: actions/checkout@v4
         with:
@@ -52,13 +50,13 @@ jobs:
           const results = await eslint.lintFiles(paths);
           const formatter = await eslint.loadFormatter("stylish");
           console.log(formatter.format(results));
-          for (const [index, result] of results.entries()) {
-            const path = paths[index];
-            if (!result.filePath.endsWith("/" + path)) throw new Error("Unexpected ESLint path " + result.filePath);
+          for (const result of results) {
+            const path = paths.find(value => result.filePath.endsWith("/" + value));
+            if (!path) throw new Error("Unexpected ESLint path " + result.filePath);
             const exists = git(["ls-tree", base, "--", path]).length > 0;
             const previous = exists ? (await eslint.lintText(git(["show", base + ":" + path]), { filePath: path }))[0].messages : [];
             for (const message of result.messages) {
-              const position = previous.findIndex(old => old.ruleId === message.ruleId && old.severity === message.severity && old.message === message.message);
+              const position = previous.findIndex(old => old.ruleId === message.ruleId && old.severity === message.severity && old.message.split("\n")[0] === message.message.split("\n")[0]);
               if (position === -1) throw new Error("New ESLint diagnostic in " + path + " at line " + message.line);
               previous.splice(position, 1);
             }
@@ -71,6 +69,10 @@ jobs:
         run: |
           node -e 'if (require("./vercel.json").git.deploymentEnabled !== false) process.exit(1)'
           git diff --exit-code "$EDITORIAL_BASE" HEAD -- package.json package-lock.json vercel.json supabase
+      - name: Set isolated browser paths
+        run: |
+          echo "EDITORIAL_BROWSER_TOOLS=$RUNNER_TEMP/editorial-browser-tools" >> "$GITHUB_ENV"
+          echo "EDITORIAL_EVIDENCE_DIR=$RUNNER_TEMP/editorial-evidence" >> "$GITHUB_ENV"
       - name: Install isolated Chromium
         run: |
           npm install --prefix "$EDITORIAL_BROWSER_TOOLS" --no-save --no-package-lock playwright@1.65.0

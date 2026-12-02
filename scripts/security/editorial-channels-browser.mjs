@@ -55,7 +55,11 @@ const choose = async channel => {
 const rgb = hex => "rgb(" + hex.slice(1).match(/../g).map(pair => parseInt(pair, 16)).join(", ") + ")";
 const checkCalendar = async (card, channel) => {
   await card.waitFor();
-  assert.equal(await card.evaluate(node => getComputedStyle(node).backgroundColor), rgb(channel.background), channel.label);
+  const background = rgb(channel.background);
+  const handle = await card.elementHandle();
+  await page.waitForFunction(([node, expected]) => getComputedStyle(node).backgroundColor === expected,
+    [handle, background], { timeout: 5000 });
+  assert.equal(await card.evaluate(node => getComputedStyle(node).backgroundColor), background, channel.label);
   assert.equal(await card.locator("svg").evaluate(node => getComputedStyle(node).color), rgb(channel.color), channel.label);
   assert.ok(await card.locator("svg path").count() > 0, channel.label);
 };

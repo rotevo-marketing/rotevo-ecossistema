@@ -38,7 +38,7 @@ jobs:
       - name: Verify workflow isolation
         run: node --test scripts/security/ui3-portals-ci-safety.test.cjs
       - name: Verify responsibility, editorial and portal contracts
-        run: node --test scripts/security/{ui3-client-action-contract,editorial-channels,editorial-date-contract,ui3-editorial-ux-round,ui3-client-overview-contract,ui3-collaboration-guards}.test.mjs
+        run: node --test scripts/security/{ui3-client-action-contract,client-project-projection,editorial-channels,editorial-date-contract,ui3-editorial-ux-round,ui3-client-overview-contract,ui3-collaboration-guards}.test.mjs
       - name: Verify TypeScript
         run: npx --no-install tsc --noEmit
       - name: Lint against deployed baseline

@@ -150,7 +150,7 @@ function TaskTimeline({projects,clientName,focusTask,initialStatus,assignmentUse
    if(assignment.status==="cancelled")continue;
    const action=assignmentLabels[assignment.actionType]??assignmentLabels.custom;
    // Origins come from the authorized client projection. The responsibility keeps its own identity, deadline and status.
-   const sharedOrigin=task?.sharedResponsibilityOrigin===true?task:undefined;
+   const sharedOrigin=task&&task.visibleToClient===true&&task.sharedResponsibilityOrigin===true?task:undefined;
    const id="client-action:"+assignment.id;
    rows.set(id,{
     ...metadata,id,sharedOrigin,assignments:[{...assignment,relatedContentTitle:editorial?.visibleToClient===true&&editorial.version===assignment.resourceVersion?editorial.title:sharedOrigin?.title}],virtualAssignment:true,title:action,
@@ -237,7 +237,7 @@ function TaskTimeline({projects,clientName,focusTask,initialStatus,assignmentUse
      <td className="max-w-[360px] border-l-4 border-r border-[#E3E7F0] px-3 py-3" style={{borderLeftColor:statusColor(item.status)}}><button type="button" onClick={()=>openRow(item)} className="cursor-pointer rounded-md px-1 py-1 text-left text-[13px] font-medium leading-5 text-[#323B4D] no-underline transition-colors hover:bg-[#F7F7FB] hover:text-[#5949D1] focus-visible:outline-2 focus-visible:outline-[#6D35F5]">{item.title}</button>{item.assignments?.[0]?.relatedContentTitle&&<p className="mt-1 break-words px-1 text-xs text-[#525B70]">{item.assignments[0].relatedContentTitle}</p>}{!item.assignments&&item.description&&<p className="mt-1 flex items-center gap-1 text-[11px] text-[#697386]">{tabler("align-left",13)} Descrição disponível</p>}</td>
      {columns.project&&<td className="w-[95px] border-r border-[#E3E7F0] px-3 py-2 text-center"><span title={item.projectTitle}><TaskAvatar name={item.projectTitle} src={item.projectAvatarUrl} size={26}/></span></td>}
      {columns.owner&&<td className="w-[95px] border-r border-[#E3E7F0] px-3 py-2 text-center">{item.owner?<span title={item.owner}><TaskAvatar name={item.owner} src={item.ownerAvatarUrl} size={26}/></span>:<span title="Não atribuído"><TaskAvatar name="Não atribuído" size={26}/></span>}</td>}
-     {columns.status&&<td className="min-w-[125px] border-r border-[#E3E7F0] p-0"><span className="flex min-h-10 items-center px-3 text-xs font-semibold text-[#050810]" style={{backgroundColor:statusColor(item.status)}}>{statusControl(item)}</span></td>}
+     {columns.status&&<td className="min-w-[125px] border-r border-[#E3E7F0] p-0"><div className="flex min-h-10 items-center px-3 text-xs font-semibold text-[#050810]" style={{backgroundColor:statusColor(item.status)}}>{statusControl(item)}</div></td>}
      {columns.priority&&<td className="min-w-[115px] border-r border-[#E3E7F0] p-0"><span className="flex min-h-10 items-center gap-2 px-3 text-xs font-semibold text-[#050810]" style={{backgroundColor:!item.priority?undefined:priorityInfo(item.priority).color}}>{!item.priority?"—":<>{tabler("flag",14)}{priorityInfo(item.priority).name}</>}</span></td>}
      {columns.due&&<td className="min-w-[120px] border-r border-[#E3E7F0] px-3 py-2 text-xs text-[#525B70]"><span className="inline-flex items-center gap-2">{tabler("calendar-week",15)}{relativeDate(item.dueDate)}</span></td>}
     </tr>)}</Fragment>)}</tbody>

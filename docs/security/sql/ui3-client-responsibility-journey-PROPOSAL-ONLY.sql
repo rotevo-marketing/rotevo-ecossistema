@@ -229,27 +229,7 @@ begin
  v_assignment:=rotevo_workflow.client_action_journey_access(p_assignment_id,'client',true);
  v_drive:=v_assignment.action_type='record_video';
  if p_note is null or length(p_note)>4000
-  or p_request_key is null or p_request_key !~ '^[A-Za-z0-9:_-]{8,250} from rotevo_workflow.client_action_submissions
- where request_key=p_request_key;
- if found then
-  if v_existing.assignment_id<>p_assignment_id or v_existing.submitted_by<>v_actor
-   or v_existing.note<>btrim(p_note) or v_existing.submission_url is distinct from p_drive_url
-  then raise exception 'Idempotency key reused with changed payload' using errcode='23505';end if;
-  return jsonb_build_object('id',v_existing.id,'status',v_existing.review_status,'replayed',true);
- end if;
- if v_assignment.status not in ('pending','in_progress','correction_requested')
- then raise exception 'Assignment does not accept new submission' using errcode='40001';end if;
- select coalesce(max(attempt_number),0)+1 into v_attempt
- from rotevo_workflow.client_action_submissions where assignment_id=p_assignment_id;
- insert into rotevo_workflow.client_action_submissions(
-  assignment_id,submitted_by,note,submission_url,attempt_number,request_key)
- values(p_assignment_id,v_actor,btrim(p_note),p_drive_url,v_attempt,p_request_key)
- returning id into v_submission;
- update rotevo_workflow.client_action_assignments
- set status='submitted',updated_at=clock_timestamp() where id=p_assignment_id;
- return jsonb_build_object('id',v_submission,'status','submitted','replayed',false);
-end;
-$fn$;
+  or p_request_key is null or p_request_key !~ '^[A-Za-z0-9:_-]{8,250}$'
   or (v_assignment.action_type='provide_information' and length(btrim(p_note))=0)
   or (v_assignment.action_type in ('record_video','send_material') and p_drive_url is null)
   or (p_drive_url is not null and (length(p_drive_url)>2048 or
@@ -265,7 +245,7 @@ $fn$;
  where request_key=p_request_key;
  if found then
   if v_existing.assignment_id<>p_assignment_id or v_existing.submitted_by<>v_actor
-   or v_existing.note<>btrim(p_note) or v_existing.submission_url<>p_drive_url
+   or v_existing.note<>btrim(p_note) or v_existing.submission_url is distinct from p_drive_url
   then raise exception 'Idempotency key reused with changed payload' using errcode='23505';end if;
   return jsonb_build_object('id',v_existing.id,'status',v_existing.review_status,'replayed',true);
  end if;

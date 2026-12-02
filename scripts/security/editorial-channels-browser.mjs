@@ -124,9 +124,11 @@ try {
   await page.goto(base + "/editorial-channel-qa?view=strategist");
   await page.getByRole("button", { name: "Novo conteúdo" }).click();
   const editor = page.getByRole("dialog", { name: "Editor de conteúdo" });
-  assert.equal(await editor.getByLabel("Canal *", { exact: true }).locator("option").count(), 18);
+  const channelSelect = editor.getByRole("combobox", { name: "Canal do conteúdo", exact: true });
+  await channelSelect.waitFor();
+  assert.equal(await channelSelect.locator("option").count(), 18);
   await editor.getByLabel("Título *", { exact: true }).fill("Criativo pago de homologação");
-  await editor.getByLabel("Canal *", { exact: true }).selectOption("Tráfego pago");
+  await channelSelect.selectOption("Tráfego pago");
   const month = await page.evaluate(() => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit" }).format(new Date()));
   await editor.getByLabel("Data de publicação *", { exact: true }).fill(month + "-21");
   await editor.getByLabel("Resumo da ideia *", { exact: true }).fill("Validar uma peça sintética.");
@@ -143,7 +145,7 @@ try {
   const subject = page.locator(".rv-ui3-calendar-entry").filter({ hasText: "Criativo pago de homologação" });
   await subject.click();
   await page.getByRole("button", { name: "Editar conteúdo e situação" }).click();
-  await editor.getByLabel("Canal *", { exact: true }).selectOption("Instagram");
+  await channelSelect.selectOption("Instagram");
   await editor.getByRole("button", { name: "Salvar conteúdo" }).click();
   await checkCalendar(newCard, editorialChannels[0]);
   assert.ok(writes[1].data.editorialCalendar.some(item => item.title === "Criativo pago de homologação" && item.channel === "Instagram"));

@@ -145,10 +145,11 @@ try{
  assert.equal((await list(recipient)).assignments.length,2);
  await snap(admin,"estrategista-rascunho");
  report.push("Rascunhos sem links e com links persistidos. Falha de PATCH preserva os campos. Lista autenticada segue sem liberação.");
- let lostResponse=false, firstAssignmentId;
+ let lostResponse=false, firstAssignmentId, firstPayload;
  await admin.route("**/api/workflow/client-actions",async request=>{
   if(!lostResponse&&request.request().method()==="POST"){
    lostResponse=true;
+   firstPayload=request.request().postDataJSON();
    const saved=await request.fetch();
    assert.equal(saved.status(),200);
    firstAssignmentId=(await saved.json()).assignment.id;
@@ -158,8 +159,14 @@ try{
  });
  await assign.click();
  await form.getByText("Resposta sintética indisponível",{exact:true}).waitFor();
- await assign.click();
- await form.getByRole("status").filter({hasText:"Responsabilidade atribuída à conta"}).waitFor();
+ const reconciled=form.getByText(/^Responsabilidade atribuída ·/);
+ if(!(await reconciled.isVisible())){
+  try{await assign.click({timeout:2000});}catch(error){if(!(await reconciled.isVisible()))throw error;}
+ }
+ await reconciled.waitFor();
+ const matching=(await http(route,strategist,"POST",firstPayload)).assignment;
+ assert.equal(matching.id,firstAssignmentId);
+ assert.equal(matching.replayed,true);
  assert.equal(await assign.isDisabled(),true);
  assert.equal((await list(recipient)).assignments.filter(item=>item.actionType==="send_material").length,1);
  await snap(admin,"estrategista-atribuicao");
@@ -284,6 +291,7 @@ try{
  await panel.getByRole("button",{name:"Enviar nova entrega",exact:true}).click();
  await panel.getByRole("status").filter({hasText:"Sua parte foi registrada"}).waitFor();
  await decision(strategist,teamItem.deliveries[0].id,"validated","",409);
+ await admin.bringToFront();
  await admin.evaluate(()=>window.dispatchEvent(new Event("rotevo:operational-change")));
  await review.getByRole("button",{name:"Validar entrega",exact:true}).click();
  await waitStatus("validated");
@@ -296,6 +304,7 @@ try{
  for(const kind of ["created","assigned","started","submitted","correction_requested","resubmitted","validated"]){
   assert.ok(history.history.some(e=>e.kind===kind&&e.author&&e.at));
  }
+ await client.bringToFront();
  await client.evaluate(()=>window.dispatchEvent(new Event("rotevo:operational-change")));
  await panel.getByRole("status").filter({hasText:"validou sua entrega"}).waitFor();
  await panel.getByText("Conversa após validação",{exact:true}).waitFor();

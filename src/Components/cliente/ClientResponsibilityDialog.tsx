@@ -7,13 +7,18 @@ import DialogFocus from "@/Components/ui/DialogFocus";
 import {ClientActionJourney,useClientActionDetails,type JourneyTab} from "@/Components/shared/ClientActionJourney";
 import ClientActionDeliveryPanel,{ClientActionStatusControl,type ClientAssignment} from "./ClientActionDeliveryPanel";
 import ClientActionInstructions from "./ClientActionInstructions";
+import {taskPriorityFlag} from "@/lib/operations/taskPriority";
+import TaskPriorityFlag from "@/Components/shared/TaskPriorityFlag";
+import {clientActionColor,isClientActionOverdue} from "@/lib/workflow/clientActionsContract";
 
-export default function ClientResponsibilityDialog({item,title,owner,avatar,priority,userId,focusDelivery,onClose,onStatus,sharedChecklist}:{
- item:ClientAssignment;title:string;owner:string;avatar?:string;priority?:string;userId:string;focusDelivery:boolean;
+export default function ClientResponsibilityDialog({item,title,owner,avatar,userId,focusDelivery,onClose,onStatus,sharedChecklist}:{
+ item:ClientAssignment;title:string;owner:string;avatar?:string;userId:string;focusDelivery:boolean;
  onClose:()=>void;onStatus:(id:string,status:string)=>void;sharedChecklist?:ReactNode;
 }){
  const {details,error}=useClientActionDetails(item.projectId,item.id,userId);
  const current={...item,status:details?.status??item.status};
+ const priority=details?details.priority:item.priority;
+ const day=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
  const [mobileTab,setMobileTab]=useState<JourneyTab>("details");
  const delivery=useRef<HTMLDivElement>(null);
  const openDelivery=()=>{
@@ -36,8 +41,9 @@ export default function ClientResponsibilityDialog({item,title,owner,avatar,prio
      <span className="inline-flex items-center gap-2"><RotevoTablerIcon name="folder" size={15}/>{item.projectTitle}</span>
      <span className="inline-flex items-center gap-2"><TaskAvatar name={owner} src={avatar} size={24}/>{owner}</span>
      <span className="inline-flex items-center gap-2"><RotevoTablerIcon name="calendar-week" size={15}/>{item.dueDate?item.dueDate.split("-").reverse().join("/"):"Sem prazo"}</span>
-     {priority&&<span className="inline-flex items-center gap-2"><RotevoTablerIcon name="flag" size={15}/>{priority}</span>}
-     <ClientActionStatusControl item={current} userId={userId} onDone={openDelivery} onStatus={onStatus}/>
+     {priority&&<span className="inline-flex items-center gap-2"><TaskPriorityFlag priority={priority}/>{taskPriorityFlag(priority)?.name}</span>}
+     {isClientActionOverdue(current.status,item.dueDate,day)&&<span className="inline-flex items-center gap-1 font-semibold text-[#9C3340]"><RotevoTablerIcon name="alert-circle" size={15}/> Prazo vencido</span>}
+     <div className="rounded-md px-2 py-1 text-[#090D1C]" style={{backgroundColor:clientActionColor(current.status)}}><ClientActionStatusControl item={current} userId={userId} onDone={openDelivery} onStatus={onStatus}/></div>
     </div>
    </header>
    <ClientActionJourney projectId={item.projectId} assignmentId={item.id} status={current.status} activity={details?.history} error={error} mobileTab={mobileTab} onMobileTabChange={setMobileTab}>

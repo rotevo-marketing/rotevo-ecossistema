@@ -24,6 +24,18 @@ A conversa reutiliza o componente, o armazenamento, o limite de mensagens, a ide
 
 Na aba Atividade, criação, atribuição, entregas e decisões vêm dos registros persistidos existentes. Início da execução, início da revisão e cancelamento são gravados na mesma transação da alteração. Prazos aparecem em histórico quando houver evento formal gravado. A versão atual carece de um fluxo de edição do prazo da atribuição. O painel contabiliza atraso da parte do cliente somente em estados que ainda permitem entrega. Somente Validado incrementa a execução concluída.
 
+## Consolidação da prioridade e da participação
+
+A prioridade própria da atribuição usa Baixa, Normal, Alta ou Urgente. O formulário oferece Normal ao preparar uma responsabilidade nova. A coluna SQL é opcional e preserva a ausência de informação em legados. O rascunho mantém o valor no registro privado do projeto, e a atribuição guarda a prioridade em sua própria linha. A equipe pode editar a prioridade com controle de concorrência. O histórico registra o valor anterior, o novo valor, a autoria e o horário na mesma transação. A projeção do cliente apresenta a prioridade sem controle de edição.
+
+O editor mostra a participação após os dados do conteúdo e reúne o controle de compartilhamento na mesma seção. No conteúdo existente, Salvar rascunho grava apenas a preparação junto à versão persistida. Para conteúdo novo, grava a origem como privada quando os campos obrigatórios estão completos. Antes disso, os campos da responsabilidade permanecem na preparação do formulário. Atribuir usa o conteúdo já confirmado quando está atualizado. Quando a origem precisa de gravação, o editor identifica a etapa de salvamento antes de registrar a atribuição.
+
+Pendente usa vermelho nos dois portais. Em andamento usa azul, Feito e Aguardando validação usam âmbar, Em revisão usa roxo no painel da equipe, Ajustes solicitados usa laranja e Validado usa verde. O alerta de prazo vencido é complementar e considera a etapa de execução do cliente.
+
+As RPCs de criação, consulta, movimentação e conversa reavaliam a origem elegível. Uma alternativa para atribuir sem compartilhar o conteúdo inteiro é separar a concessão da responsabilidade da projeção do calendário. Essa evolução precisaria limitar os dados de origem retornados à conta atribuída e revisar consultas, mensagens, entrega, notificações e revogação. A regra atual de compartilhamento permanece vigente para conteúdo.
+
+A conferência somente leitura de 02/12/2026 confirmou que o esquema hospedado contém as tabelas e assinaturas de base, com RLS ativo, cinco triggers operacionais e registros legados. A prioridade e as RPCs complementares serão aditivas. A assinatura original de criação é preservada para compatibilidade com a Issue #39. A nova chamada delega a autorização e a idempotência de criação à função existente.
+
 ## Estado Operacional Atual
 
 O candidato depende da proposta `docs/security/sql/ui3-client-responsibility-journey-PROPOSAL-ONLY.sql`. O laboratório usa Supabase isolado e os portais reais em Chromium. A proposta fica fora de `supabase/migrations` até aprovação específica do banco. As permissões diretas das tabelas privadas e a política de escopo das aprovações editoriais continuam vigentes.
@@ -36,4 +48,4 @@ O canal de notificações mantém a lista de destinatários elegíveis da instal
 2. Após autorização específica, preservar uma cópia das definições atuais, revisar o diff SQL e aplicar a transação homologada. Verificar privilégios, isolamento e integridade em leitura. Os registros legados ficam intactos.
 3. Após autorização de publicação, implantar um único candidato em Production. Se ficar Staged, promover o mesmo build.
 4. Para rollback da aplicação, promover o deployment anterior em READY. Conservar as tabelas e funções compatíveis durante a contenção para preservar entregas sem arquivo, histórico e mensagens já escritos.
-5. Um rollback de esquema completo exige comparar dados gravados após o corte. Se houver conversas de atribuição, eventos novos, entregas sem URL ou fora do Drive ou atribuições em revisão, preservar esses registros e usar uma correção compatível. Sem uso do novo contrato, restaurar as funções e restrições exportadas no preflight em transação específica autorizada.
+5. Um rollback de esquema completo exige comparar dados gravados após o corte. Havendo prioridades, movimentações, mensagens ou entregas gravadas com o contrato novo, conservar esses dados e usar correção compatível. A restauração de funções e restrições exportadas no preflight exige revisão e autorização próprias. A reversão da aplicação preserva essas estruturas e os registros escritos.

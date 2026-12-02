@@ -8,7 +8,8 @@ import {canDeliverClientAction,clientJourneyLabels,safeClientActionSupportUrl,te
 import {ClientActionDeliveries,moveClientAction} from "@/Components/shared/ClientActionJourney";
 
 type Project={id:string;title:string};
-export type ClientAssignment={id:string;projectId:string;projectTitle:string;resourceType:"content"|"task";resourceId:string;resourceVersion:string|null;actionType:string;instructions:string;dueDate:string|null;status:string;updatedAt?:string;relatedContentTitle?:string};
+import type {TaskPriority} from "@/lib/operations/taskPriority";
+export type ClientAssignment={id:string;projectId:string;projectTitle:string;resourceType:"content"|"task";resourceId:string;resourceVersion:string|null;actionType:string;instructions:string;dueDate:string|null;status:string;priority?:TaskPriority|null;updatedAt?:string;relatedContentTitle?:string};
 const emptyAssignments:ClientAssignment[]=[];
 
 export function useClientAssignments(projects:Project[],userId?:string){

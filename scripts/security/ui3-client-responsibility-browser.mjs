@@ -123,14 +123,24 @@ try{
   return request.continue();
  });
  await openNew(topic,"send_material");
+ const priority=form.getByLabel("Prioridade da responsabilidade");
+ assert.equal(await priority.inputValue(),"normal");
+ for(const value of ["low","urgent","normal","high"]){
+  await priority.selectOption(value);
+  assert.equal(await priority.inputValue(),value);
+ }
+ await editor.getByLabel("Compartilhar conteúdo no Portal do Cliente").uncheck();
+ assert.equal(await assign.isDisabled(),true);
  await saveDraft.click();
- await form.getByText(/rascunho não foi confirmado/).waitFor();
+ await editor.getByRole("alert").filter({hasText:"Não foi possível salvar o conteúdo"}).waitFor();
  assert.equal(await form.getByLabel("Instruções",{exact:true}).inputValue(),"Grave em ambiente iluminado.");
  assert.equal((await list(recipient)).assignments.length,2);
  await saveDraft.click();
  await form.getByRole("status").filter({hasText:"Rascunho salvo."}).waitFor();
  await closeEditor();
  await openExisting(topic);
+ assert.equal(await priority.inputValue(),"high");
+ assert.equal(await editor.getByLabel("Compartilhar conteúdo no Portal do Cliente").isChecked(),false);
  assert.equal(await form.getByLabel("Referência",{exact:true}).inputValue(),"");
  assert.equal(await form.getByLabel("Roteiro",{exact:true}).inputValue(),"");
  await form.getByLabel("Referência",{exact:true}).fill(reference);
@@ -144,6 +154,15 @@ try{
  assert.equal(await form.getByLabel("Instruções",{exact:true}).inputValue(),"Grave em ambiente iluminado.");
  assert.equal((await list(recipient)).assignments.length,2);
  await snap(admin,"estrategista-rascunho");
+ await editor.getByLabel("Compartilhar conteúdo no Portal do Cliente").check();
+ await editor.getByRole("button",{name:"Salvar conteúdo",exact:true}).click();
+ await editor.waitFor({state:"hidden"});
+ await openExisting(topic);
+ let redundantPatch=0;
+ await admin.route("**/api/admin/project/update",async req=>{
+  if(req.request().method()==="PATCH")redundantPatch++;
+  return req.fallback();
+ });
  report.push("Rascunhos sem links e com links persistidos. Falha de PATCH preserva os campos. Lista autenticada segue sem liberação.");
  let lostResponse=false, firstAssignmentId, firstPayload;
  await admin.route("**/api/workflow/client-actions",async request=>{
@@ -167,6 +186,8 @@ try{
  const matching=(await http(route,strategist,"POST",firstPayload)).assignment;
  assert.equal(matching.id,firstAssignmentId);
  assert.equal(matching.replayed,true);
+ assert.equal(redundantPatch,0);
+ await admin.unroute("**/api/admin/project/update");
  assert.equal(await assign.isDisabled(),true);
  assert.equal((await list(recipient)).assignments.filter(item=>item.actionType==="send_material").length,1);
  await snap(admin,"estrategista-atribuicao");
@@ -183,6 +204,9 @@ try{
  const assigned=(await list(recipient)).assignments.find(item=>item.id===firstAssignmentId);
  assert.equal(assigned.resourceVersion,"01");
  assert.equal(assigned.status,"pending");
+ assert.equal(assigned.priority,"high");
+ assert.equal((await list(recipient)).assignments.find(item=>item.id===legacy.id).priority,null);
+ await http(route,recipient,"PATCH",{assignmentId:assigned.id,priority:"urgent",expectedPriority:"high",expectedAuthorUserId:recipient.id},403);
  assert.equal((await teamList()).assignments.length,4);
  report.push("Atribuição em conteúdo novo ocorre depois de PATCH confirmado. Reenvio após perda de resposta e registro legado retornam a mesma atribuição.");
  const {page:client,context}=await login(recipient,"cliente");
@@ -358,6 +382,21 @@ try{
  await admin.getByRole("button",{name:/^Enviar material.+Conteúdo sintético com materiais/}).first().click();
  const teamDialog=admin.getByRole("dialog",{name:"Detalhes da atribuição"});
  await teamDialog.getByText("Conversa após validação",{exact:true}).waitFor();
+ await teamDialog.getByLabel("Prioridade da responsabilidade").selectOption("urgent");
+ for(let attempt=0;attempt<15;attempt++){
+  if((await teamList()).assignments.find(row=>row.id===actionId).priority==="urgent")break;
+  await wait(250);
+ }
+ assert.equal((await teamList()).assignments.find(row=>row.id===actionId).priority,"urgent");
+ assert.equal((await details(recipient)).details.history.find(event=>event.kind==="priority_changed")?.previousPriority,"high");
+ await client.bringToFront();
+ await client.reload();
+ await client.getByRole("navigation",{name:"Navegação do portal"}).getByRole("button",{name:"Tarefas",exact:true}).click();
+ await client.getByRole("button",{name:"Concluídas",exact:true}).click();
+ await client.getByRole("button",{name:"Enviar material",exact:true}).click();
+ await panel.getByRole("img",{name:"Prioridade Urgente"}).waitFor();
+ await snap(client,"cliente-prioridade-atualizada");
+ await admin.bringToFront();
  await snap(admin,"estrategista-conversa");
  await admin.setViewportSize({width:390,height:844});
  await teamDialog.getByRole("button",{name:"Atividade",exact:true}).click();

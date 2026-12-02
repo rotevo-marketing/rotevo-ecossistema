@@ -9,13 +9,16 @@ import ClientActionInstructions from "@/Components/cliente/ClientActionInstructi
 import DialogFocus from "@/Components/ui/DialogFocus";
 import {assignmentLabels,assignmentStatusLabels} from "@/Components/cliente/ClientActionDeliveryPanel";
 import ClientActionReviewPanel from "./ClientActionReviewPanel";
+import TaskPriorityFlag from "@/Components/shared/TaskPriorityFlag";
+import {taskPriorityFlag,taskPriorityFlags,type TaskPriority} from "@/lib/operations/taskPriority";
+import {clientActionColor} from "@/lib/workflow/clientActionsContract";
 
 type Project={id:string;title:string};
 type Delivery={id:string;driveUrl:string;note:string;attempt:number;status:string;feedback?:string|null};
 export type ProjectAssignment={
  id:string;projectId:string;resourceId:string;resourceType:"content"|"task";resourceVersion:string|null;
  clientUserId:string;responsible:string|null;actionType:string;instructions:string;dueDate:string|null;
- status:string;completedAt:string|null;deliveries:Delivery[];
+ status:string;completedAt:string|null;deliveries:Delivery[];priority?:TaskPriority|null;
 };
 const noAssignments:ProjectAssignment[]=[];
 export function useStrategistAssignments(projects:Project[],enabled:boolean){
@@ -79,7 +82,11 @@ export function StrategistAssignmentDetails({items,project,client,title,onClose,
      </div>
      <button type="button" onClick={onClose} className="self-start rounded-lg border px-3 py-2 text-sm">Fechar</button>
     </div>
-    <p className="mt-2 text-sm">{[project.title,item.responsible??client??"Cliente",assignmentStatusLabels[item.status],item.dueDate?.split("-").reverse().join("/")??"Sem prazo"].join(" · ")}</p>
+    <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
+     <span>{project.title} · {item.responsible??client??"Cliente"} · {item.dueDate?.split("-").reverse().join("/")??"Sem prazo"}</span>
+     <span className="rounded-md px-2 py-1 font-medium text-[#090D1C]" style={{backgroundColor:clientActionColor(item.status,true)}}>{assignmentStatusLabels[item.status]}</span>
+     {item.priority&&<span className="inline-flex items-center gap-1"><TaskPriorityFlag priority={item.priority}/>{taskPriorityFlag(item.priority)?.name}</span>}
+    </div>
     {items.length>1&&<label className="mt-2 block text-xs font-semibold">Responsabilidade
      <select className="ml-2 max-w-full rounded border p-1" value={item.id} onChange={event=>setActive(event.target.value)}>
       {items.map(row=><option key={row.id} value={row.id}>{assignmentLabels[row.actionType]} · {row.responsible??"Cliente"} · {assignmentStatusLabels[row.status]}</option>)}
@@ -99,6 +106,19 @@ function StrategistJourney({item,project,onReviewed,onOpenResource}:{
  const [busy,setBusy]=useState(false);
  const [failure,setFailure]=useState("");
  const [confirmCancel,setConfirmCancel]=useState(false);
+ async function changePriority(next:TaskPriority){
+  if(busy)return;
+  setBusy(true);setFailure("");
+  try{
+   const {data,error}=await supabase.auth.getUser();
+   if(error||!data.user)throw Error("Sessão expirada.");
+   await request("/api/workflow/client-actions","PATCH",{
+    assignmentId:item.id,expectedPriority:item.priority??null,priority:next,expectedAuthorUserId:data.user.id
+   });
+   onReviewed();
+  }catch(error){setFailure(error instanceof Error?error.message:"Falha ao alterar a prioridade.");}
+  finally{setBusy(false);}
+ }
  async function move(next:"in_progress"|"cancelled"){
   if(busy)return;
   setBusy(true);setFailure("");
@@ -112,6 +132,12 @@ function StrategistJourney({item,project,onReviewed,onOpenResource}:{
   finally{setBusy(false);}
  }
  return <ClientActionJourney projectId={project.id} assignmentId={item.id} status={status} activity={details?.history} error={error}>
+  <label className="block text-sm font-semibold">Prioridade da responsabilidade
+   <select className="mt-1 block max-w-full rounded-md border px-2 py-1" value={item.priority??""} disabled={busy} onChange={event=>void changePriority(event.target.value as TaskPriority)}>
+    {!item.priority&&<option value="" disabled>Sem prioridade registrada</option>}
+    {Object.entries(taskPriorityFlags).map(([value,flag])=><option key={value} value={value}>{flag.name}</option>)}
+   </select>
+  </label>
   <ClientActionInstructions value={item.instructions}/>
   {onOpenResource&&<button type="button" className="rounded-lg border px-3 py-2 text-sm" onClick={onOpenResource}>Abrir registro original</button>}
   {details&&<section className="space-y-2">

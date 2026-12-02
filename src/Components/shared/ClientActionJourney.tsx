@@ -5,6 +5,7 @@ import {request} from "@/lib/operations/api";
 import {supabase} from "@/lib/supabase";
 import {usePortalRefresh} from "@/hooks/usePortalRefresh";
 import {safeClientActionSupportUrl,type ClientActionDetails} from "@/lib/workflow/clientActionsContract";
+import {taskPriorityFlag} from "@/lib/operations/taskPriority";
 import ProjectConversation from "./ProjectConversation";
 
 export const actionDateTime=(at:string)=>new Intl.DateTimeFormat("pt-BR",{
@@ -95,7 +96,8 @@ export function ClientActionJourney({projectId,assignmentId,status,children,acti
     <div className={(mobile==="activity"?"block":"hidden")+" "+(side==="activity"?"lg:block":"lg:hidden")}>
      {error?<p role="alert" className="text-sm">{error}</p>:!activity?<p role="status" className="text-sm">Carregando atividade.</p>:
       <ol aria-label="Histórico de atividades" className="divide-y divide-[#E3E7F0]">{activity.map((event,index)=><li key={event.kind+":"+event.at+":"+index} className="py-3">
-       <p className="text-sm font-semibold">{eventLabels[event.kind]??event.kind}</p>
+       <p className="text-sm font-semibold">{event.kind==="priority_changed"?"Prioridade alterada":eventLabels[event.kind]??event.kind}</p>
+       {event.kind==="priority_changed"&&<p className="text-xs text-[#525B70]">{taskPriorityFlag(event.previousPriority)?.name??"Sem prioridade registrada"} → {taskPriorityFlag(event.priority)?.name}</p>}
        <p className="mt-1 break-words text-xs text-[#697386]">{event.author} · <time dateTime={event.at}>{actionDateTime(event.at)}</time></p>
       </li>)}</ol>}
     </div>

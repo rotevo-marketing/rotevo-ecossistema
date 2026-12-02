@@ -1,18 +1,20 @@
 /** Strict, environment-independent request validation for a future client-action API.
  * This module does not authorize users or touch the database. RPCs own authorization.
  */
+import { taskPriorityFlag, type TaskPriority } from "../operations/taskPriority.ts";
+
 export const clientActionTypes=["record_video","send_material","provide_information","review_material","custom"] as const;
 export type ClientActionType=typeof clientActionTypes[number];
 export type PreparedClientAction={
  projectId:string;clientUserId:string;actionType:ClientActionType;
- instructions:string;dueDate:string;requestKey:string;
+ instructions:string;dueDate:string;requestKey:string;priority?:TaskPriority;
 };
 export type ClientResourceType="content"|"task";
 export type CreateClientAction={
  projectId:string;resourceType:ClientResourceType;resourceId:string;
  resourceVersion:string|null;clientUserId:string;actionType:ClientActionType;
  instructions:string;dueDate:string|null;requestKey:string;
- expectedAuthorUserId:string;
+ expectedAuthorUserId:string;priority?:TaskPriority;
 };
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isClientActionId=(value:unknown):value is string=>typeof value==="string"&&uuid.test(value);
@@ -26,7 +28,8 @@ export function validClientActionDate(x:string):boolean{
 export function validPreparedClientAction(raw:unknown):raw is PreparedClientAction{
  if(!raw||typeof raw!=="object"||Array.isArray(raw))return false;
  const x=raw as Record<string,unknown>;
- return Object.keys(x).length===6&&typeof x.projectId==="string"&&uuid.test(x.projectId)
+ return Object.keys(x).every(key=>["projectId","clientUserId","actionType","instructions","dueDate","requestKey","priority"].includes(key))
+  &&(x.priority===undefined||!!taskPriorityFlag(x.priority))&&typeof x.projectId==="string"&&uuid.test(x.projectId)
   &&typeof x.clientUserId==="string"&&uuid.test(x.clientUserId)
   &&clientActionTypes.some(action=>action===x.actionType)
   &&typeof x.instructions==="string"&&x.instructions.trim().length>=3&&x.instructions.length<=4000
@@ -36,7 +39,7 @@ export function validPreparedClientAction(raw:unknown):raw is PreparedClientActi
 export function parseClientActionCreate(raw:unknown):CreateClientAction|null{
  if(!raw||typeof raw!=="object"||Array.isArray(raw))return null;
  const x=raw as Record<string,unknown>;
- const expectedKeys=["projectId","resourceType","resourceId","resourceVersion","clientUserId","actionType","instructions","dueDate","requestKey","expectedAuthorUserId"];
+ const expectedKeys=["projectId","resourceType","resourceId","resourceVersion","clientUserId","actionType","instructions","dueDate","requestKey","expectedAuthorUserId","priority"];
  if(Object.keys(x).some(k=>!expectedKeys.includes(k)))return null;
  const projectId=x.projectId,clientUserId=x.clientUserId,expectedAuthorUserId=x.expectedAuthorUserId;
  if(typeof projectId!=="string"||!uuid.test(projectId)||typeof clientUserId!=="string"||!uuid.test(clientUserId)||typeof expectedAuthorUserId!=="string"||!uuid.test(expectedAuthorUserId))return null;
@@ -54,9 +57,11 @@ export function parseClientActionCreate(raw:unknown):CreateClientAction|null{
  if(dueDate!==undefined&&dueDate!==null&&(typeof dueDate!=="string"||!validClientActionDate(dueDate)))return null;
  const requestKey=x.requestKey;
  if(typeof requestKey!=="string"||!/^[a-zA-Z0-9:_-]{8,250}$/.test(requestKey))return null;
+ if(x.priority!==undefined&&!taskPriorityFlag(x.priority))return null;
  return {projectId,resourceType,resourceId,resourceVersion:typeof version==="string"?version.trim():null,
   clientUserId,actionType:actionType as ClientActionType,instructions:x.instructions.trim(),
-  dueDate:typeof dueDate==="string"?dueDate:null,requestKey,expectedAuthorUserId};
+  dueDate:typeof dueDate==="string"?dueDate:null,requestKey,expectedAuthorUserId,
+  ...(x.priority!==undefined?{priority:x.priority as TaskPriority}:{})};
 }
 export function parseClientActionList(raw:unknown):{projectId:string;expectedAuthorUserId:string}|null{
  if(!raw||typeof raw!=="object"||Array.isArray(raw))return null;
@@ -105,14 +110,31 @@ export const clientJourneyLabels:Record<string,string>={
 export const teamJourneyLabels:Record<string,string>={
  ...clientJourneyLabels,submitted:"Aguardando validação",in_review:"Em revisão",correction_requested:"Ajustes solicitados"
 };
+const journeyColors:Record<string,string>={
+ pending:"#DC6262",in_progress:"#5B80C8",submitted:"#F2AD3C",in_review:"#A88AD8",
+ correction_requested:"#E88C54",validated:"#269B64",cancelled:"#A6ADBA"
+};
+export function clientActionColor(status:string,team=false){
+ const presentedStatus=team?status:status==="in_review"?"submitted":status==="correction_requested"?"in_progress":status;
+ return journeyColors[presentedStatus]??journeyColors.cancelled;
+}
 export const canDeliverClientAction=(status:string)=>["pending","in_progress","correction_requested"].includes(status);
 export const isClientActionOverdue=(status:string,due:string|null|undefined,day:string)=>Boolean(due&&due<day&&canDeliverClientAction(status));
 
 export type ClientActionDetails={
  status:string;
- history:{kind:string;at:string;author:string}[];
+ priority?:TaskPriority|null;
+ history:{kind:string;at:string;author:string;previousPriority?:TaskPriority|null;priority?:TaskPriority|null}[];
  deliveries:{id:string;url:string|null;note:string;attempt:number;createdAt:string;reviewedAt:string|null;feedback:string|null;status:string}[];
 };
+
+export function parseClientActionPriority(raw:unknown){
+ if(!raw||typeof raw!=="object"||Array.isArray(raw))return null;
+ const {assignmentId,expectedAuthorUserId,priority,expectedPriority}=raw as Record<string,unknown>;
+ if(!isClientActionId(assignmentId)||!isClientActionId(expectedAuthorUserId)||!taskPriorityFlag(priority)
+  ||(expectedPriority!==null&&!taskPriorityFlag(expectedPriority)))return null;
+ return {assignmentId,expectedAuthorUserId,priority:priority as TaskPriority,expectedPriority:expectedPriority as TaskPriority|null};
+}
 
 export function parseClientActionMove(raw:unknown){
  if(!raw||typeof raw!=="object"||Array.isArray(raw))return null;

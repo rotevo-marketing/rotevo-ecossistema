@@ -1,6 +1,6 @@
 import {NextRequest,NextResponse} from "next/server";
 import {createClient} from "@supabase/supabase-js";
-import {isClientActionId,matchingClientAction,parseClientActionCreate,parseClientActionList,parseClientActionMove} from "@/lib/workflow/clientActionsContract";
+import {isClientActionId,matchingClientAction,parseClientActionCreate,parseClientActionList,parseClientActionMove,parseClientActionPriority} from "@/lib/workflow/clientActionsContract";
 
 export const runtime="nodejs";
 const reply=(status:number,error:string)=>NextResponse.json({error},{status,headers:{"Cache-Control":"no-store"}});
@@ -51,6 +51,17 @@ export async function PATCH(req:NextRequest){
  if(process.env.ROTEVO_CLIENT_ACTIONS_ENABLED!=="true")return reply(503,"Atribuições indisponíveis.");
  let raw:unknown;
  try{raw=await req.json();}catch{return reply(400,"Dados inválidos.");}
+ if(raw&&typeof raw==="object"&&"priority" in raw){
+  const priority=parseClientActionPriority(raw);
+  if(!priority)return reply(400,"Prioridade inválida.");
+  const access=await authorized(req,priority.expectedAuthorUserId);
+  if("error" in access)return access.error;
+  const {data,error}=await access.client.rpc("rotevo_client_action_priority",{
+   p_assignment_id:priority.assignmentId,p_expected_priority:priority.expectedPriority,p_priority:priority.priority
+  });
+  if(error)return rpcError(error.code);
+  return NextResponse.json({assignment:data},{headers:{"Cache-Control":"no-store"}});
+ }
  const params=parseClientActionMove(raw);
  if(!params)return reply(400,"Dados inválidos.");
  const access=await authorized(req,params.expectedAuthorUserId);
@@ -77,13 +88,16 @@ export async function POST(req:NextRequest){
   const existing=matchingClientAction(assignments,params);
   if(existing)return NextResponse.json({assignment:{id:existing.id,status:existing.status,replayed:true}},{headers:{"Cache-Control":"no-store"}});
  }
- const {data,error}=await access.client.rpc("rotevo_client_action_create",{
+ const args={
   p_project_id:params.projectId,p_resource_type:params.resourceType,
   p_resource_id:params.resourceId,p_resource_version:params.resourceVersion,
   p_client_user_id:params.clientUserId,p_action_type:params.actionType,
   p_instructions:params.instructions,p_due_date:params.dueDate,
   p_request_key:params.requestKey
- });
+ };
+ const {data,error}=params.priority?
+  await access.client.rpc("rotevo_client_action_create_with_priority",{...args,p_priority:params.priority}):
+  await access.client.rpc("rotevo_client_action_create",args);
  if(error)return rpcError(error.code);
  return NextResponse.json({assignment:data},{status:200,headers:{"Cache-Control":"no-store"}});
 }

@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {clientActionColor,parseClientActionPriority,validPreparedClientAction} from "../../src/lib/workflow/clientActionsContract.ts";
 import {readFileSync} from "node:fs";
+import {taskPriorityFlags} from "../../src/lib/operations/taskPriority.ts";
 import {parseClientActionCreate,parseClientActionList,parseClientActionSubmit,parseClientActionReview,validGoogleDriveUrl,splitClientActionInstructions,formatClientActionInstructions,safeClientActionSupportUrl,matchingClientAction,parseClientActionMove,clientJourneyLabels,teamJourneyLabels,isClientActionOverdue} from "../../src/lib/workflow/clientActionsContract.ts";
 
 const base={
@@ -11,6 +13,27 @@ const base={
  dueDate:"2026-11-20",requestKey:"assignment-synthetic-001",
  expectedAuthorUserId:"00000000-0000-4000-8000-000000000013"
 };
+test("priority stays optional for legacy drafts and accepts the four Rotevo levels",()=>{
+ const draft={projectId:base.projectId,clientUserId:base.clientUserId,actionType:base.actionType,
+  instructions:base.instructions,dueDate:base.dueDate,requestKey:base.projectId};
+ assert.equal(validPreparedClientAction(draft),true);
+ for(const priority of Object.keys(taskPriorityFlags)){
+  assert.equal(validPreparedClientAction({...draft,priority}),true);
+  assert.equal(parseClientActionCreate({...base,priority})?.priority,priority);
+  assert.equal(parseClientActionPriority({assignmentId:base.projectId,expectedAuthorUserId:base.expectedAuthorUserId,expectedPriority:null,priority})?.priority,priority);
+ }
+ assert.equal(validPreparedClientAction({...draft,priority:"invalid"}),false);
+ assert.equal(parseClientActionCreate({...base,priority:"invalid"}),null);
+ assert.equal(parseClientActionPriority({assignmentId:base.projectId,expectedAuthorUserId:base.expectedAuthorUserId,expectedPriority:"invalid",priority:"high"}),null);
+});
+test("status palette distinguishes team review, while client sees amber Feito",()=>{
+ assert.equal(clientActionColor("pending"),"#DC6262");
+ assert.equal(clientActionColor("pending",true),"#DC6262");
+ assert.equal(clientActionColor("in_review"),clientActionColor("submitted"));
+ assert.notEqual(clientActionColor("in_review",true),clientActionColor("submitted",true));
+ assert.notEqual(clientActionColor("correction_requested",true),clientActionColor("in_progress",true));
+});
+
 test("create contract accepts explicit project/resource/user/version with calendar-valid date",()=>{
  assert.equal(parseClientActionCreate(base)?.resourceVersion,"01");
  assert.equal(parseClientActionCreate({...base,dueDate:null})?.dueDate,null);

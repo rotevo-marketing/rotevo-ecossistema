@@ -1,6 +1,7 @@
 "use client";
 
-import {useEffect,useRef,useState,type FormEvent} from "react";
+import {useEffect,useRef,useState,type FormEvent,type ReactNode} from "react";
+import {taskPriorityFlags,type TaskPriority} from "@/lib/operations/taskPriority";
 import {request} from "@/lib/operations/api";
 import {supabase} from "@/lib/supabase";
 import {announceOperationalChange} from "@/hooks/usePortalRefresh";
@@ -19,7 +20,10 @@ type Resource={
  resourceId?:string;
  prepared?:PreparedClientAction;
  onPrepare?:(draft:PreparedClientAction|undefined)=>void;
- onSaveDraft?:(draft:PreparedClientAction)=>Promise<SavedResource|undefined>;
+ onSaveDraft?:(draft:PreparedClientAction,operation:"draft"|"assign")=>Promise<SavedResource|undefined>;
+ sharingControl?:ReactNode;
+ eligibilityReason?:string;
+ sourceNeedsSave?:boolean;
  resourceType:ClientResourceType;
  resourceVersion?:string;
  eligible?:boolean;
@@ -28,20 +32,22 @@ type Resource={
 };
 const field="mt-1 block w-full rounded-lg border border-[#E3E7F0] px-3 py-2 text-sm";
 
-export default function ClientActionCreate({clientId,projectId,resourceId,resourceType,resourceVersion,prepared,onPrepare,onSaveDraft,eligible=true,busy=false,onBusyChange}:Resource){
+export default function ClientActionCreate({clientId,projectId,resourceId,resourceType,resourceVersion,prepared,onPrepare,onSaveDraft,eligible=true,busy=false,onBusyChange,sharingControl,eligibilityReason,sourceNeedsSave}:Resource){
  const initial=prepared?.projectId===projectId?prepared:undefined;
  const [opened,setOpened]=useState(false);
  const [accounts,setAccounts]=useState<Recipient[]>([]);
  const [actor,setActor]=useState("");
  const [recipient,setRecipient]=useState(initial?.clientUserId??"");
  const [action,setAction]=useState<ClientActionType>(initial?.actionType??"send_material");
+ const [priority,setPriority]=useState<TaskPriority|undefined>(initial?initial.priority:"normal");
  const initialNote=splitClientActionInstructions(initial?.instructions??"");
  const [instructions,setInstructions]=useState(initialNote.instructions);
  const [reference,setReference]=useState(initialNote.reference);
  const [script,setScript]=useState(initialNote.script);
  const [date,setDate]=useState(initial?.dueDate??"");
  const [loading,setLoading]=useState(false);
- const [saving,setSaving]=useState(false);
+ const [phase,setPhase]=useState<"draft"|"source"|"assign"|null>(null);
+ const saving=phase!==null;
  const [error,setError]=useState("");
  const [notice,setNotice]=useState("");
  const [existing,setExisting]=useState<{resource:string;items:unknown;verified:boolean}>();
@@ -113,19 +119,22 @@ export default function ClientActionCreate({clientId,projectId,resourceId,resour
   }
   if(!validClientActionDate(date)){setError("Informe um prazo válido.");return;}
   if(note.length>4000){setError("Use até 4.000 caracteres somando instruções e links.");return;}
-  const draft:PreparedClientAction={projectId,clientUserId:recipient,actionType:action,instructions:note,dueDate:date,requestKey:initial?.requestKey??crypto.randomUUID()};
+  const draft:PreparedClientAction={projectId,clientUserId:recipient,actionType:action,instructions:note,dueDate:date,requestKey:initial?.requestKey??crypto.randomUUID(),...(priority?{priority}:{})};
   setError("");setNotice("");
   if(onPrepare){onPrepare(draft);setOpened(false);return;}
-  inFlight.current=true;setSaving(true);onBusyChange?.(true);
+  inFlight.current=true;setPhase(draftOnly?"draft":onSaveDraft&&sourceNeedsSave?"source":"assign");onBusyChange?.(true);
+  let savedSource=false;
   try{
    let resource:SavedResource|undefined=resourceId?{id:resourceId,version:resourceVersion}:undefined;
    if(onSaveDraft){
-    resource=await onSaveDraft(draft);
-    if(!resource)throw Error("O rascunho não foi confirmado. Confira os dados do conteúdo e tente novamente.");
-    setNotice("Rascunho salvo.");
+    resource=await onSaveDraft(draft,draftOnly?"draft":"assign");
+    if(!resource)return;
+    if(draftOnly)setNotice("Rascunho salvo.");
+    savedSource=!draftOnly&&sourceNeedsSave===true;
    }
    if(draftOnly||!resource)return;
-   const payload=target(resource,note);
+   setPhase("assign");
+   const payload={...target(resource,note),priority:priority??"normal"};
    const identity=clientActionIdentity(payload);
    const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(identity));
    const key=Array.from(new Uint8Array(digest),value=>value.toString(16).padStart(2,"0")).join("");
@@ -137,14 +146,16 @@ export default function ClientActionCreate({clientId,projectId,resourceId,resour
    setReceipt({identity,assignment});setNotice("Responsabilidade atribuída à conta selecionada.");
    announceOperationalChange();
   }catch(cause){
-   setError(cause instanceof Error?cause.message:"Não foi possível registrar a responsabilidade.");
-  }finally{inFlight.current=false;setSaving(false);onBusyChange?.(false);}
+   const message=cause instanceof Error?cause.message:"Não foi possível registrar a responsabilidade.";
+   setError(savedSource?"Conteúdo salvo. A atribuição ainda precisa ser confirmada. "+message:message);
+  }finally{inFlight.current=false;setPhase(null);onBusyChange?.(false);}
  }
 
  const released=assigned??(!opened?savedAssignment:undefined);
  const unverified=initial&&resourceId&&existing?.resource===resourceKey&&existing.verified===false;
  return <section className="mt-4 rounded-xl border border-[#E3E7F0] p-4" aria-label="Responsabilidade do cliente">
   <h4 className="mb-2 text-sm font-semibold">Participação do cliente</h4>
+  {sharingControl}
   {!clientId?<p className="text-sm">Selecione um projeto com cliente vinculado para preparar a participação.</p>:<button type="button" aria-expanded={opened} disabled={saving||busy}
    className="rounded-lg border border-[#E3E7F0] px-3 py-2 text-sm font-semibold"
    onClick={()=>{setOpened(value=>!value);setError("");}}>
@@ -179,13 +190,20 @@ export default function ClientActionCreate({clientId,projectId,resourceId,resour
      <label className="block text-xs font-medium">Roteiro<input aria-label="Roteiro" type="url" maxLength={2048} className={field} value={script} onChange={e=>setScript(e.target.value)}/></label>
      <label className="block text-xs font-medium">Prazo<input aria-label="Prazo" className={field} required type="date"
       value={date} onChange={e=>setDate(e.target.value)}/></label>
-     {onSaveDraft&&!eligible&&<p className="text-xs">Para atribuir, informe a versão e marque o conteúdo para compartilhamento no Portal do Cliente.</p>}
+     <label className="block text-xs font-medium">Prioridade da responsabilidade
+      <select className={field} value={priority??""} onChange={e=>setPriority(e.target.value as TaskPriority)}>
+       {!priority&&<option disabled value="">Sem prioridade registrada</option>}
+       {Object.entries(taskPriorityFlags).map(([value,flag])=><option key={value} value={value}>{flag.name}</option>)}
+      </select>
+     </label>
+     {!eligible&&eligibilityReason&&<p className="text-xs">{eligibilityReason}</p>}
+     {!onPrepare&&eligible&&sourceNeedsSave&&<p className="text-xs">O conteúdo será salvo antes de registrar a atribuição.</p>}
      <div className="flex flex-wrap gap-2">
       {(onSaveDraft||onPrepare)&&<button type="submit" value="draft" className="rounded-lg border border-[#E3E7F0] px-4 py-2 text-sm font-semibold">
-       {onPrepare?"Preparar no formulário":"Salvar rascunho"}
+        {onPrepare?"Preparar no formulário":phase==="draft"?"Salvando rascunho…":"Salvar rascunho"}
       </button>}
       {!onPrepare&&<button type="submit" value="assign" disabled={!eligible||!!assigned} className="rounded-lg bg-[#6C5CE7] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
-       {saving?"Salvando…":"Atribuir ao cliente"}
+       {phase==="source"?"Salvando conteúdo…":phase==="assign"?"Atribuindo ao cliente…":"Atribuir ao cliente"}
       </button>}
      </div>
     </fieldset>}

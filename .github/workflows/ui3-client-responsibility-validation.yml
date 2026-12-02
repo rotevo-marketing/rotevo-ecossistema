@@ -42,7 +42,7 @@ jobs:
       - name: Verify TypeScript
         run: npx --no-install tsc --noEmit
       - name: Lint against deployed baseline
-        run: node scripts/security/ui3-client-responsibility-lint.mjs
+        run: node scripts/security/ui3-client-responsibility-lint.mjs eed6a44983b9983741b91b6e88e99551fddc2ded
       - name: Build production bundle with loopback placeholders
         run: npm run build
       - name: Verify dependency files and publication guard unchanged

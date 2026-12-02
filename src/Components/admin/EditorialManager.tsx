@@ -68,7 +68,7 @@ export default function EditorialManager({projects,onChanged,notificationTarget}
  async function persist(next:EditorialItem[],target=project,focus:boolean|"draft"=true){
   if(!target||persisting.current)return;
   persisting.current=true;
-  setSaving(true);setError("");setNotice("");
+  if(focus!=="draft")setSaving(true);setError("");setNotice("");
   const payload={...(target.data??{}),editorialCalendar:next};
   try {
    const {data:session,error:authError}=await supabase.auth.getSession();
@@ -107,10 +107,11 @@ export default function EditorialManager({projects,onChanged,notificationTarget}
   }
   return completed;
  }
- async function save(preparedClientAction:PreparedClientAction|undefined=editing?.preparedClientAction,keepEditor=false){
+ async function save(preparedClientAction:PreparedClientAction|undefined=editing?.preparedClientAction,keepEditor=false,privateDraft=false){
   if(!editing||!project)return;
-  if(editing.title.trim().length<3){setError("Informe o título do conteúdo.");return;}
-  if(!validOperationalDate(editing.publishDate)){setError("Informe uma data de publicação válida.");return;}
+  setError("");
+  if(editing.title.trim().length<3){setError("Informe o título do conteúdo.");document.getElementById("editor-content-title")?.focus();return;}
+  if(!validOperationalDate(editing.publishDate)){setError("Informe uma data de publicação válida.");document.getElementById("editor-publish-date")?.focus();return;}
    const dateErrors=validateEditorialDates({deadlineDate:editing.deadlineDate,publishDate:editing.publishDate});
    if(dateErrors.length){setError("O prazo de conclusão deve ser uma data válida e não pode ocorrer depois da publicação.");return;}
   if((editing.owner??"").length>120||!["low","normal","high","urgent"].includes(editing.priority??"normal")){setError("Responsável ou prioridade inválidos.");return;}
@@ -130,16 +131,48 @@ export default function EditorialManager({projects,onChanged,notificationTarget}
    return;
   }
   if(editing.relatedTaskId&&!project.data?.executionTimeline?.some(t=>t.id===editing.relatedTaskId)){setError("A tarefa vinculada precisa pertencer ao mesmo projeto.");return;}
-  const item={...editing,preparedClientAction:preparedClientAction?.projectId===project.id?preparedClientAction:undefined,id:editing.id||(newContentId.current??=crypto.randomUUID()),title:editing.title.trim(),driveUrl:editing.driveUrl?.trim(),references:refs.map(ref=>({url:ref.url.trim(),note:ref.note.trim()}))};
+  const item={...editing,...(privateDraft?{visibleToClient:false}:{}),preparedClientAction:preparedClientAction?.projectId===project.id?preparedClientAction:undefined,id:editing.id||(newContentId.current??=crypto.randomUUID()),title:editing.title.trim(),driveUrl:editing.driveUrl?.trim(),references:refs.map(ref=>({url:ref.url.trim(),note:ref.note.trim()}))};
   if(keepEditor&&original&&JSON.stringify(original)===JSON.stringify(item))return {id:original.id,version:original.version};
   const data=await persist(editing.id?items.map(t=>t.id===editing.id?item:t):[...items,item],project,keepEditor?"draft":true);
   if(!keepEditor)return;
   const saved=data?.editorialCalendar?.find(content=>content.id===item.id);
+  if(!data)return;
   if(!saved||!preparedClientAction||!saved.preparedClientAction||
-   !Object.keys(preparedClientAction).every(key=>saved.preparedClientAction?.[key as keyof PreparedClientAction]===preparedClientAction[key as keyof PreparedClientAction]))return;
-  setEditing(saved);
+   !Object.keys(preparedClientAction).every(key=>saved.preparedClientAction?.[key as keyof PreparedClientAction]===preparedClientAction[key as keyof PreparedClientAction])){setError("O servidor não confirmou o rascunho.");return;}
+  setEditing(privateDraft?{...saved,visibleToClient:editing.visibleToClient}:saved);
   return {id:saved.id,version:saved.version};
  }
+ function assignmentSourceNeedsSave(item:EditorialItem,saved?:EditorialItem){
+  if(!saved)return true;
+  return JSON.stringify({...item,preparedClientAction:undefined})!==JSON.stringify({...saved,preparedClientAction:undefined});
+ }
+ async function saveParticipation(draft:PreparedClientAction,operation:"draft"|"assign"){
+  if(!editing||!project)return;
+  if(operation==="assign"){
+   if(baseline?.id&&!assignmentSourceNeedsSave(editing,baseline))return {id:baseline.id,version:baseline.version};
+   return save(draft,true);
+  }
+  if(!baseline?.id)return save(draft,true,true);
+  if(JSON.stringify(baseline.preparedClientAction)===JSON.stringify(draft))return {id:baseline.id,version:baseline.version};
+  const data=await persist(items.map(row=>row.id===baseline.id?{...row,preparedClientAction:draft}:row),project,"draft");
+  if(!data)return;
+  const saved=data.editorialCalendar?.find(row=>row.id===baseline.id);
+  if(!saved||JSON.stringify(saved.preparedClientAction)!==JSON.stringify(draft)){
+   setError("O servidor não confirmou o rascunho.");
+   return;
+  }
+  setEditing(current=>current?{...current,preparedClientAction:saved.preparedClientAction}:current);
+  return {id:saved.id,version:saved.version};
+ }
+ const versionInvalid=!!editing&&(!editing.version?.trim()||editing.version!==editing.version.trim()||editing.version.length>80);
+ const assignmentBlock=!editing?"":editing.title.trim().length<3?"Informe o título do conteúdo.":
+  versionInvalid?"Informe uma versão válida.":!validOperationalDate(editing.publishDate)?"Informe a data de publicação.":
+  editing.visibleToClient!==true?"Confirme o compartilhamento do conteúdo para atribuir ao cliente.":"";
+ const sharingControl=editing&&<label className="mt-2 mb-3 flex items-center gap-2 text-sm">
+  <input type="checkbox" disabled={saving||assignmentSaving} checked={editing.visibleToClient===true}
+   onChange={e=>setEditing({...editing,visibleToClient:e.target.checked})} className="h-4 w-4 accent-[#6D35F5]"/>
+  Compartilhar conteúdo no Portal do Cliente
+ </label>;
  return <div className="rv-ui2-module rv-ui2-editorial rv-ui3-editorial mt-3 space-y-3">
   {notice&&<p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
   <EditorialCalendar projects={projects} members={members} clientPhotos={clientPhotos} focusItem={focusItem} saving={saving} onBulkLifecycle={changeLifecycle} onLifecycleChange={(id,item,action)=>{void changeLifecycle([{projectId:id,id:item.id}],action);}} onOwnerChange={(id,item,ownerUserId,owner)=>{const target=projects.find(p=>p.id===id);if(!target||saving)return;void persist((target.data?.editorialCalendar??[]).map(row=>row.id===item.id?{...row,ownerUserId,owner}:row),target,false);}} onPriorityChange={(id,item,priority)=>{const target=projects.find(p=>p.id===id);if(!target||saving)return;void persist((target.data?.editorialCalendar??[]).map(row=>row.id===item.id?{...row,priority}:row),target,false);}} onStatusChange={(id,item,status)=>{if(["approved","changes_requested","idea_approved","idea_changes","idea_pending"].includes(status)){setError("A aprovação formal exige uma decisão registrada no fluxo do cliente.");return;}const target=projects.find(p=>p.id===id);if(!target)return;const existing=target.data?.editorialCalendar??[];void persist(existing.map(row=>row.id===item.id?{...row,status}:row),target,false);}} onNew={id=>{if(!discard())return;setProjectId(id||projects[0]?.id||"");newContentId.current=null;setEditing({...blank});setError("");setNotice("");}} onEdit={(id,item)=>{if(!discard())return;const source=projects.find(project=>project.id===id)?.data?.editorialCalendar?.find(row=>row.id===item.id);if(!source)return;setProjectId(id);setEditing({...source});setError("");setNotice("");}}/>
@@ -148,23 +181,18 @@ export default function EditorialManager({projects,onChanged,notificationTarget}
    <EditorialApprovalsPanel key={project.id} projectId={project.id} contentTitles={Object.fromEntries(items.map(item=>[item.id,item.title]))}/>
   </details>}
   {project&&editing&&<div className="fixed inset-0 z-[120] flex items-center justify-center p-2 sm:p-5"><button type="button" aria-label="Fechar editor de conteúdo" onClick={close} className="absolute inset-0 bg-[#090D1C]/55"/><section role="dialog" aria-modal="true" aria-label="Editor de conteúdo" className="relative z-10 flex h-[min(94dvh,940px)] w-full max-w-[1080px] flex-col overflow-hidden rounded-2xl border border-[#E3E6ED] bg-white shadow-2xl"><div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-7">
-    <DialogFocus onClose={close}/>{dirty&&<p role="status" className="rv-unsaved">Alterações não salvas no conteúdo</p>}<h3 className="border-b border-[#E3E6ED] pb-3 text-base font-semibold text-[#323647]">{editing.id?"Editar conteúdo":"Novo conteúdo"}</h3>
+    <DialogFocus onClose={close}/>{dirty&&!error&&<p role="status" className="rv-unsaved">Alterações não salvas no conteúdo</p>}<h3 className="border-b border-[#E3E6ED] pb-3 text-base font-semibold text-[#323647]">{editing.id?"Editar conteúdo":"Novo conteúdo"}</h3>
     {!editing.id&&<label className="mt-4 block text-xs font-medium">Projeto<select disabled={saving||assignmentSaving} value={projectId} onChange={e=>{if(e.target.value===projectId)return;setProjectId(e.target.value);setEditing({...editing,preparedClientAction:undefined,relatedTaskId:undefined});setError("");}} className="mt-1 block w-full rounded-lg border border-[#E3E7F0] px-3 py-2.5 text-sm">{projects.map(p=><option key={p.id} value={p.id}>{client(p)?.name??"Cliente"} · {p.title}</option>)}</select></label>}
     {error&&<p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
     {approvalError&&<p className="mt-3 text-xs text-[#916000]">A sincronização de aprovações depende da configuração do banco.</p>}
-    <div className="rv-ui3-editorial-form mt-4 grid gap-3 sm:grid-cols-2">
-     <label className="text-xs font-medium sm:col-span-2">Título *<input value={editing.title} maxLength={150} onChange={e=>setEditing({...editing,title:e.target.value})} className="mt-1 block w-full rounded-lg border px-3 py-2.5 text-sm"/></label>
+    <fieldset disabled={saving||assignmentSaving} className="rv-ui3-editorial-form mt-4 grid min-w-0 gap-3 sm:grid-cols-2">
+     <label className="text-xs font-medium sm:col-span-2">Título *<input id="editor-content-title" value={editing.title} maxLength={150} onChange={e=>setEditing({...editing,title:e.target.value})} className="mt-1 block w-full rounded-lg border px-3 py-2.5 text-sm"/></label>
      <div className="text-xs font-medium">Responsável<div className="mt-1"><TaskDropdown presentation="detail" kind="people" label="Responsável pelo conteúdo" value={editing.ownerUserId??""} options={[{value:"",label:"Não atribuído"},...members.map(m=>({value:m.user_id,label:m.display_name,photo:m.avatar_url}))]} avatar={{name:editing.owner||"Não atribuído",src:members.find(m=>m.user_id===editing.ownerUserId)?.avatar_url}} onChange={id=>{const person=members.find(m=>m.user_id===id);setEditing({...editing,ownerUserId:id,owner:person?.display_name??""});}}/></div></div>
-     <div className="sm:col-span-2">{process.env.NEXT_PUBLIC_ROTEVO_CLIENT_ACTIONS_ENABLED==="true"&&<ClientActionCreate
-      key={project.id} clientId={client(project)?.id} projectId={project.id} resourceType="content" resourceId={editing.id||undefined}
-      resourceVersion={editing.version} prepared={editing.preparedClientAction} busy={saving} onBusyChange={setAssignmentSaving}
-      eligible={editing.visibleToClient===true&&!!editing.version?.trim()&&editing.version===editing.version.trim()&&editing.version.length<=80&&!editing.archivedAt&&!editing.deletedAt}
-      onSaveDraft={draft=>save(draft,true)}/>}</div>
      <label className="text-xs font-medium">Canal *<div className="mt-1 flex items-center gap-2 rounded-lg border px-3 py-1"><EditorialChannelIcon value={editing.channel} size={20}/><select aria-label="Canal do conteúdo" value={editing.channel} onChange={e=>setEditing({...editing,channel:e.target.value})} className="min-w-0 flex-1 cursor-pointer bg-white py-1.5 text-sm">{!editorialChannels.some(x=>x.value===editing.channel)&&<option value={editing.channel}>{editing.channel} (legado)</option>}{editorialChannels.map(channel=><option key={channel.value} value={channel.value}>{channel.label}</option>)}</select></div></label>
      <label className="text-xs font-medium">Formato<input value={editing.format} onChange={e=>setEditing({...editing,format:e.target.value})} className="mt-1 block w-full rounded-lg border px-3 py-2.5 text-sm"/></label>
-     <label className="text-xs font-medium">Data de publicação *<input type="date" value={editing.publishDate} onChange={e=>setEditing({...editing,publishDate:e.target.value})} className="mt-1 block w-full rounded-lg border px-3 py-2.5 text-sm"/></label>
-     <label className="text-xs font-medium">Prazo de conclusão<input type="date" value={editing.deadlineDate??""} onChange={e=>setEditing({...editing,deadlineDate:e.target.value||undefined})} className="mt-1 block w-full rounded-lg border px-3 py-2.5 text-sm"/><span className="mt-1 block text-[11px] text-[#697386]">Opcional. Deve ser igual ou anterior à publicação.</span></label>
       <label className="text-xs font-medium">Versão<input value={editing.version??""} maxLength={30} onChange={e=>setEditing({...editing,version:e.target.value})} className="mt-1 block w-full rounded-lg border px-3 py-2.5 text-sm"/></label>
+     <label className="text-xs font-medium">Data de publicação *<input id="editor-publish-date" type="date" value={editing.publishDate} onChange={e=>setEditing({...editing,publishDate:e.target.value})} className="mt-1 block w-full rounded-lg border px-3 py-2.5 text-sm"/></label>
+     <label className="text-xs font-medium">Prazo de conclusão<input type="date" value={editing.deadlineDate??""} onChange={e=>setEditing({...editing,deadlineDate:e.target.value||undefined})} className="mt-1 block w-full rounded-lg border px-3 py-2.5 text-sm"/><span className="mt-1 block text-[11px] text-[#697386]">Opcional. Deve ser igual ou anterior à publicação.</span></label>
      <label className="text-xs font-medium">Situação<select value={editing.status} onChange={e=>setEditing({...editing,status:e.target.value as EditorialItem["status"]})} className="mt-1 block w-full cursor-pointer rounded-lg border px-3 py-2.5 text-sm">{Object.entries(editorialStatuses).filter(([key])=>!["idea_pending","idea_changes","idea_approved","changes_requested","approved"].includes(key)||key===editing.status).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
       <label className="text-xs font-medium">Prioridade<select value={editing.priority??"normal"} onChange={e=>setEditing({...editing,priority:e.target.value as EditorialItem["priority"]})} className="mt-1 block w-full rounded-lg border px-3 py-2.5 text-sm"><option value="low">Baixa</option><option value="normal">Normal</option><option value="high">Alta</option><option value="urgent">Urgente</option></select></label>
       <label className="text-xs font-medium">Tarefa relacionada<select value={editing.relatedTaskId??""} onChange={e=>setEditing({...editing,relatedTaskId:e.target.value||undefined})} className="mt-1 block w-full rounded-lg border px-3 py-2.5 text-sm"><option value="">Nenhuma tarefa vinculada</option>{(project.data?.executionTimeline??[]).map(task=><option key={task.id} value={task.id}>{task.title}</option>)}</select><span className="mt-1 block text-[11px] text-[#697386]">Permite consultar a decisão do cliente na Central de Tarefas. Não conclui a tarefa automaticamente.</span></label>
@@ -187,9 +215,14 @@ export default function EditorialManager({projects,onChanged,notificationTarget}
      <label className="text-xs font-medium">Link do material da publicação<input type="url" value={editing.driveUrl??""} onChange={e=>setEditing({...editing,driveUrl:e.target.value})} placeholder="https://drive.google.com/..." className="mt-1 block w-full rounded-lg border px-3 py-2.5 text-sm"/></label>
      <label className="text-xs font-medium sm:col-span-2">Legenda<textarea rows={3} value={editing.caption??""} onChange={e=>setEditing({...editing,caption:e.target.value})} className="mt-1 block w-full rounded-lg border px-3 py-2.5 text-sm"/></label>
      <label className="text-xs font-medium sm:col-span-2">Observações de revisão<textarea rows={2} value={editing.reviewNotes??""} onChange={e=>setEditing({...editing,reviewNotes:e.target.value})} className="mt-1 block w-full rounded-lg border px-3 py-2.5 text-sm"/></label>
-    </div>
-    <label className="mt-4 flex items-center gap-2 text-sm"><input type="checkbox" checked={editing.visibleToClient===true} onChange={e=>setEditing({...editing,visibleToClient:e.target.checked})} className="h-4 w-4 accent-[#6D35F5]"/> Compartilhar conteúdo no Portal do Cliente</label>
+    </fieldset>
+    {process.env.NEXT_PUBLIC_ROTEVO_CLIENT_ACTIONS_ENABLED==="true"?<ClientActionCreate
+     key={project.id} clientId={client(project)?.id} projectId={project.id} resourceType="content" resourceId={editing.id||undefined}
+     resourceVersion={editing.version} prepared={editing.preparedClientAction} busy={saving} onBusyChange={setAssignmentSaving}
+     eligible={!assignmentBlock&&!editing.archivedAt&&!editing.deletedAt}
+     eligibilityReason={assignmentBlock} sourceNeedsSave={assignmentSourceNeedsSave(editing,baseline)}
+     sharingControl={sharingControl} onSaveDraft={saveParticipation}/>:sharingControl}
     {process.env.NEXT_PUBLIC_ROTEVO_COLLABORATION_ENABLED==="true"&&editing.id&&items.some(item=>item.id===editing.id&&item.visibleToClient===true)&&<div className="mt-5"><ProjectConversation key={project.id+":"+editing.id} projectId={project.id} resourceType="content" resourceId={editing.id}/></div>}
-    </div><footer className="flex shrink-0 justify-end gap-2 border-t border-[#E3E6ED] bg-white px-4 py-3 sm:px-7"><button type="button" onClick={close} disabled={saving||assignmentSaving} className="cursor-pointer rounded-lg border px-4 py-2.5 text-sm">Cancelar</button><button type="button" disabled={saving||assignmentSaving} onClick={()=>void save()} className="cursor-pointer rounded-lg bg-[#6C5CE7] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#5949D1] disabled:opacity-40">{saving?"Salvando...":"Salvar conteúdo"}</button></footer></section></div>}
+    </div><footer className="flex shrink-0 justify-end gap-2 border-t border-[#E3E6ED] bg-white px-4 py-3 sm:px-7"><button type="button" onClick={close} disabled={saving||assignmentSaving} className="cursor-pointer rounded-lg border px-4 py-2.5 text-sm">Cancelar</button><button type="button" disabled={saving||assignmentSaving} onClick={()=>void save()} className="cursor-pointer rounded-lg bg-[#6C5CE7] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#5949D1] disabled:opacity-40">{saving?"Salvando conteúdo…":"Salvar conteúdo"}</button></footer></section></div>}
  </div>;
 }

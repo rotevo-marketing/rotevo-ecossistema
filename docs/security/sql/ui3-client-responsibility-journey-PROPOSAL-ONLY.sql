@@ -27,6 +27,8 @@ end;
 $constraints$;
 alter table rotevo_workflow.client_action_assignments add constraint client_action_journey_status
  check(status in ('pending','in_progress','submitted','in_review','validated','correction_requested','cancelled'));
+alter table rotevo_workflow.client_action_assignments
+ add column priority text check(priority in ('low','normal','high','urgent'));
 alter table rotevo_workflow.client_action_submissions add constraint client_action_journey_url
  check(submission_url is null or (length(submission_url) between 1 and 2048 and submission_url ~ '^https://[^/?#@]+'));
 alter table public.rotevo_collaboration_messages
@@ -44,7 +46,9 @@ create table rotevo_workflow.client_action_movements (
  id bigint generated always as identity primary key,
  assignment_id uuid not null references rotevo_workflow.client_action_assignments(id) on delete restrict,
  actor_user_id uuid not null,
- kind text not null check(kind in ('started','in_review','cancelled','due_changed')),
+ kind text not null check(kind in ('started','in_review','cancelled','due_changed','priority_changed')),
+ previous_priority text check(previous_priority in ('low','normal','high','urgent')),
+ priority text check(priority in ('low','normal','high','urgent')),
  created_at timestamptz not null default clock_timestamp()
 );
 create index client_action_movements_assignment on rotevo_workflow.client_action_movements(assignment_id,created_at desc);
@@ -146,17 +150,18 @@ begin
  a:=rotevo_workflow.client_action_journey_access(p_assignment_id,null,false);
  if a.project_id is distinct from p_project_id then raise exception 'Assignment unavailable' using errcode='42501'; end if;
  select coalesce(jsonb_agg(jsonb_build_object('kind',e.kind,'at',e.event_at,'author',
-  coalesce(nullif(btrim(pr.full_name),''),case when e.actor=a.client_user_id then 'Cliente' else 'Equipe Rotevo' end))
+  coalesce(nullif(btrim(pr.full_name),''),case when e.actor=a.client_user_id then 'Cliente' else 'Equipe Rotevo' end),
+  'previousPriority',e.previous_priority,'priority',e.priority)
   order by e.event_at desc,e.tie desc),'[]'::jsonb)
  into history
  from (
-  select 'created' kind,a.created_at as event_at,a.created_by actor,0 tie
-  union all select 'assigned',a.released_at,a.created_by,1
-  union all select m.kind,m.created_at,m.actor_user_id,2
+  select 'created' kind,a.created_at as event_at,a.created_by actor,0 tie,null::text previous_priority,null::text priority
+  union all select 'assigned',a.released_at,a.created_by,1,null,null
+  union all select m.kind,m.created_at,m.actor_user_id,2,m.previous_priority,m.priority
    from rotevo_workflow.client_action_movements m where m.assignment_id=a.id
-  union all select case when s.attempt_number=1 then 'submitted' else 'resubmitted' end,s.created_at,s.submitted_by,3
+  union all select case when s.attempt_number=1 then 'submitted' else 'resubmitted' end,s.created_at,s.submitted_by,3,null,null
    from rotevo_workflow.client_action_submissions s where s.assignment_id=a.id and s.submitted_by=a.client_user_id
-  union all select s.review_status,s.reviewed_at,s.reviewed_by,4
+  union all select s.review_status,s.reviewed_at,s.reviewed_by,4,null,null
    from rotevo_workflow.client_action_submissions s
    where s.assignment_id=a.id and s.submitted_by=a.client_user_id and s.reviewed_at is not null
  ) e left join public.profiles pr on pr.id=e.actor;
@@ -166,7 +171,7 @@ begin
   'status',s.review_status)
   order by s.attempt_number desc),'[]'::jsonb) into deliveries
  from rotevo_workflow.client_action_submissions s where s.assignment_id=a.id and s.submitted_by=a.client_user_id;
- return jsonb_build_object('status',a.status,'history',history,'deliveries',deliveries);
+ return jsonb_build_object('status',a.status,'priority',a.priority,'history',history,'deliveries',deliveries);
 end;
 $fn$;
 revoke all on function public.rotevo_client_action_details(uuid,uuid) from public,anon;
@@ -460,7 +465,7 @@ begin
  select coalesce(jsonb_agg(jsonb_build_object(
   'id',a.id,'projectId',a.project_id,'resourceType',a.resource_type,'resourceId',a.resource_id,
   'resourceVersion',a.resource_version,'clientUserId',a.client_user_id,'actionType',a.action_type,
-  'instructions',a.instructions,'dueDate',a.due_date,'status',a.status,'completedAt',a.completed_at,
+  'instructions',a.instructions,'priority',a.priority,'dueDate',a.due_date,'status',a.status,'completedAt',a.completed_at,
   'updatedAt',a.updated_at,
   'responsible',(select nullif(btrim(to_jsonb(p)->>'full_name'),'') from public.profiles p where p.id=a.client_user_id),
   'deliveries',coalesce((select jsonb_agg(jsonb_build_object(
@@ -614,5 +619,86 @@ select exists (
     )
    )
 );
+$function$;
+-- Keep the deployed signature for application rollback and callers without priority.
+create function public.rotevo_client_action_create_with_priority(
+ p_project_id uuid,p_resource_type text,p_resource_id text,p_resource_version text,
+ p_client_user_id uuid,p_action_type text,p_instructions text,p_due_date date,p_request_key text,p_priority text
+) returns jsonb language plpgsql security definer set search_path='' as $fn$
+declare result jsonb;
+begin
+ if p_priority is null or p_priority not in ('low','normal','high','urgent')
+ then raise exception 'Invalid priority' using errcode='22023';end if;
+ result:=public.rotevo_client_action_create(p_project_id,p_resource_type,p_resource_id,p_resource_version,
+  p_client_user_id,p_action_type,p_instructions,p_due_date,p_request_key);
+ if (result->>'replayed')::boolean is false then
+  update rotevo_workflow.client_action_assignments set priority=p_priority where id=(result->>'id')::uuid;
+ end if;
+ return result;
+end;
+$fn$;
+revoke all on function public.rotevo_client_action_create_with_priority(uuid,text,text,text,uuid,text,text,date,text,text) from public,anon;
+grant execute on function public.rotevo_client_action_create_with_priority(uuid,text,text,text,uuid,text,text,date,text,text) to authenticated;
+
+create function public.rotevo_client_action_priority(p_assignment_id uuid,p_expected_priority text,p_priority text)
+returns jsonb language plpgsql security definer set search_path='' as $fn$
+declare a rotevo_workflow.client_action_assignments%rowtype;
+begin
+ if p_priority is null or p_priority not in ('low','normal','high','urgent')
+  or (p_expected_priority is not null and p_expected_priority not in ('low','normal','high','urgent'))
+ then raise exception 'Invalid priority' using errcode='22023';end if;
+ a:=rotevo_workflow.client_action_journey_access(p_assignment_id,'team',true);
+ if a.priority=p_priority then return jsonb_build_object('id',a.id,'priority',a.priority,'replayed',true);end if;
+ if a.priority is distinct from p_expected_priority then raise exception 'Priority changed' using errcode='40001';end if;
+ update rotevo_workflow.client_action_assignments set priority=p_priority,updated_at=clock_timestamp() where id=a.id;
+ insert into rotevo_workflow.client_action_movements(assignment_id,actor_user_id,kind,previous_priority,priority)
+ values(a.id,auth.uid(),'priority_changed',a.priority,p_priority);
+ return jsonb_build_object('id',a.id,'priority',p_priority);
+end;
+$fn$;
+revoke all on function public.rotevo_client_action_priority(uuid,text,text) from public,anon;
+grant execute on function public.rotevo_client_action_priority(uuid,text,text) to authenticated;
+
+CREATE OR REPLACE FUNCTION public.rotevo_client_action_list(p_project_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+ v_actor uuid:=auth.uid();
+ v_project public.planning_projects%rowtype;
+ v_results jsonb;
+begin
+ if v_actor is null or coalesce(auth.jwt()->'app_metadata'->>'rotevo_password_reset_required','false')='true'
+ then raise exception 'Authentication required' using errcode='42501';end if;
+ select * into v_project from public.planning_projects where id=p_project_id;
+ if not found or not exists(
+  select 1 from public.client_users cu join public.profiles p on p.id=cu.user_id
+  where cu.user_id=v_actor and cu.client_id=v_project.client_id
+   and p.role='client' and p.client_id=v_project.client_id
+ ) then raise exception 'Client tenant access denied' using errcode='42501';end if;
+ select coalesce(jsonb_agg(jsonb_build_object(
+  'id',a.id,'projectId',a.project_id,'resourceType',a.resource_type,
+  'resourceId',a.resource_id,'resourceVersion',a.resource_version,
+  'actionType',a.action_type,'instructions',a.instructions,
+  'priority',a.priority,'dueDate',a.due_date,'status',a.status,'updatedAt',a.updated_at)
+  order by a.due_date nulls last,a.created_at), '[]'::jsonb)
+ into v_results
+ from rotevo_workflow.client_action_assignments a
+ where a.project_id=p_project_id and a.client_user_id=v_actor
+  and a.released_at is not null and a.status<>'cancelled'
+  and exists (
+   select 1 from jsonb_array_elements(
+    case when jsonb_typeof(v_project.data->(case when a.resource_type='content' then 'editorialCalendar' else 'executionTimeline' end))='array'
+    then v_project.data->(case when a.resource_type='content' then 'editorialCalendar' else 'executionTimeline' end)
+    else '[]'::jsonb end
+   ) e(value)
+   where e.value->>'id'=a.resource_id and rotevo_workflow.client_resource_visible(a.resource_type,e.value)
+    and coalesce(e.value->>'archivedAt','')='' and coalesce(e.value->>'deletedAt','')=''
+    and (a.resource_type<>'content' or coalesce(e.value->>'version','')=a.resource_version)
+  );
+ return v_results;
+end;
 $function$;
 commit;

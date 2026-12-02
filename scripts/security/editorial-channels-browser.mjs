@@ -45,7 +45,9 @@ const all = () => filterGroup().getByRole("button", { name: "Todos os canais" })
 const choose = async channel => {
   if (primaryEditorialChannelValues.includes(channel.value)) {
     const filter = filterGroup().getByRole("button", { name: channel.label, exact: true });
-    assert.equal(await filter.locator("svg path").count() > 0, true);
+    await filter.waitFor();
+    await filter.locator("svg path").first().waitFor({ state: "attached" });
+    assert.ok(await filter.locator("svg path").count(), channel.label);
     await filter.click();
     assert.equal(await filter.getAttribute("aria-pressed"), "true");
   } else {

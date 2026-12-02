@@ -1,6 +1,10 @@
 // Tabler Icons official SVGs, MIT license. Source: tabler/tabler-icons icons/outline/*.svg
 import type {ReactNode} from "react";
 export const contentActionShapes:Record<string,ReactNode>={
+  "mail": <>
+    <path d="M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10z" />
+    <path d="M3 7l9 6l9 -6" />
+  </>,
   "calendar-month": <>
 <path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12" />
   <path d="M16 3v4" />

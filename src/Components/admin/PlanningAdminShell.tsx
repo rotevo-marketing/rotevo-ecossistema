@@ -10,7 +10,7 @@ import "./planning-shell-refinement.css";
 const items:{id:string;label:string;icon:RotevoIconName}[]=[{id:"overview",label:"Visão geral",icon:"layout-dashboard"},{id:"clients",label:"Clientes",icon:"users"},{id:"projects",label:"Projetos",icon:"report"},{id:"onboarding",label:"Onboarding",icon:"lifebuoy"},{id:"tasks",label:"Tarefas",icon:"list-check"},{id:"meetings",label:"Reuniões",icon:"calendar"},{id:"content",label:"Conteúdo",icon:"brand-instagram"},{id:"campaigns",label:"Campanhas",icon:"rocket"},{id:"team",label:"Equipe",icon:"users-group"},{id:"finance",label:"Financeiro",icon:"currency-dollar"}];
 export default function PlanningAdminShell({children}:{children:React.ReactNode}){
  const mobileTrigger=useRef<HTMLButtonElement>(null);
- const [compact,setCompact]=useState(true),[mobile,setMobile]=useState(false),[email,setEmail]=useState("");
+ const [compact,setCompact]=useState(false),[mobile,setMobile]=useState(false),[email,setEmail]=useState("");
  useEffect(()=>{let active=true;void supabase.auth.getUser().then(({data})=>{if(active)setEmail(data.user?.email??"");});return()=>{active=false};},[]);
  useEffect(()=>{
   if(!mobile)return;

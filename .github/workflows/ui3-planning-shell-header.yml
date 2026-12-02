@@ -1,9 +1,12 @@
 name: UI 3 planning shell header isolated validation
 on:
   push:
-    branches: [fix/ui3-planning-shell-header-breadcrumbs-20261130]
+    branches: [fix/ui3-neutral-navigation-header-20261130]
     paths:
       - 'src/Components/admin/PlanningAdminShell.tsx'
+      - 'src/app/rotevo-ui3.css'
+      - 'src/Components/strategic-editor/PlanningV5.module.css'
+      - 'scripts/security/ui3-neutral-navigation.test.mjs'
       - 'src/Components/admin/planning-shell-refinement.css'
       - 'src/app/admin/planejamentos/[clientSlug]/page.tsx'
       - 'src/app/admin/page.tsx'
@@ -15,7 +18,7 @@ permissions:
   contents: read
 jobs:
   isolated-validation:
-    if: github.repository == 'rotevo-marketing/rotevo-ecossistema' && github.ref == 'refs/heads/fix/ui3-planning-shell-header-breadcrumbs-20261130'
+    if: github.repository == 'rotevo-marketing/rotevo-ecossistema' && github.ref == 'refs/heads/fix/ui3-neutral-navigation-header-20261130'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -33,7 +36,7 @@ jobs:
       - name: Install exact lockfile
         run: npm ci --no-audit --no-fund
       - name: UI contract checks
-        run: node --test scripts/security/ui3-planning-header-navigation.test.mjs scripts/security/planning-v5-notion-pages.test.mjs
+        run: node --test scripts/security/ui3-planning-header-navigation.test.mjs scripts/security/planning-v5-notion-pages.test.mjs scripts/security/ui3-neutral-navigation.test.mjs
       - name: TypeScript
         run: npx --no-install tsc --noEmit
       - name: Lint changed components

@@ -1,13 +1,8 @@
-import {ContentTablerIcon} from "@/Components/ContentTablerIcon";
+import {EditorialChannelIcon} from "./EditorialChannelIdentity";
 import {RotevoTablerIcon} from "@/Components/RotevoTablerIcon";
-import {editorialChannelIcon} from "@/lib/editorial/channels";
+import {editorialChannelTone,getEditorialChannel} from "@/lib/editorial/channels";
 import styles from "./ContentDetailMetadata.module.css";
 
-const channelColors:Record<string,number>={
- instagram:0, facebook:1, linkedin:2, youtube:3, tiktok:4, pinterest:3,
- threads:4, x:4, whatsapp:5, telegram:2, bluesky:1, snapchat:6, twitch:7,
- reddit:8, spotify:5, "site/blog":9, "e-mail":7,
-};
 const formatColors:Record<string,number>={
  reels:7, carrossel:2, stories:8, video:11, "post estatico":5, live:1, artigo:9, audio:6,
 };
@@ -18,7 +13,7 @@ const colorIndex=(values:Record<string,number>,label:string)=>{
 
 export function ContentDetailBadges({channel,format,version}:{channel:string;format:string;version?:string}){
  return <ul aria-label="Canal, formato e versão" className={styles.badges}>
-  {channel.trim()&&<li className={styles.chip} data-tone={colorIndex(channelColors,channel)}><ContentTablerIcon name={editorialChannelIcon(channel)} size={15}/>{channel}</li>}
+  {channel?.trim()&&<li className={styles.chip} style={editorialChannelTone(getEditorialChannel(channel))}><EditorialChannelIcon value={channel}/>{getEditorialChannel(channel).label}</li>}
   {format.trim()&&<li className={styles.chip} data-tone={colorIndex(formatColors,format)}>{format}</li>}
   <li className={styles.chip} data-tone="version">Versão {version||"Não informada"}</li>
  </ul>;

@@ -1,0 +1,95 @@
+name: UI 3 editorial channels isolated validation
+on:
+  push:
+    branches: [feat/ui3-editorial-channel-identity]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  editorial:
+    if: github.repository == 'rotevo-marketing/rotevo-ecossistema' && github.ref == 'refs/heads/feat/ui3-editorial-channel-identity'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: offline-build-placeholder
+      SUPABASE_SERVICE_ROLE_KEY: offline-build-placeholder
+      EDITORIAL_BASE: a758b527daee50938efda22c3cbd38505468a34b
+      EDITORIAL_BROWSER_TOOLS: ${{ runner.temp }}/editorial-browser-tools
+      EDITORIAL_EVIDENCE_DIR: ${{ runner.temp }}/editorial-evidence
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install exact lockfile
+        run: npm ci --no-audit --no-fund
+      - name: Editorial, campaign and reconciled planning contracts
+        run: >
+          node --test scripts/security/editorial-channels.test.mjs
+          scripts/security/editorial-date-contract.test.mjs scripts/security/ui3-editorial-ux-round.test.mjs
+          scripts/security/campaigns-contract.test.mjs scripts/security/ui3-planning-header-navigation.test.mjs
+          scripts/security/ui3-neutral-navigation.test.mjs scripts/security/planning-v5-business-model.test.mjs
+          scripts/security/planning-v5-company-analysis.test.mjs
+      - name: TypeScript
+        run: npx --no-install tsc --noEmit
+      - name: ESLint against deployed baseline
+        run: |
+          node --input-type=module <<'JS'
+          import { execFileSync } from "node:child_process";
+          import { ESLint } from "eslint";
+          const base = process.env.EDITORIAL_BASE;
+          const git = args => execFileSync("git", args, { encoding: "utf8" });
+          const paths = git(["diff", "--name-only", base, "HEAD", "--", "src"]).trim().split("\n")
+            .filter(path => /(?:Editorial(?:Calendar|Manager|MiniCalendar|DayPopover|ChannelFilters|ChannelIdentity)|Content(?:TablerIcon|DetailMetadata)|actionShapes|editorial\/channels)\.tsx?$/.test(path));
+          const eslint = new ESLint();
+          const results = await eslint.lintFiles(paths);
+          const formatter = await eslint.loadFormatter("stylish");
+          console.log(formatter.format(results));
+          for (const [index, result] of results.entries()) {
+            const path = paths[index];
+            if (!result.filePath.endsWith("/" + path)) throw new Error("Unexpected ESLint path " + result.filePath);
+            const exists = git(["ls-tree", base, "--", path]).length > 0;
+            const previous = exists ? (await eslint.lintText(git(["show", base + ":" + path]), { filePath: path }))[0].messages : [];
+            for (const message of result.messages) {
+              const position = previous.findIndex(old => old.ruleId === message.ruleId && old.severity === message.severity && old.message === message.message);
+              if (position === -1) throw new Error("New ESLint diagnostic in " + path + " at line " + message.line);
+              previous.splice(position, 1);
+            }
+          }
+          console.log("No new ESLint diagnostics against the deployed source.");
+          JS
+      - name: Production build
+        run: npm run build
+      - name: Confirm deployment, dependencies and database protections
+        run: |
+          node -e 'if (require("./vercel.json").git.deploymentEnabled !== false) process.exit(1)'
+          git diff --exit-code "$EDITORIAL_BASE" HEAD -- package.json package-lock.json vercel.json supabase
+      - name: Install isolated Chromium
+        run: |
+          npm install --prefix "$EDITORIAL_BROWSER_TOOLS" --no-save --no-package-lock playwright@1.65.0
+          "$EDITORIAL_BROWSER_TOOLS/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Browser validation of both portals
+        run: |
+          mkdir -p "$EDITORIAL_EVIDENCE_DIR" src/app/editorial-channel-qa
+          cp scripts/security/editorial-channels-browser-fixture.tsx src/app/editorial-channel-qa/page.tsx
+          npm run dev -- --webpack --hostname 127.0.0.1 --port 3300 > "$EDITORIAL_EVIDENCE_DIR/next-local.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" || true; rm src/app/editorial-channel-qa/page.tsx' EXIT
+          for attempt in {1..15}; do
+            if curl -fsS --max-time 90 http://127.0.0.1:3300/editorial-channel-qa -o /dev/null; then break; fi
+            sleep 2
+          done
+          node scripts/security/editorial-channels-browser.mjs
+      - name: Preserve screenshots and isolated server log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rotevo-editorial-channels-evidence
+          path: ${{ runner.temp }}/editorial-evidence

@@ -1,8 +1,7 @@
 "use client";
 import {useEffect,useId,useRef} from "react";
-import {ContentTablerIcon} from "@/Components/ContentTablerIcon";
+import {EditorialChannelBadge,EditorialChannelIcon} from "./EditorialChannelIdentity";
 import {RotevoTablerIcon} from "@/Components/RotevoTablerIcon";
-import {editorialChannelIcon} from "@/lib/editorial/channels";
 import styles from "./EditorialDayPopover.module.css";
 
 type Row={projectId:string;id:string;title:string;channel:string;format:string};
@@ -66,8 +65,8 @@ export default function EditorialDayPopover({date,items,hiddenCount,onSelect}:{
     {items.map(item=>{
      const key=item.projectId+":"+item.id;
      return <li key={key}><button type="button" onClick={()=>{close();onSelect(key);}}>
-      <strong>{item.title}</strong>
-      <span><ContentTablerIcon name={editorialChannelIcon(item.channel)} size={14}/>{item.channel} · {item.format}</span>
+      <strong className="flex items-start gap-1.5"><EditorialChannelIcon value={item.channel} size={14}/>{item.title}</strong>
+      <div className={styles.metadata}><EditorialChannelBadge value={item.channel} className="rounded px-1.5 py-0.5 font-medium"/> · {item.format}</div>
      </button></li>;
     })}
    </ul>

@@ -6,16 +6,16 @@
 .planning-shell-refined .pw-global-nav nav {gap:2px}
 .planning-shell-refined .pw-global-nav nav a {
   position:relative; display:flex; align-items:center; gap:12px;
-  min-height:40px; padding:10px 12px; border-radius:8px;
+  min-height:38px; padding:10px 12px; border-radius:var(--rv-nav-radius);
   color:#4a5266; background:transparent; font-size:13px; font-weight:500;
 }
 .planning-shell-refined .pw-global-nav nav a:hover {background:#f6f7fb}
 .planning-shell-refined .pw-global-nav nav a[aria-current="page"] {
-  background:#edeaff; color:#6251ca; font-weight:650;
+  background:var(--rv-nav-selected); color:var(--rv-nav-text); font-weight:600;
 }
 .planning-shell-refined .pw-global-nav nav a[aria-current="page"]::before {
   content:""; position:absolute; left:0; top:8px; bottom:8px;
-  width:3px; border-radius:3px; background:#6c5ce7;
+  width:var(--rv-nav-rail-width); border-radius:0; background:var(--rv-nav-rail);
 }
 .planning-shell-refined .pw-global-nav .pw-global-caption {display:none}
 .planning-shell-refined .pw-collapse {
@@ -48,11 +48,11 @@
   display:flex; align-items:center; gap:15px; margin:0 0 18px;
 }
 .planning-shell-refined .rv-ui3-planning-title .pw-project-identity h1 {
-  font-size:clamp(22px,2.2vw,29px); line-height:1.2; font-weight:700;
+  font-size:clamp(20px,2vw,24px); line-height:1.25; font-weight:600; color:var(--rv3-text,#090d1c);
 }
-.planning-shell-refined .rv-ui3-planning-title .pw-project-photo {width:50px;height:50px}
+.planning-shell-refined .rv-ui3-planning-title .pw-project-photo {width:76px;height:76px}
 .planning-shell-refined .planning-compact-meta {display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin-top:5px}
-.planning-shell-refined .planning-compact-meta .planning-updated {font-size:11px; color:#7d8697}
+.planning-shell-refined .planning-compact-meta .planning-updated {font-size:12px; color:var(--rv3-muted,#697386)}
 .planning-shell-refined .planning-header-actions {
   display:flex; align-items:center; justify-content:space-between;
   gap:12px; flex-wrap:wrap; border-top:1px solid #e3e7f0; padding-top:14px;
@@ -87,7 +87,7 @@
  .planning-shell-refined .rv-ui3-planning-header .pw-breadcrumb{gap:6px;font-size:11px}
  .planning-shell-refined .planning-header-actions{align-items:stretch}
  .planning-shell-refined .planning-right-actions{width:100%;justify-content:flex-start}
- .planning-shell-refined .rv-ui3-planning-title .pw-project-photo{width:46px;height:46px}
+ .planning-shell-refined .rv-ui3-planning-title .pw-project-photo{width:64px;height:64px}
 }
 
 .planning-shell-refined .planning-view-switch {
@@ -95,11 +95,11 @@
   border:1px solid #e3e7f0;border-radius:9px;background:#f8f9fd;
 }
 .planning-shell-refined .planning-view-switch button {
-  padding:8px 13px;min-height:33px;border:0;border-radius:7px;
+  padding:8px 13px;min-height:33px;border:0;border-radius:0;
   background:transparent;color:#66718a;font-size:12px;font-weight:600;cursor:pointer;
 }
 .planning-shell-refined .planning-view-switch button[aria-pressed="true"] {
-  background:#edeaff;color:#6251ca;box-shadow:inset 3px 0 #6c5ce7;
+  background:var(--rv-nav-selected);color:var(--rv-nav-text);box-shadow:none;
 }
 .planning-shell-refined .planning-secondary-menu>summary {
   list-style:none;display:flex;justify-content:center;cursor:pointer;
@@ -110,4 +110,15 @@
 .planning-shell-refined .planning-view-switch button:focus-visible,
 .planning-shell-refined .planning-header-button:focus-visible {
  outline:2px solid #6c5ce7;outline-offset:2px;
+}
+
+.planning-shell-refined.rv-ui3 .rv-ui3-planning-header .rv-ui3-planning-title .pw-project-identity h1 {font-size:clamp(20px,2vw,24px);line-height:1.25;font-weight:600;overflow-wrap:anywhere}
+.planning-shell-refined.rv-ui3 .rv-ui3-planning-header .rv-ui3-planning-title .pw-project-client {font-size:16px;line-height:1.4;font-weight:500;color:var(--rv3-muted,#525b70);overflow-wrap:anywhere}
+.planning-shell-refined.rv-ui3 .rv-ui3-planning-header .rv-ui3-planning-title .pw-project-photo {width:76px;height:76px;overflow:hidden}
+.planning-shell-refined.rv-ui3 .rv-ui3-planning-header .rv-ui3-planning-title .pw-project-identity {gap:4px;min-width:0}
+.planning-shell-refined.rv-ui3 .rv-ui3-planning-header .rv-ui3-planning-title {gap:16px;margin-bottom:14px;padding-bottom:0}
+@media(max-width:767px){
+ .planning-shell-refined.rv-ui3 .rv-ui3-planning-header .rv-ui3-planning-title .pw-project-photo {width:64px;height:64px}
+ .planning-shell-refined.rv-ui3 .rv-ui3-planning-header .rv-ui3-planning-title .pw-project-client {font-size:14px}
+ .planning-shell-refined.rv-ui3 .rv-ui3-planning-header .rv-ui3-planning-title {gap:12px}
 }

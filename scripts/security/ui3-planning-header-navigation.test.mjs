@@ -9,7 +9,7 @@ test("the planning page shares the strategist navigation style and active indica
  assert.match(shell,/className="rv-ui2-nav-item"/);
  assert.match(shell,/item\.id==="projects"\?"page":undefined/);
  assert.match(css,/\.pw-global-nav nav a\[aria-current="page"\]::before/);
- assert.match(css,/width:3px;/);
+ assert.match(css,/width:var\(--rv-nav-rail-width\);/);
  assert.match(css,/width:232px/);
  assert.match(css,/width:68px/);
 });

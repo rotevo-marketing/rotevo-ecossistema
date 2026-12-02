@@ -3,16 +3,17 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 const read=p=>readFileSync(new URL(p,import.meta.url),"utf8");
 const calendar=read("../../src/Components/cliente/EditorialCalendar.tsx");
+const channelFilters=read("../../src/Components/cliente/EditorialChannelFilters.tsx");
 const manager=read("../../src/Components/admin/EditorialManager.tsx");
 const client=read("../../src/Components/cliente/ClientContent.tsx");
 const decision=read("../../src/Components/cliente/EditorialDecision.tsx");
 const validator=read("../../src/lib/security/executionDependencyValidation.ts");
-test("saved content reveals its channel and month without adding phantom channels",()=>{
+test("saved content reveals its channel and month and additional filters stay project-scoped",()=>{
  assert.match(calendar,/scopedItems\.filter\(i=>projectFilter==="all"\|\|i\.projectId===projectFilter\)/);
  assert.match(calendar,/contentScope==="trash"/);
  assert.match(calendar,/onLifecycleChange/);
  assert.match(client,/!row\.archivedAt&&!row\.deletedAt/);
- assert.match(calendar,/setChannelFilter\(focusItem\.channel\)/);
+ assert.match(calendar,/setChannelFilter\(focusItem\.channel\?\.trim\(\)\?getEditorialChannel\(focusItem\.channel\)\.value:"all"\)/);
  assert.match(manager,/setFocusItem\(\{projectId:target\.id/);
  assert.match(manager,/onChanged\(target\.id,result\.project\.data/);
 });
@@ -26,7 +27,8 @@ test("content creation is centered and preserves protected save and conflict che
 test("editorial list is grouped by customer and offers six requested columns",()=>{
  assert.match(calendar,/groupedList=new Map/);
  for(const col of ["Conteúdo","Projeto","Responsável","Situação","Prioridade","Prazo"])assert.ok(calendar.includes(col));
- assert.match(calendar,/aria-label="Filtrar conteúdos por canal"/);
+ assert.match(calendar,/<EditorialChannelFilters/);
+ assert.match(channelFilters,/aria-label="Filtrar conteúdos por canal"/);
  assert.match(calendar,/onClick=\{\(\)=>setSelected\(item\.projectId\+":"\+item\.id\)\}/);
 });
 test("task-like editorial metadata is optional and bounded on server",()=>{

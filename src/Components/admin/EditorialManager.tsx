@@ -153,11 +153,15 @@ export default function EditorialManager({projects,onChanged,notificationTarget}
    return save(draft,true);
   }
   if(!baseline?.id)return save(draft,true,true);
-  if(JSON.stringify(baseline.preparedClientAction)===JSON.stringify(draft))return {id:baseline.id,version:baseline.version};
+  function matchesDraft(stored?:PreparedClientAction){
+   return !!stored&&Object.keys(stored).length===Object.keys(draft).length
+    &&Object.keys(draft).every(key=>stored[key as keyof PreparedClientAction]===draft[key as keyof PreparedClientAction]);
+  }
+  if(matchesDraft(baseline.preparedClientAction))return {id:baseline.id,version:baseline.version};
   const data=await persist(items.map(row=>row.id===baseline.id?{...row,preparedClientAction:draft}:row),project,"draft");
   if(!data)return;
   const saved=data.editorialCalendar?.find(row=>row.id===baseline.id);
-  if(!saved||JSON.stringify(saved.preparedClientAction)!==JSON.stringify(draft)){
+  if(!saved||!matchesDraft(saved.preparedClientAction)){
    setError("O servidor não confirmou o rascunho.");
    return;
   }

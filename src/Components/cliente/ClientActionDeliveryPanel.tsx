@@ -9,7 +9,7 @@ import {ClientActionDeliveries,moveClientAction} from "@/Components/shared/Clien
 
 type Project={id:string;title:string};
 import type {TaskPriority} from "@/lib/operations/taskPriority";
-export type ClientAssignment={id:string;projectId:string;projectTitle:string;resourceType:"content"|"task";resourceId:string;resourceVersion:string|null;actionType:string;instructions:string;dueDate:string|null;status:string;priority?:TaskPriority|null;updatedAt?:string;relatedContentTitle?:string};
+export type ClientAssignment={id:string;projectId:string;projectTitle:string;resourceType:"content"|"task";resourceId:string;resourceVersion:string|null;actionType:string;instructions:string;dueDate:string|null;status:string;priority?:TaskPriority|null;updatedAt?:string;completedAt?:string|null;relatedContentTitle?:string};
 const emptyAssignments:ClientAssignment[]=[];
 
 export function useClientAssignments(projects:Project[],userId?:string){

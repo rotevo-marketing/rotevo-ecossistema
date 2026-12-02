@@ -161,7 +161,7 @@ function TaskTimeline({projects,clientName,focusTask,initialStatus,assignmentUse
     priority:assignment.priority??undefined,
     dueDate:assignment.dueDate??undefined,
     status:assignmentStatus[assignment.status]??"planned",
-    completedAt:assignment.status==="validated"?assignment.updatedAt:undefined,
+    completedAt:assignment.status==="validated"?assignment.completedAt??assignment.updatedAt:undefined,
    });
   }
   return [...rows.values()];
@@ -230,7 +230,7 @@ function TaskTimeline({projects,clientName,focusTask,initialStatus,assignmentUse
     {label:"Situação",value:status,set:setStatus,choices:[{id:"all",name:"Todas as situações"},...visibleStatuses.map(s=>({id:s.id,name:s.name}))]},
     {label:"Prioridade",value:priority,set:setPriority,choices:[{id:"all",name:"Todas as prioridades"},...priorities.map(p=>({id:p.id,name:p.name}))]},
     {label:"Prazo",value:deadline,set:setDeadline,choices:[{id:"all",name:"Todos os prazos"},{id:"today",name:"Hoje"},{id:"overdue",name:"Atrasadas"},{id:"upcoming",name:"Futuras"}]}
-   ].map(f=><label key={f.label} className="text-xs font-semibold text-[#525B70]">{f.label}<select value={f.value} onChange={e=>{f.set(e.target.value);setPage(1);}} className="mt-1 block h-9 max-w-[220px] rounded-lg border border-[#DDE2EC] bg-white px-2 text-xs">{f.choices.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</select></label>)}<button type="button" onClick={reset} className="mt-4 rounded-lg border px-3 py-2 text-xs">Limpar filtros</button></div>}
+   ].map(f=><label key={f.label} className="text-xs font-semibold text-[#525B70]">{f.label}<select value={f.value} onChange={e=>{f.set(e.target.value);setPage(1);}} className="mt-1 block h-9 max-w-[220px] rounded-lg border border-[#DDE2EC] bg-white px-2 text-xs" style={f.set===setStatus&&f.value!=="all"?{borderColor:statusColor(f.value)}:undefined}>{f.choices.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</select></label>)}<button type="button" onClick={reset} className="mt-4 rounded-lg border px-3 py-2 text-xs">Limpar filtros</button></div>}
    {section==="completed"&&<label className="mt-3 flex items-center gap-2 text-xs text-[#525B70]">Mês de conclusão<input type="month" value={completedMonth} onChange={e=>{setCompletedMonth(e.target.value);setPage(1);}} className="rounded-lg border border-[#DDE2EC] p-2 text-xs"/></label>}
    {filtered.length===0?<div className="mt-4 rounded-lg bg-[#F6F7FB] p-5"><p className="text-sm font-semibold">{approvals?"Nenhuma aprovação pendente corresponde aos filtros.":"Nenhuma tarefa compartilhada corresponde aos filtros."}</p></div>:view==="list"?
    <div className="rv-ui2-task-board mt-4 overflow-x-auto rounded-lg border border-[#E3E7F0]"><table className="w-full min-w-[850px] border-collapse text-left text-sm">

@@ -682,7 +682,7 @@ begin
   'id',a.id,'projectId',a.project_id,'resourceType',a.resource_type,
   'resourceId',a.resource_id,'resourceVersion',a.resource_version,
   'actionType',a.action_type,'instructions',a.instructions,
-  'priority',a.priority,'dueDate',a.due_date,'status',a.status,'updatedAt',a.updated_at)
+  'priority',a.priority,'dueDate',a.due_date,'status',a.status,'updatedAt',a.updated_at,'completedAt',a.completed_at)
   order by a.due_date nulls last,a.created_at), '[]'::jsonb)
  into v_results
  from rotevo_workflow.client_action_assignments a

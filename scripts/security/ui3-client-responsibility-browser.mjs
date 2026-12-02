@@ -382,12 +382,15 @@ try{
  await admin.getByRole("button",{name:/^Enviar material.+Conteúdo sintético com materiais/}).first().click();
  const teamDialog=admin.getByRole("dialog",{name:"Detalhes da atribuição"});
  await teamDialog.getByText("Conversa após validação",{exact:true}).waitFor();
+ const completedAt=(await list(recipient)).assignments.find(row=>row.id===actionId).completedAt;
+ assert.ok(completedAt);
  await teamDialog.getByLabel("Prioridade da responsabilidade").selectOption("urgent");
  for(let attempt=0;attempt<15;attempt++){
   if((await teamList()).assignments.find(row=>row.id===actionId).priority==="urgent")break;
   await wait(250);
  }
  assert.equal((await teamList()).assignments.find(row=>row.id===actionId).priority,"urgent");
+ assert.equal((await list(recipient)).assignments.find(row=>row.id===actionId).completedAt,completedAt);
  assert.equal((await details(recipient)).details.history.find(event=>event.kind==="priority_changed")?.previousPriority,"high");
  await client.bringToFront();
  await client.reload();

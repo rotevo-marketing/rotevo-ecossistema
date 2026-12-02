@@ -230,7 +230,7 @@ begin
  v_drive:=v_assignment.action_type='record_video';
  if p_note is null or length(p_note)>4000
   or p_request_key is null or p_request_key !~ '^[A-Za-z0-9:_-]{8,250}$'
-  or (v_assignment.action_type='provide_information' and length(btrim(p_note))=0)
+  or (v_assignment.action_type='provide_information' and p_note !~ '[^[:space:]]')
   or (v_assignment.action_type in ('record_video','send_material') and p_drive_url is null)
   or (p_drive_url is not null and (length(p_drive_url)>2048 or
    p_drive_url !~ '^https://[^/?#@]+'

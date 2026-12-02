@@ -1,10 +1,10 @@
 "use client";
 
-import type {ReactNode} from "react";
+import {useRef,useState,type ReactNode} from "react";
 import {RotevoTablerIcon} from "@/Components/RotevoTablerIcon";
 import {TaskAvatar} from "@/Components/admin/TaskGridCells";
 import DialogFocus from "@/Components/ui/DialogFocus";
-import {ClientActionJourney,useClientActionDetails} from "@/Components/shared/ClientActionJourney";
+import {ClientActionJourney,useClientActionDetails,type JourneyTab} from "@/Components/shared/ClientActionJourney";
 import ClientActionDeliveryPanel,{ClientActionStatusControl,type ClientAssignment} from "./ClientActionDeliveryPanel";
 import ClientActionInstructions from "./ClientActionInstructions";
 
@@ -14,7 +14,12 @@ export default function ClientResponsibilityDialog({item,title,owner,avatar,prio
 }){
  const {details,error}=useClientActionDetails(item.projectId,item.id,userId);
  const current={...item,status:details?.status??item.status};
- const openDelivery=()=>document.getElementById("client-responsibility-delivery")?.querySelector<HTMLElement>("input,textarea")?.focus();
+ const [mobileTab,setMobileTab]=useState<JourneyTab>("details");
+ const delivery=useRef<HTMLDivElement>(null);
+ const openDelivery=()=>{
+  setMobileTab("details");
+  window.requestAnimationFrame(()=>delivery.current?.querySelector<HTMLElement>("input,textarea")?.focus());
+ };
  return <div className="fixed inset-0 z-[130] flex items-center justify-center p-2 sm:p-5">
   <button type="button" aria-label="Fechar detalhes" tabIndex={-1} className="absolute inset-0 bg-[#090D1C]/60" onClick={onClose}/>
   <section role="dialog" aria-modal="true" aria-label={"Detalhes da tarefa "+title} className="relative flex h-[min(94dvh,880px)] w-full max-w-[1260px] min-w-0 flex-col overflow-hidden rounded-2xl border border-[#E3E6ED] bg-white text-[#293144] shadow-2xl">
@@ -35,10 +40,10 @@ export default function ClientResponsibilityDialog({item,title,owner,avatar,prio
      <ClientActionStatusControl item={current} userId={userId} onDone={openDelivery} onStatus={onStatus}/>
     </div>
    </header>
-   <ClientActionJourney projectId={item.projectId} assignmentId={item.id} status={current.status} activity={details?.history} error={error}>
+   <ClientActionJourney projectId={item.projectId} assignmentId={item.id} status={current.status} activity={details?.history} error={error} mobileTab={mobileTab} onMobileTabChange={setMobileTab}>
     <ClientActionInstructions value={item.instructions}/>
     {sharedChecklist}
-    <div id="client-responsibility-delivery">
+    <div ref={delivery}>
      <ClientActionDeliveryPanel item={current} userId={userId} onSubmitted={onStatus} deliveries={details?.deliveries??[]} focusDelivery={focusDelivery}/>
      {error&&<p role="alert" className="mt-2 text-sm text-[#9C3340]">{error}</p>}
     </div>

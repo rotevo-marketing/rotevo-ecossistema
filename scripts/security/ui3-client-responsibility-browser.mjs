@@ -273,6 +273,8 @@ try{
  await review.getByRole("button",{name:"Solicitar ajustes",exact:true}).click();
  await review.getByText(/Nenhuma entrega aguardando revisão/).waitFor();
  assert.equal(await taskStatus(),"correction_requested");
+ assert.equal((await details(recipient)).details.deliveries[0].feedback,"Envie a nova edição com a abertura completa.");
+ await client.bringToFront();
  await client.evaluate(()=>window.dispatchEvent(new Event("rotevo:operational-change")));
  await panel.getByText("Envie a nova edição com a abertura completa.",{exact:true}).waitFor();
  const secondUrl="https://drive.google.com/file/d/entrega-revisada/view";
@@ -324,6 +326,7 @@ try{
  await client.getByRole("button",{name:"Kanban",exact:true}).click();
  await client.getByRole("heading",{name:/Feito/}).waitFor();
  await snap(client,"cliente-kanban");
+ await admin.getByRole("button",{name:"Concluídas",exact:true}).click();
  await admin.getByRole("button",{name:/^Enviar material.+Conteúdo sintético com materiais/}).first().click();
  const teamDialog=admin.getByRole("dialog",{name:"Detalhes da atribuição"});
  await teamDialog.getByText("Conversa após validação",{exact:true}).waitFor();

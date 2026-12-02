@@ -60,16 +60,19 @@ export function ClientActionDeliveries({deliveries}:{deliveries:ClientActionDeta
   <p className="font-medium">Entrega {delivery.attempt} · <time dateTime={delivery.createdAt}>{actionDateTime(delivery.createdAt)}</time></p>
   {delivery.note&&<p className="whitespace-pre-wrap break-words">{delivery.note}</p>}
   {delivery.url&&safeClientActionSupportUrl(delivery.url)&&<a href={delivery.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#5949D1] underline">Abrir material enviado</a>}
-  {delivery.feedback&&<p className="whitespace-pre-wrap break-words"><strong>Ajustes da equipe</strong><br/>{delivery.feedback}</p>}
+  {delivery.feedback&&<div className="space-y-1"><p className="font-semibold">Orientações da equipe</p><p className="whitespace-pre-wrap break-words">{delivery.feedback}</p></div>}
  </li>)}</ul>;
 }
 
-export function ClientActionJourney({projectId,assignmentId,status,children,activity,error}:{
+export type JourneyTab="details"|"conversation"|"activity";
+export function ClientActionJourney({projectId,assignmentId,status,children,activity,error,mobileTab,onMobileTabChange}:{
  projectId:string;assignmentId:string;status:string;children:ReactNode;activity?:ClientActionDetails["history"];error?:string;
+ mobileTab?:JourneyTab;onMobileTabChange?:(tab:JourneyTab)=>void;
 }){
- const [mobile,setMobile]=useState<"details"|"conversation"|"activity">("details");
+ const [mobileFallback,setMobileFallback]=useState<JourneyTab>("details");
+ const mobile=mobileTab??mobileFallback;
  const [side,setSide]=useState<"conversation"|"activity">("conversation");
- const open=(tab:"details"|"conversation"|"activity")=>{setMobile(tab);if(tab!=="details")setSide(tab);};
+ const open=(tab:JourneyTab)=>{(onMobileTabChange??setMobileFallback)(tab);if(tab!=="details")setSide(tab);};
  const btn=(active:boolean)=>"rounded-md px-3 py-2 text-sm font-semibold "+(active?"bg-[#F0EBFF] text-[#6034B7]":"text-[#525B70]");
  return <div className="flex min-h-0 flex-1 flex-col">
   <nav aria-label="Seções da responsabilidade" className="flex flex-wrap gap-1 border-b border-[#E3E7F0] px-3 py-2 lg:hidden">

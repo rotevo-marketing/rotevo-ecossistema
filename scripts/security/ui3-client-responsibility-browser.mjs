@@ -44,7 +44,7 @@ async function tenant(account,index){
  await must(service.rpc("rotevo_provision_client_profile",{p_user_id:account.id,p_client_id:id,p_full_name:"Cliente sintético "+index,p_email:account.email,p_enroll_notifications:true}),"linked client profile");
  await must(service.from("client_workspaces").insert({client_id:id,data:{modules:["execution","content","meetings"],contracts:[],folders:[]}}),"client workspace");
  const draft = {projectId:project,clientUserId:account.id,actionType:"custom",instructions:"Instrua a equipe.\nReferência: "+reference+"\nRoteiro: "+script,dueDate:past,requestKey:randomUUID()};
- await must(service.from("planning_projects").insert({id:project,client_id:id,title:"Projeto sintético "+index,slug:"project-"+index+"-"+seed,status:"draft",data:{portalModules:["execution","content","meetings"],editorialCalendar:index===1?[{id:"legacy",title:legacyTopic,version:"V01",channel:"Instagram",format:"Reels",status:"idea",publishDate:date,visibleToClient:true,preparedClientAction:draft},{id:"approval-fixture",title:"Material sintético para aprovar",version:"V01",channel:"Instagram",format:"Reels",status:"awaiting_client",publishDate:past,visibleToClient:true}]:[],executionTimeline:[{id:"task-1",kind:"task",title:"TÍTULO INTERNO DA TAREFA",status:"planned",visibleToClient:false,dueDate:date}]}}),"project");
+ await must(service.from("planning_projects").insert({id:project,client_id:id,title:"Projeto sintético "+index,slug:"project-"+index+"-"+seed,status:"draft",data:{portalModules:["execution","content","meetings"],editorialCalendar:index===1?[{id:"legacy",title:legacyTopic,version:"V01",channel:"Instagram",format:"Reels",status:"idea",publishDate:date,visibleToClient:true,preparedClientAction:draft},{id:"approval-fixture",title:"Material sintético para aprovar",version:"V01",channel:"Instagram",format:"Reels",status:"awaiting_client",publishDate:past,visibleToClient:true}]:[],executionTimeline:[{id:"task-1",kind:"task",title:"TÍTULO INTERNO DA TAREFA",status:"planned",visibleToClient:false,ownerUserId:strategist.id,owner:"Estrategista sintético",dueDate:index===1?date:past}]}}),"project");
  return {project,draft};
 }
 const first=await tenant(recipient,1);
@@ -528,7 +528,11 @@ try{
  }
  await admin.setViewportSize({width:1440,height:960});
  await menu.getByRole("button",{name:/Visão geral/i}).click();
- await admin.getByRole("region",{name:"Indicadores operacionais"}).waitFor();
+ const strategistMetrics=admin.getByRole("region",{name:"Indicadores operacionais"});
+ await strategistMetrics.getByRole("link",{name:/^Para hoje\s+1$/}).waitFor();
+ await strategistMetrics.getByRole("link",{name:/^Atrasadas\s+1$/}).waitFor();
+ await strategistMetrics.getByRole("link",{name:/^Aprovações\s+2$/}).waitFor();
+ await admin.getByRole("region",{name:"Responsabilidades dos clientes"}).getByText("Aguardando validação",{exact:true}).waitFor();
  await admin.evaluate(()=>window.scrollTo(0,0));
  await snap(admin,"estrategista-visao-geral");
  await admin.setViewportSize({width:390,height:900});

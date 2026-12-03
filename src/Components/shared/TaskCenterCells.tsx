@@ -6,6 +6,15 @@ import {taskPriorityFlag,taskPriorityFlags,type TaskPriority} from "@/lib/operat
 import styles from "./TaskCenterCells.module.css";
 
 type Choice={id:string;label:string;color?:string;icon?:ReactNode;run:()=>void|Promise<void>};
+function placeMenu(anchor:HTMLElement,popup:HTMLElement){
+ const rect=anchor.getBoundingClientRect();
+ const width=Math.min(250,window.innerWidth-16);
+ const height=popup.offsetHeight;
+ popup.style.width=width+"px";
+ popup.style.left=Math.max(8,Math.min(rect.left,window.innerWidth-width-8))+"px";
+ popup.style.top=Math.max(8,Math.min(rect.bottom+4+height<=window.innerHeight-8?rect.bottom+4:rect.top-height-4,window.innerHeight-height-8))+"px";
+}
+
 type CellProps={label:string;value:string;color?:string;icon?:ReactNode;choices?:Choice[];compact?:boolean};
 
 function CellMenu({label,value,color,icon,choices=[],compact}:CellProps){
@@ -16,27 +25,23 @@ function CellMenu({label,value,color,icon,choices=[],compact}:CellProps){
  function close(restore=false){
   menu.current?.hidePopover();
   setOpen(false);
-  if(restore)trigger.current?.focus();
+  if(restore)trigger.current?.focus({preventScroll:true});
  }
  function show(last=false){
   const anchor=trigger.current, popup=menu.current;
   if(!anchor||!popup||pending.current)return;
   if(popup.matches(":popover-open")){close(true);return;}
-  const rect=anchor.getBoundingClientRect();
-  const width=Math.min(250,window.innerWidth-16);
-  popup.style.width=width+"px";
-  popup.style.left=Math.max(8,Math.min(rect.left,window.innerWidth-width-8))+"px";
+  placeMenu(anchor,popup);
   popup.showPopover();
-  const height=popup.offsetHeight;
-  popup.style.top=Math.max(8,Math.min(rect.bottom+4+height<=window.innerHeight-8?rect.bottom+4:rect.top-height-4,window.innerHeight-height-8))+"px";
+  placeMenu(anchor,popup);
   setOpen(true);
   const buttons=popup.querySelectorAll("button");
-  buttons[last?buttons.length-1:0]?.focus();
+  buttons[last?buttons.length-1:0]?.focus({preventScroll:true});
  }
  useEffect(()=>{
   if(!open)return;
   function outside(event:PointerEvent){if(!menu.current?.contains(event.target as Node)&&!trigger.current?.contains(event.target as Node))close();}
-  function moved(event:Event){if(!(event.target instanceof Node)||!menu.current?.contains(event.target))close(true);}
+  function moved(){if(trigger.current&&menu.current)placeMenu(trigger.current,menu.current);}
   document.addEventListener("pointerdown",outside);
   window.addEventListener("scroll",moved,true);
   window.addEventListener("resize",moved);
@@ -51,7 +56,7 @@ function CellMenu({label,value,color,icon,choices=[],compact}:CellProps){
   const buttons=Array.from(event.currentTarget.querySelectorAll("button"));
   const current=buttons.indexOf(document.activeElement as HTMLButtonElement);
   const next=event.key==="ArrowDown"?(current+1)%buttons.length:event.key==="ArrowUp"?(current+buttons.length-1)%buttons.length:event.key==="Home"?0:event.key==="End"?buttons.length-1:null;
-  if(next!==null){event.preventDefault();buttons[next]?.focus();}
+  if(next!==null){event.preventDefault();buttons[next]?.focus({preventScroll:true});}
   if(event.key==="Escape"||event.key==="Tab"){
    event.stopPropagation();
    if(event.key==="Escape")event.preventDefault();

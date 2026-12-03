@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { setTimeout as wait } from "node:timers/promises";
 import { join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
@@ -89,6 +89,22 @@ async function login(actor,path){
 }
 const choose=async(page,trigger,option)=>{await trigger.click();await page.getByRole("menuitem",{name:option,exact:true}).click();};
 const snap=(page,name,fullPage=true)=>page.screenshot({path:join(evidence,name+".png"),fullPage});
+
+async function preservePreview(){
+ const preview=await browser.newPage({viewport:{width:1080,height:650}});
+ try{
+  const names=["cliente-visao-geral-com-atraso","estrategista-visao-geral","cliente-menu-situacao","estrategista-menu-situacao","estrategista-menu-prioridade","cliente-central-390","estrategista-central-390","cliente-materiais-mobile"];
+  for(const name of names){
+   const bytes=await readFile(join(evidence,name+".png")).catch(()=>null);
+   if(!bytes)continue;
+   await preview.setContent('<main style="padding:0;margin:0"><img style="display:block;width:auto;max-width:1020px;max-height:1050px" src="data:image/png;base64,'+bytes.toString("base64")+'"></main>');
+   const jpg=await preview.locator("img").screenshot({type:"jpeg",quality:52,path:join(evidence,name+"-revisao.jpg")});
+   const parts=jpg.toString("base64").match(/.{1,6000}/g)??[];
+   parts.forEach((part,index)=>console.log("EVIDENCIA41 "+name+" "+index+" "+parts.length+" "+part));
+  }
+ }finally{await preview.close();}
+}
+
 try{
  const {page:admin}=await login(strategist,"admin");
  const menu=admin.getByRole("navigation",{name:"Menu do estrategista"});
@@ -503,5 +519,6 @@ try{
  throw error;
 }finally{
  await writeFile(join(evidence,"resultado.json"),JSON.stringify(report,null,2));
+ await preservePreview().catch(error=>console.warn("Miniaturas indisponíveis:",error.message));
  await browser.close();
 }

@@ -111,8 +111,8 @@ export const teamJourneyLabels:Record<string,string>={
  ...clientJourneyLabels,submitted:"Aguardando validação",in_review:"Em revisão",correction_requested:"Ajustes solicitados"
 };
 const journeyColors:Record<string,string>={
- pending:"#DC6262",in_progress:"#5B80C8",submitted:"#F2AD3C",in_review:"#A88AD8",
- correction_requested:"#E88C54",validated:"#269B64",cancelled:"#A6ADBA"
+ pending:"#DC6262",in_progress:"#4275C5",submitted:"#E6A42B",in_review:"#8059CE",
+ correction_requested:"#D97706",validated:"#269B64",cancelled:"#838B98"
 };
 export function clientActionColor(status:string,team=false){
  const presentedStatus=team?status:status==="in_review"?"submitted":status==="correction_requested"?"in_progress":status;

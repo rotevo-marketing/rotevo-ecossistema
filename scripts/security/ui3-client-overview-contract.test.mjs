@@ -5,27 +5,18 @@ import {editorialCandidates,matchesOverviewDeadline} from "../../src/lib/overvie
 import {taskPrerequisites} from "../../src/lib/operations/taskPrerequisites.ts";
 const source=path=>readFileSync(new URL("../../src/"+path,import.meta.url),"utf8");
 
-test("both overviews render the existing task and agenda modules under their own scopes",()=>{
+test("client overview is operational and preserves the meetings module outside the dashboard",()=>{
  const client=source("Components/cliente/ClientOverview.tsx");
  const admin=source("Components/admin/AdminOperationsOverview.tsx");
- assert.match(client,/\(allowed\("execution"\)\|\|!!assignmentUserId\)&&<DailyClientTaskCenters/);
- assert.match(client,/contentAllowed&&<section/);
- assert.match(client,/allowed\("meetings"\)&&<section/);
- assert.match(client,/<ClientMeetings projects=\{projects\} embeddedCalendar/);
+ const timeline=source("Components/cliente/ProjectTimeline.tsx");
+ assert.match(client,/<DailyClientTaskCenters/);
+ assert.doesNotMatch(client,/ClientMeetings|embeddedCalendar/);
+ assert.match(source("app/cliente/page.tsx"),/<ClientMeetings/);
  assert.match(admin,/<DailyTaskCenters approvals=/);
- assert.match(client,/<ApprovalTaskCenter/);
  assert.match(admin,/<AdminMeetingsHub[^\n]+embeddedCalendar/);
- for(const view of [client,admin]){
-
-  assert.doesNotMatch(view,/<table/);
- }
- for(const [file,component] of [["admin/CentralTarefas","TaskCenter"],["cliente/ProjectTimeline","TaskTimeline"]]){
-  const central=source("Components/"+file+".tsx");
-  assert.equal(central.match(/<table\b/g)?.length,1);
-  assert.match(central,new RegExp("<"+component+"[^\\n]+deadline:\"today\""));
-  assert.match(central,new RegExp("<"+component+"[^\\n]+deadline:\"overdue\""));
-  assert.match(central,/matchesOverviewDeadline\(/);
- }
+ assert.doesNotMatch(timeline,/Atribuídos a mim|columns\.project/);
+ assert.match(timeline,/canDeliverClientAction\(item.status\)&&item.dueDate===day/);
+ for(const view of [client,admin])assert.doesNotMatch(view,/<table/);
 });
 
 test("fixed day scopes exclude closed, archived, deleted and invalid tasks",()=>{

@@ -6,11 +6,12 @@ import ProjectConversation from "@/Components/shared/ProjectConversation";
 import {assignmentLabels,ClientActionStatusControl,useClientAssignments,type ClientAssignment} from "@/Components/cliente/ClientActionDeliveryPanel";
 import type {EditorialItem} from "@/Components/cliente/EditorialCalendar";
 import DialogFocus from "@/Components/ui/DialogFocus";
-import {approvalPhaseLabels,matchesOverviewDeadline,type ApprovalCenterRow} from "@/lib/overview/model";
-import TaskPriorityFlag from "@/Components/shared/TaskPriorityFlag";
+import {approvalPhaseLabels,type ApprovalCenterRow} from "@/lib/overview/model";
+import {TaskPriorityCell,TaskStatusCell} from "@/Components/shared/TaskCenterCells";
+import {OperationalMetric} from "@/Components/shared/OperationalMetric";
 import SharedTaskChecklist from "./SharedTaskChecklist";
 import ClientResponsibilityDialog from "./ClientResponsibilityDialog";
-import {clientActionColor,clientJourneyLabels,isClientActionOverdue,splitClientActionInstructions,type PreparedClientAction} from "@/lib/workflow/clientActionsContract";
+import {canDeliverClientAction,clientActionColor,clientJourneyLabels,isClientActionOverdue,splitClientActionInstructions,type PreparedClientAction} from "@/lib/workflow/clientActionsContract";
 export type ExecutionChecklistItem={id:string;text:string;done:boolean;visibleToClient?:boolean};
 export type ExecutionItem = {
   clientVisibility?:"project"|"confidential";
@@ -82,37 +83,47 @@ const priorityInfo=(priority?:string)=>priorities.find(p=>p.id===priority)??prio
 const isRow=(v:unknown):v is ExecutionItem=>!!v&&typeof v==="object"&&typeof (v as ExecutionItem).id==="string"&&typeof (v as ExecutionItem).title==="string";
 
 type Props={projects:Project[];clientName?:string;assignmentUserId?:string;assigneeName?:string;assigneeAvatarUrl?:string;initialStatus?:Status|"overdue";focusTask?:{projectId:string;taskId:string;nonce:number}|null};
-type Scope={title:string;deadline:"today"|"overdue"|"all";day:string;openModule?:()=>void;};
+type Scope={title:string;deadline:"today"|"overdue";day:string;anchor:string};
+const clientDeadline=(item:ClientAssignment,deadline:Scope["deadline"],day:string)=>deadline==="today"?canDeliverClientAction(item.status)&&item.dueDate===day:isClientActionOverdue(item.status,item.dueDate,day);
 
 export default function ProjectTimeline(props:Props){
  const sources=useClientAssignments(props.projects,props.assignmentUserId);
  return <TaskTimeline {...props} sources={sources}/>;
 }
 
-export function DailyClientTaskCenters({day,openModule,openFilter,...props}:Props&{day:string;openModule:()=>void;openFilter?:(status:Status|"overdue")=>void}){
- const sources=useClientAssignments(props.projects,props.assignmentUserId);
- const unclosed=new Set(props.projects.filter(p=>!["archived","closed","cancelled"].includes(p.status??"")).map(p=>p.id));
- const rows=sources.items.filter(item=>unclosed.has(item.projectId));
- const counts=([
-  ["planned","Pendentes"],["in_progress","Em andamento"],["blocked","Feitas"],["completed","Validadas"],["overdue","Atrasadas"]
- ] as const).map(([id,name])=>({id,name,count:rows.filter(item=>id==="overdue"?
-  isClientActionOverdue(item.status,item.dueDate,day):assignmentStatus[item.status]===id).length}));
+export function DailyClientTaskCenters({day,openModule,openFilter,showTasks,approvals,approvalsUnknown,...props}:Props&{
+ day:string;openModule:()=>void;openFilter?:(status:Status|"overdue")=>void;showTasks:boolean;approvals?:ApprovalCenterRow[];approvalsUnknown:boolean;
+}){
+ const sources=useClientAssignments(props.projects,showTasks?props.assignmentUserId:undefined);
+ const activeProjects=new Map(props.projects.filter(p=>!["archived","closed","cancelled"].includes(p.status??"")).map(p=>[p.id,p]));
+ const rows=sources.items.filter(item=>eligibleAssignment(activeProjects.get(item.projectId),item));
+ const count=(match:(item:ClientAssignment)=>boolean)=>sources.loading||sources.error?"—":rows.filter(match).length;
+ const periods=[{id:"today",title:"Para hoje",icon:"calendar-due",color:"#2458C6"},{id:"overdue",title:"Atrasadas",icon:"alert-circle",color:"#C91C29"}] as const;
+ const states=[
+  {id:"planned",title:"Pendentes",icon:"clock",color:"#AF343E"},
+  {id:"in_progress",title:"Em andamento",icon:"hourglass",color:"#365DA8"},
+  {id:"blocked",title:"Feitas",icon:"list-check",color:"#8A5C08"},
+  {id:"completed",title:"Validadas",icon:"circle-check",color:"#176E49"}
+ ] as const;
  return <>
-  {props.assignmentUserId&&<section aria-label="Situação das responsabilidades" className="grid grid-cols-2 gap-2 sm:grid-cols-5">
-   {counts.map(({id,name,count})=><button key={id} type="button" onClick={()=>openFilter?openFilter(id):openModule()}
-    className="min-w-0 rounded-xl border border-[#E3E7F0] bg-white p-3 text-left hover:border-[#A58ADB] focus-visible:outline-2 focus-visible:outline-[#6C5CE7]">
-    <span className="block text-xs font-medium text-[#525B70]">{name}</span>
-    <strong className="mt-1 inline-block rounded-md px-2 text-lg tabular-nums text-[#090D1C]" style={{backgroundColor:id==="overdue"?"#FFE7DC":statusColor(id)}}>{sources.loading?(count||"…"):sources.error?"—":count}</strong>
-   </button>)}
+  <section aria-label="Indicadores operacionais" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+   {showTasks&&periods.map(metric=><OperationalMetric key={metric.id} {...metric} value={count(item=>clientDeadline(item,metric.id,day))} href={"#client-"+metric.id} emphasized={metric.id==="overdue"}/>)}
+   {approvals&&<OperationalMetric title="Aprovações" icon="checklist" color="#885A07" value={approvalsUnknown?"—":approvals.length} href="#client-approvals"/>}
+  </section>
+  {showTasks&&<section aria-label="Situação das responsabilidades" className="grid grid-cols-2 gap-3 md:grid-cols-4">
+   {states.map(metric=><OperationalMetric key={metric.id} {...metric} compact value={count(item=>assignmentStatus[item.status]===metric.id)}
+    onClick={()=>openFilter?openFilter(metric.id):openModule()}/>)}
   </section>}
-  {props.assignmentUserId&&<TaskTimeline {...props} sources={sources} scope={{title:"Atribuídos a mim",deadline:"all",day,openModule}}/>}
-  <TaskTimeline {...props} sources={sources} scope={{title:"Para hoje",deadline:"today",day,openModule}}/>
-  <TaskTimeline {...props} sources={sources} scope={{title:"Atrasadas",deadline:"overdue",day,openModule}}/>
+  {showTasks&&periods.map(({id,title})=><TaskTimeline key={id} {...props} sources={sources} scope={{title,deadline:id,day,anchor:"client-"+id}}/>)}
+  {approvals&&<TaskTimeline {...props} approvals={approvals}/>}
  </>;
 }
 
-export function ApprovalTaskCenter({projects,rows,clientName}:{projects:Project[];rows:ApprovalCenterRow[];clientName?:string}){
- return <TaskTimeline projects={projects} clientName={clientName} approvals={rows}/>;
+function eligibleAssignment(project:Project|undefined,item:ClientAssignment){
+ if(!project||item.status==="cancelled")return false;
+ const task=item.resourceType==="task"?project.data?.executionTimeline?.find(t=>t.id===item.resourceId):undefined;
+ const content=item.resourceType==="content"?project.data?.editorialCalendar?.find(t=>t.id===item.resourceId):undefined;
+ return !task?.deletedAt&&!task?.archivedAt&&task?.status!=="cancelled"&&!content?.deletedAt&&!content?.archivedAt;
 }
 
 function TaskTimeline({projects,clientName,focusTask,initialStatus,assignmentUserId,assigneeName,assigneeAvatarUrl,sources,scope,approvals}:Props&{sources?:ReturnType<typeof useClientAssignments>;scope?:Scope;approvals?:ApprovalCenterRow[]}){
@@ -123,8 +134,9 @@ function TaskTimeline({projects,clientName,focusTask,initialStatus,assignmentUse
  const [status,setStatus]=useState(initialStatus==="overdue"?"all":initialStatus??"all"),[priority,setPriority]=useState("all"),[deadline,setDeadline]=useState(initialStatus==="overdue"?"overdue":"all");
  const [projectFilter,setProjectFilter]=useState("all"),[filterOpen,setFilterOpen]=useState(false);
  const [sort,setSort]=useState<"due"|"priority"|"title">("due");
- const [group,setGroup]=useState<"project"|"flat">(scope||approvals?"project":"flat");
- const [columns,setColumns]=useState({project:true,owner:true,status:true,priority:true,due:true}),[columnsOpen,setColumnsOpen]=useState(false);
+ const embedded=!!scope||!!approvals;
+ const [group,setGroup]=useState<"project"|"flat">(projects.length>1?"project":"flat");
+ const [columns,setColumns]=useState({owner:true,status:true,priority:true,due:true}),[columnsOpen,setColumnsOpen]=useState(false);
  const [moreOpen,setMoreOpen]=useState(false),[collapsed,setCollapsed]=useState<Record<string,boolean>>({});
  const [selection,setSelected]=useState<Row|null>(null),[page,setPage]=useState(1);
  const [completedMonth,setCompletedMonth]=useState("");
@@ -137,7 +149,7 @@ function TaskTimeline({projects,clientName,focusTask,initialStatus,assignmentUse
   const metadata={projectKey:project.id,projectTitle:project.title,projectAvatarUrl:project.clientAvatarUrl??undefined};
   if(scope&&["archived","closed","cancelled"].includes(project.status??""))return [];
   if(approvals)return approvals.filter(row=>row.projectId===project.id).map(approval=>({
-   ...metadata,id:approval.phase+":"+approval.id,title:approval.title,status:"blocked",priority:approval.priority,dueDate:approval.dueDate,approval
+   ...metadata,id:approval.phase+":"+approval.id,title:approval.title,status:"blocked",priority:approval.priority,dueDate:approval.dueDate,approval,owner:assigneeName||clientName||"Você",ownerAvatarUrl:assigneeAvatarUrl
   }));
   const tasks=new Map((project.data?.executionTimeline??[]).filter(isRow).map(task=>[task.id,task]));
   const content=new Map((Array.isArray(project.data?.editorialCalendar)?project.data.editorialCalendar:[]).filter(isRow).map(item=>[item.id,item]));
@@ -145,7 +157,7 @@ function TaskTimeline({projects,clientName,focusTask,initialStatus,assignmentUse
   // operational plan. Sharing a task for progress tracking never creates an assignment.
   const rows=new Map<string,Row>();
   for(const assignment of assignments??[]){
-   if(assignment.projectId!==project.id||!assignment.id)continue;
+   if(assignment.projectId!==project.id||!assignment.id||!eligibleAssignment(project,assignment))continue;
    const task=assignment.resourceType==="task"?tasks.get(assignment.resourceId):undefined;
    const editorial=assignment.resourceType==="content"?content.get(assignment.resourceId):undefined;
    if(task?.deletedAt||task?.archivedAt||task?.status==="cancelled"||editorial?.deletedAt||editorial?.archivedAt)continue;
@@ -179,14 +191,13 @@ function TaskTimeline({projects,clientName,focusTask,initialStatus,assignmentUse
  const people=useMemo(()=>[...new Set(items.map(i=>i.owner?.trim()).filter((v):v is string=>!!v))].sort((a,b)=>a.localeCompare(b,"pt-BR")),[items]);
  const filtered=useMemo(()=>items.filter(i=>{
   const responsibility=i.assignments?.[0];
-  if(scope&&scope.deadline!=="all"&&(!matchesOverviewDeadline(i,scope.deadline,scope.day)
-   ||(responsibility&&scope.deadline==="overdue"&&!isClientActionOverdue(responsibility.status,responsibility.dueDate,scope.day))))return false;
+  if(scope&&(!responsibility||!clientDeadline(responsibility,scope.deadline,scope.day)))return false;
   if(section==="completed"?(i.status!=="completed"||(completedMonth&&!i.completedAt?.startsWith(completedMonth))):(view==="list"&&(i.status==="completed"||i.status==="cancelled")))return false;
   if(projectFilter!=="all"&&i.projectKey!==projectFilter)return false;
   if(owner!=="all"&&(owner==="unassigned"?!!i.owner?.trim():i.owner!==owner))return false;
   if(status!=="all"&&(i.status??"planned")!==status)return false;
-  if(priority!=="all"&&i.priority!==priority)return false;
-  if(deadline!=="all"){const d=i.dueDate??"";if(deadline==="today"&&d!==today())return false;if(deadline==="overdue"&&!(d&&d<today()&&(responsibility?isClientActionOverdue(responsibility.status,d,today()):isOpen(i))))return false;if(deadline==="upcoming"&&!(d&&d>today()))return false;}
+  if(priority!=="all"&&(i.priority??"none")!==priority)return false;
+  if(deadline!=="all"){const d=i.dueDate??"";if(deadline==="today"&&(d!==today()||(responsibility&&!canDeliverClientAction(responsibility.status))))return false;if(deadline==="overdue"&&!(d&&d<today()&&(responsibility?isClientActionOverdue(responsibility.status,d,today()):isOpen(i))))return false;if(deadline==="upcoming"&&!(d&&d>today()))return false;}
   const q=search.trim().toLocaleLowerCase("pt-BR");return !q||[i.title,i.projectTitle,i.owner,i.description,responsibility?.relatedContentTitle].some(v=>v?.toLocaleLowerCase("pt-BR").includes(q));
  }).sort((a,b)=>sort==="title"?a.title.localeCompare(b.title,"pt-BR"):sort==="priority"?(a.priority?priorities.findIndex(p=>p.id===a.priority):priorities.length)-(b.priority?priorities.findIndex(p=>p.id===b.priority):priorities.length):(a.dueDate??"9999").localeCompare(b.dueDate??"9999")),[items,section,completedMonth,projectFilter,owner,status,priority,deadline,search,sort,view,scope]);
  const currentPage=Math.min(page,Math.max(1,Math.ceil(filtered.length/pageSize)));
@@ -205,46 +216,45 @@ function TaskTimeline({projects,clientName,focusTask,initialStatus,assignmentUse
   if(row.approval){row.approval.open();return;}
   setFocusDelivery(delivery);setSelected(row);
  };
- const statusControl=(item:Row)=>{
+ const statusControl=(item:Row,compact=false)=>{
   const assignment=item.assignments?.[0];
-  return assignment&&assignmentUserId&&markStatus?<ClientActionStatusControl item={assignment} userId={assignmentUserId} onDone={()=>openRow(item,true)} onStatus={markStatus}/>:rowStatus(item);
+  return assignment&&assignmentUserId&&markStatus?<ClientActionStatusControl item={assignment} userId={assignmentUserId} onDone={()=>openRow(item,true)} onStatus={markStatus} compact={compact}/>:<TaskStatusCell label="Situação" value={rowStatus(item)} color={statusColor(item.status)} compact={compact}/>;
  };
  const action="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md px-2 text-xs text-[#323647] hover:bg-[#F3F4F8] focus-visible:outline-2 focus-visible:outline-[#6C5CE7]";
  const conversationEnabled=process.env.NEXT_PUBLIC_ROTEVO_COLLABORATION_ENABLED==="true";
  return <div className="rv-ui2-module rv-ui2-client-execution rv-ui3-client-task-center space-y-4 text-[#323647]">
-  <section aria-label={scope?.title??(approvals?"Aprovações":"Central de tarefas")} className="relative rounded-xl border border-[#E3E7F0] bg-white p-4">
-   <header><h2 className="text-lg font-semibold">{scope?.title??(approvals?"Aprovações":"Central de tarefas")}</h2><p className="mt-1 text-xs text-[#697386]">{filtered.length} {approvals?"aprovação(ões) pendente(s)":"tarefa(s)"}</p>{scope?.openModule&&<button type="button" className={action} onClick={scope.openModule}>Abrir Central de Tarefas</button>}{assignmentsLoading&&<p role="status" className="mt-1 text-xs">Consultando atribuições…</p>}{assignmentsError&&<p role="alert" className="mt-1 text-xs">{assignmentsError}</p>}</header>
-   <div className="mt-3 flex flex-wrap items-center gap-1 border-b border-[#E3E7F0] pb-3">
+  <section id={scope?.anchor??(approvals?"client-approvals":undefined)} tabIndex={embedded?-1:undefined} aria-label={scope?.title??(approvals?"Aprovações":"Central de tarefas")} className="relative min-w-0 scroll-mt-4 rounded-xl border border-[#E3E7F0] bg-white p-3 sm:p-4">
+   <header><h2 className="text-lg font-semibold">{scope?.title??(approvals?"Aprovações":"Central de tarefas")}</h2><p className="mt-1 text-xs text-[#697386]">{filtered.length} {approvals?"aprovação(ões) pendente(s)":"tarefa(s)"}</p>{assignmentsLoading&&<p role="status" className="mt-1 text-xs">Consultando atribuições…</p>}{assignmentsError&&<p role="alert" className="mt-1 text-xs">{assignmentsError}</p>}</header>
+   {!embedded&&<div className="mt-3 flex flex-wrap items-center gap-1 border-b border-[#E3E7F0] pb-3">
     <div className="flex items-center gap-1"><button type="button" className={action} aria-label="Pesquisar tarefas" aria-expanded={searchOpen} onClick={()=>setSearchOpen(x=>!x)}>{tabler("search",17)} Pesquisar</button>{searchOpen&&<input autoFocus aria-label="Buscar tarefa, projeto ou responsável" type="search" placeholder="Pesquisar..." className="h-9 w-40 rounded-md border border-[#D9DEEB] px-2 text-xs focus:border-[#6C5CE7] sm:w-56" value={search} onChange={e=>{setSearch(e.target.value);setPage(1);}}/>}</div>
     <div className="relative"><button type="button" className={action} aria-label="Filtrar por pessoa" aria-expanded={peopleOpen} onClick={()=>{setPeopleOpen(x=>!x);setFilterOpen(false);setColumnsOpen(false);setMoreOpen(false);}}>{tabler("user-check",17)} Pessoa</button>{peopleOpen&&<div className="absolute left-0 top-full z-30 mt-1 w-52 rounded-lg border border-[#DDE2EC] bg-white p-2 shadow-xl">{[{value:"all",name:"Todas as pessoas"},{value:"unassigned",name:"Não atribuído"},...people.map(name=>({value:name,name}))].map(person=><button type="button" key={person.value} aria-pressed={owner===person.value} onClick={()=>{setOwner(person.value);setPeopleOpen(false);setPage(1);}} className="block w-full rounded-md px-2 py-2 text-left text-xs hover:bg-[#F3F0FF]">{person.name}</button>)}</div>}</div>
     <button type="button" aria-label="Filtros avançados" aria-expanded={filterOpen} onClick={()=>{setFilterOpen(x=>!x);setPeopleOpen(false);setColumnsOpen(false);setMoreOpen(false);}} className={action}>{tabler("filter",17)} Filtro {tabler("chevron-down",13)}</button>
     <label className={action}>{tabler("arrows-sort",17)} <select aria-label="Ordenar tarefas" value={sort} onChange={e=>{setSort(e.target.value as typeof sort);setPage(1);}} className="max-w-[145px] cursor-pointer bg-transparent outline-none"><option value="due">Por prazo</option><option value="priority">Por prioridade</option><option value="title">Por título</option></select></label>
-    {view==="list"&&<div className="relative"><button type="button" className={action} aria-label="Ocultar colunas" aria-expanded={columnsOpen} onClick={()=>{setColumnsOpen(x=>!x);setPeopleOpen(false);setFilterOpen(false);setMoreOpen(false);}}>{tabler("eye",17)} Ocultar</button>{columnsOpen&&<div className="absolute left-0 top-full z-30 mt-1 w-48 rounded-lg border border-[#DDE2EC] bg-white p-3 shadow-xl"><p className="mb-2 text-xs font-semibold">Colunas visíveis</p>{([["project","Projeto"],["owner","Responsável"],["status","Situação"],["priority","Prioridade"],["due","Prazo"]] as const).map(([key,name])=><label key={key} className="flex cursor-pointer items-center gap-2 py-1.5 text-xs"><input type="checkbox" className="accent-[#6C5CE7]" checked={columns[key]} onChange={e=>setColumns(x=>({...x,[key]:e.target.checked}))}/>{name}</label>)}</div>}</div>}
+    {view==="list"&&<div className="relative"><button type="button" className={action} aria-label="Ocultar colunas" aria-expanded={columnsOpen} onClick={()=>{setColumnsOpen(x=>!x);setPeopleOpen(false);setFilterOpen(false);setMoreOpen(false);}}>{tabler("eye",17)} Ocultar</button>{columnsOpen&&<div className="absolute left-0 top-full z-30 mt-1 w-48 rounded-lg border border-[#DDE2EC] bg-white p-3 shadow-xl"><p className="mb-2 text-xs font-semibold">Colunas visíveis</p>{([["owner","Responsável"],["status","Situação"],["priority","Prioridade"],["due","Prazo"]] as const).map(([key,name])=><label key={key} className="flex cursor-pointer items-center gap-2 py-1.5 text-xs"><input type="checkbox" className="accent-[#6C5CE7]" checked={columns[key]} onChange={e=>setColumns(x=>({...x,[key]:e.target.checked}))}/>{name}</label>)}</div>}</div>}
     {view==="list"&&<label className={action}>{tabler("folder",16)} <select aria-label="Agrupar tarefas" value={group} onChange={e=>{setGroup(e.target.value as typeof group);setCollapsed({});}} className="max-w-[130px] cursor-pointer bg-transparent outline-none"><option value="flat">Lista única</option><option value="project">Por projeto</option></select></label>}
-    <div className="relative"><button type="button" className={action} aria-label="Mais opções" aria-expanded={moreOpen} onClick={()=>{setMoreOpen(x=>!x);setPeopleOpen(false);setFilterOpen(false);setColumnsOpen(false);}}>•••</button>{moreOpen&&<div className="absolute right-0 top-full z-30 mt-1 w-40 rounded-lg border bg-white p-2 shadow-xl"><button type="button" className="w-full p-2 text-left text-xs hover:bg-[#F3F0FF]" onClick={()=>{reset();setMoreOpen(false);}}>Limpar filtros</button></div>}</div>
-    <div className="ml-auto flex overflow-hidden rounded-md border border-[#E1E5EE]"><button type="button" aria-label="Lista" aria-pressed={view==="list"} onClick={()=>{setView("list");setPage(1);}} className={"inline-flex h-9 items-center gap-1 px-2.5 text-xs "+(view==="list"?"bg-[#EDE8FF] font-semibold text-[#6034B7]":"")}>{tabler("list")} Lista</button><button type="button" aria-label="Kanban" aria-pressed={view==="board"} onClick={()=>{setView("board");setPage(1);}} className={"inline-flex h-9 items-center gap-1 border-l px-2.5 text-xs "+(view==="board"?"bg-[#EDE8FF] font-semibold text-[#6034B7]":"")}>{tabler("layout-kanban")} Kanban</button></div>
-   </div>
-   {!scope&&!approvals&&<nav aria-label="Organização das tarefas" className="mt-4 flex flex-wrap gap-2">{([{id:"active",label:"Ativas"},{id:"completed",label:"Concluídas"}] as const).map(t=><button type="button" key={t.id} aria-pressed={section===t.id} onClick={()=>{setSection(t.id);setPage(1);setStatus("all");}} className={"cursor-pointer rounded-lg border px-4 py-2 text-xs font-semibold "+(section===t.id?"border-[#6D35F5] bg-[#F0EBFF] text-[#6034B7]":"border-[#DCE2EC] text-[#525B70]")}>{t.label}</button>)}</nav>}
+    <div className="relative"><button type="button" className={action} aria-label="Mais opções" aria-expanded={moreOpen} onClick={()=>{setMoreOpen(x=>!x);setPeopleOpen(false);setFilterOpen(false);setColumnsOpen(false);}}>{tabler("dots")}</button>{moreOpen&&<div className="absolute right-0 top-full z-30 mt-1 w-40 rounded-lg border bg-white p-2 shadow-xl"><button type="button" className="w-full p-2 text-left text-xs hover:bg-[#F3F0FF]" onClick={()=>{reset();setMoreOpen(false);}}>Limpar filtros</button></div>}</div>
+    <div className="ml-auto flex overflow-hidden rounded-md border border-[#E1E5EE]"><button type="button" aria-label="Lista" aria-pressed={view==="list"} onClick={()=>{setView("list");setPage(1);}} className={"inline-flex h-9 items-center gap-1 px-2.5 text-xs "+(view==="list"?"bg-[#EDE8FF] font-semibold text-[#6034B7]":"")}>{tabler("list-details")} Lista</button><button type="button" aria-label="Kanban" aria-pressed={view==="board"} onClick={()=>{setView("board");setPage(1);}} className={"inline-flex h-9 items-center gap-1 border-l px-2.5 text-xs "+(view==="board"?"bg-[#EDE8FF] font-semibold text-[#6034B7]":"")}>{tabler("layout-kanban")} Kanban</button></div>
+   </div>}
+   {!embedded&&<nav aria-label="Organização das tarefas" className="mt-4 flex flex-wrap gap-2">{([{id:"active",label:"Ativas"},{id:"completed",label:"Concluídas"}] as const).map(t=><button type="button" key={t.id} aria-pressed={section===t.id} onClick={()=>{setSection(t.id);setPage(1);setStatus("all");}} className={"cursor-pointer rounded-lg border px-4 py-2 text-xs font-semibold "+(section===t.id?"border-[#6D35F5] bg-[#F0EBFF] text-[#6034B7]":"border-[#DCE2EC] text-[#525B70]")}>{t.label}</button>)}</nav>}
    {filterOpen&&<div role="group" aria-label="Filtros avançados das tarefas" className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-[#E3E7F0] bg-[#FBFCFE] p-3">{[
     {label:"Projeto",value:projectFilter,set:setProjectFilter,choices:[{id:"all",name:"Todos os projetos"},...projects.map(p=>({id:p.id,name:p.title}))]},
     {label:"Situação",value:status,set:setStatus,choices:[{id:"all",name:"Todas as situações"},...visibleStatuses.map(s=>({id:s.id,name:s.name}))]},
-    {label:"Prioridade",value:priority,set:setPriority,choices:[{id:"all",name:"Todas as prioridades"},...priorities.map(p=>({id:p.id,name:p.name}))]},
+    {label:"Prioridade",value:priority,set:setPriority,choices:[{id:"all",name:"Todas as prioridades"},{id:"none",name:"Sem prioridade"},...priorities.map(p=>({id:p.id,name:p.name}))]},
     {label:"Prazo",value:deadline,set:setDeadline,choices:[{id:"all",name:"Todos os prazos"},{id:"today",name:"Hoje"},{id:"overdue",name:"Atrasadas"},{id:"upcoming",name:"Futuras"}]}
    ].map(f=><label key={f.label} className="text-xs font-semibold text-[#525B70]">{f.label}<select value={f.value} onChange={e=>{f.set(e.target.value);setPage(1);}} className="mt-1 block h-9 max-w-[220px] rounded-lg border border-[#DDE2EC] bg-white px-2 text-xs" style={f.set===setStatus&&f.value!=="all"?{borderColor:statusColor(f.value)}:undefined}>{f.choices.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</select></label>)}<button type="button" onClick={reset} className="mt-4 rounded-lg border px-3 py-2 text-xs">Limpar filtros</button></div>}
    {section==="completed"&&<label className="mt-3 flex items-center gap-2 text-xs text-[#525B70]">Mês de conclusão<input type="month" value={completedMonth} onChange={e=>{setCompletedMonth(e.target.value);setPage(1);}} className="rounded-lg border border-[#DDE2EC] p-2 text-xs"/></label>}
    {filtered.length===0?<div className="mt-4 rounded-lg bg-[#F6F7FB] p-5"><p className="text-sm font-semibold">{approvals?"Nenhuma aprovação pendente corresponde aos filtros.":"Nenhuma tarefa compartilhada corresponde aos filtros."}</p></div>:view==="list"?
-   <div className="rv-ui2-task-board mt-4 overflow-x-auto rounded-lg border border-[#E3E7F0]"><table className="w-full min-w-[850px] border-collapse text-left text-sm">
-    <thead className="bg-[#F7F8FC] text-xs font-semibold text-[#525B70]"><tr>{([["Tarefa","list","title"],["Projeto","folder","project"],["Responsável","user-check","owner"],["Situação","filter","status"],["Prioridade","flag","priority"],["Prazo","calendar-week","due"]] as const).filter(([, ,key])=>key==="title"||columns[key as keyof typeof columns]).map(([title,ico])=><th scope="col" key={title} className="border-b border-r border-[#E3E7F0] px-3 py-3"><span className="inline-flex items-center gap-2">{tabler(ico)}{title}</span></th>)}</tr></thead>
-    <tbody className="divide-y divide-[#EDF0F6]">{groupRows.map(([groupKey,g])=><Fragment key={groupKey}>{group!=="flat"&&<tr key={"header-"+groupKey} className="bg-[#FAF9FE]"><td colSpan={tableColumns} className="border-b border-[#E9E6F2] p-0"><button type="button" aria-expanded={!collapsed[groupKey]} onClick={()=>setCollapsed(v=>({...v,[groupKey]:!v[groupKey]}))} className="flex min-h-11 w-full items-center gap-2 border-l-[3px] border-[#8173C8] px-3 text-left text-xs font-semibold">{tabler(collapsed[groupKey]?"chevron-right":"chevron-down")}<TaskAvatar name={g.name} src={g.avatar} size={24}/><span>{g.name}</span><span className="ml-auto text-xs font-normal text-[#697386]">{g.items.length} tarefa(s)</span></button></td></tr>}{!collapsed[groupKey]&&g.items.map(item=><tr key={item.projectKey+":"+item.id} className="hover:bg-[#FBFAFF]">
-     <td className="max-w-[360px] border-l-4 border-r border-[#E3E7F0] px-3 py-3" style={{borderLeftColor:statusColor(item.status)}}><button type="button" onClick={()=>openRow(item)} className="cursor-pointer rounded-md px-1 py-1 text-left text-[13px] font-medium leading-5 text-[#323B4D] no-underline transition-colors hover:bg-[#F7F7FB] hover:text-[#5949D1] focus-visible:outline-2 focus-visible:outline-[#6D35F5]">{item.title}</button>{item.assignments?.[0]?.relatedContentTitle&&<p className="mt-1 break-words px-1 text-xs text-[#525B70]">{item.assignments[0].relatedContentTitle}</p>}{!item.assignments&&item.description&&<p className="mt-1 flex items-center gap-1 text-[11px] text-[#697386]">{tabler("align-left",13)} Descrição disponível</p>}</td>
-     {columns.project&&<td className="w-[95px] border-r border-[#E3E7F0] px-3 py-2 text-center"><span title={item.projectTitle}><TaskAvatar name={item.projectTitle} src={item.projectAvatarUrl} size={26}/></span></td>}
-     {columns.owner&&<td className="w-[95px] border-r border-[#E3E7F0] px-3 py-2 text-center">{item.owner?<span title={item.owner}><TaskAvatar name={item.owner} src={item.ownerAvatarUrl} size={26}/></span>:<span title="Não atribuído"><TaskAvatar name="Não atribuído" size={26}/></span>}</td>}
-     {columns.status&&<td className="min-w-[125px] border-r border-[#E3E7F0] p-0"><div className="flex min-h-10 items-center px-3 text-xs font-semibold text-[#050810]" style={{backgroundColor:statusColor(item.status)}}>{statusControl(item)}</div></td>}
-     {columns.priority&&<td className="min-w-[115px] border-r border-[#E3E7F0] p-0"><span className="flex min-h-10 items-center gap-2 px-3 text-xs font-semibold text-[#050810]" >{!item.priority?"—":<><TaskPriorityFlag priority={item.priority}/>{priorityInfo(item.priority).name}</>}</span></td>}
-     {columns.due&&<td className="min-w-[120px] border-r border-[#E3E7F0] px-3 py-2 text-xs text-[#525B70]"><span className="inline-flex items-center gap-2">{tabler("calendar-week",15)}{relativeDate(item.dueDate)}{item.assignments?.some(a=>isClientActionOverdue(a.status,a.dueDate,today()))&&<span className="ml-1 font-semibold text-[#9C3340]">{tabler("alert-circle",14)} Prazo vencido</span>}</span></td>}
+   <div className="rv41-client-table mt-4 rounded-lg border border-[#E3E7F0]"><table className="w-full table-fixed border-collapse text-left text-sm">
+    <thead className="rv41-head bg-[#F7F8FC] text-xs font-semibold text-[#525B70]"><tr>{([["Tarefa","list-details","title"],["Responsável","user-check","owner"],["Situação","filter","status"],["Prioridade","flag","priority"],["Prazo","calendar-week","due"]] as const).filter(([, ,key])=>key==="title"||columns[key as keyof typeof columns]).map(([title,ico,key])=><th scope="col" key={title} data-task-column={key} className="border-b border-[#E3E7F0] px-3 py-2.5"><span className="inline-flex items-center gap-2">{tabler(ico)}{title}</span></th>)}</tr></thead>
+    <tbody className="divide-y divide-[#EDF0F6]">{groupRows.map(([groupKey,g])=><Fragment key={groupKey}>{group!=="flat"&&<tr key={"header-"+groupKey} className="rv41-group bg-[#FAF9FE]"><td colSpan={tableColumns} className="border-b border-[#E9E6F2] p-0"><button type="button" aria-expanded={!collapsed[groupKey]} onClick={()=>setCollapsed(v=>({...v,[groupKey]:!v[groupKey]}))} className="flex min-h-11 w-full items-center gap-2 border-l-[3px] border-[#8173C8] px-3 text-left text-xs font-semibold">{tabler(collapsed[groupKey]?"chevron-right":"chevron-down")}<TaskAvatar name={g.name} src={g.avatar} size={24}/><span>{g.name}</span><span className="ml-auto text-xs font-normal text-[#697386]">{g.items.length} tarefa(s)</span></button></td></tr>}{!collapsed[groupKey]&&g.items.map(item=><tr key={item.projectKey+":"+item.id} className="hover:bg-[#FBFAFF]">
+     <td data-task-column="title" className="min-w-0 px-3 py-2"><button type="button" onClick={()=>openRow(item)} className="cursor-pointer rounded-md px-1 py-1 text-left text-[13px] font-medium leading-5 text-[#323B4D] no-underline transition-colors hover:bg-[#F7F7FB] hover:text-[#5949D1] focus-visible:outline-2 focus-visible:outline-[#6D35F5]">{item.title}</button>{item.assignments?.[0]?.relatedContentTitle&&<p className="mt-1 break-words px-1 text-xs text-[#525B70]">{item.assignments[0].relatedContentTitle}</p>}{!item.assignments&&item.description&&<p className="mt-1 flex items-center gap-1 text-[11px] text-[#697386]">{tabler("align-left",13)} Descrição disponível</p>}</td>
+     {columns.owner&&<td data-task-column="owner" className="px-3 py-2"><span title={item.owner} className="flex min-w-0 items-center gap-2 text-xs"><TaskAvatar name={item.owner??"Não atribuído"} src={item.ownerAvatarUrl} size={25}/><span className="truncate">{item.owner??"Não atribuído"}</span></span></td>}
+     {columns.status&&<td data-task-column="status" className="p-0">{statusControl(item)}</td>}
+     {columns.priority&&<td data-task-column="priority" className="p-0"><TaskPriorityCell value={item.priority}/></td>}
+     {columns.due&&<td data-task-column="due" className="px-3 py-2 text-xs text-[#525B70]"><span className="inline-flex items-center gap-2">{tabler("calendar-week",15)}{relativeDate(item.dueDate)}{item.assignments?.some(a=>isClientActionOverdue(a.status,a.dueDate,today()))&&<span className="ml-1 font-semibold text-[#9C3340]">{tabler("alert-circle",14)} Prazo vencido</span>}</span></td>}
     </tr>)}</Fragment>)}</tbody>
    </table></div>:
-   <div className="mt-4 flex gap-3 overflow-x-auto pb-3" aria-label="Quadro Kanban">{visibleStatuses.map(col=><section key={col.id} className="w-[258px] shrink-0 self-start rounded-xl border border-[#E9EDF3] bg-[#F7F8FA] p-2.5"><h3 className="mb-2 flex min-h-8 items-center justify-between gap-2 px-1 text-xs font-semibold text-[#475467]"><span className="inline-flex items-center gap-2"><span className="h-2 w-2 rounded-full" style={{backgroundColor:col.color}}/>{col.name}</span><span>{filtered.filter(x=>(x.status??"planned")===col.id).length}</span></h3><div className="space-y-2">{paged.filter(x=>(x.status??"planned")===col.id).map(item=><article key={item.projectKey+":"+item.id} className="rounded-xl border border-[#E2E6ED] bg-white p-3"><button type="button" onClick={()=>openRow(item)} className="w-full cursor-pointer text-left text-[13px] font-medium leading-5 text-[#283247] hover:text-[#6034B7]">{item.title}</button>{item.assignments?.[0]?.relatedContentTitle&&<p className="mt-1 break-words text-xs text-[#525B70]">{item.assignments[0].relatedContentTitle}</p>}{(item.assignments||item.approval)&&<p className="mt-1 text-xs text-[#697386]">{item.projectTitle}</p>}<div className="mt-1 text-xs">{statusControl(item)}</div>{item.description?.trim()&&<span aria-label="Descrição preenchida" title="Descrição preenchida" className="mt-2 inline-flex text-[#8B95A5]">{tabler("align-left")}</span>}<div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-[#EFF0F4] pt-2"><span title={item.owner||"Não atribuído"} className="inline-flex h-7 w-7 items-center justify-center">{item.owner?<TaskAvatar name={item.owner} src={item.ownerAvatarUrl} size={25}/>:tabler("user")}</span><span className="inline-flex min-h-7 items-center gap-1 rounded-md border border-[#E8EAF0] px-1.5 text-[11px] text-[#596579]">{tabler("calendar-week",14)}{relativeDate(item.dueDate)}{item.assignments?.some(a=>isClientActionOverdue(a.status,a.dueDate,today()))&&<span className="ml-1 font-semibold text-[#9C3340]">{tabler("alert-circle",14)} Prazo vencido</span>}</span><span className="ml-auto inline-flex items-center gap-1 text-[11px] font-medium" >{!item.priority?"—":<><TaskPriorityFlag priority={item.priority}/>{priorityInfo(item.priority).name}</>}</span></div></article>)}</div></section>)}</div>}
+   <div className="mt-4 flex gap-3 overflow-x-auto pb-3" aria-label="Quadro Kanban">{visibleStatuses.map(col=><section key={col.id} className="w-[258px] shrink-0 self-start rounded-xl border border-[#E9EDF3] bg-[#F7F8FA] p-2.5"><h3 className="mb-2 flex min-h-8 items-center justify-between gap-2 px-1 text-xs font-semibold text-[#475467]"><span className="inline-flex items-center gap-2"><span className="h-2 w-2 rounded-full" style={{backgroundColor:col.color}}/>{col.name}</span><span>{filtered.filter(x=>(x.status??"planned")===col.id).length}</span></h3><div className="space-y-2">{paged.filter(x=>(x.status??"planned")===col.id).map(item=><article key={item.projectKey+":"+item.id} className="rounded-xl border border-[#E2E6ED] bg-white p-3"><button type="button" onClick={()=>openRow(item)} className="w-full cursor-pointer text-left text-[13px] font-medium leading-5 text-[#283247] hover:text-[#6034B7]">{item.title}</button>{item.assignments?.[0]?.relatedContentTitle&&<p className="mt-1 break-words text-xs text-[#525B70]">{item.assignments[0].relatedContentTitle}</p>}{(item.assignments||item.approval)&&<p className="mt-1 text-xs text-[#697386]">{item.projectTitle}</p>}<div className="mt-1 text-xs">{statusControl(item,true)}</div>{item.description?.trim()&&<span aria-label="Descrição preenchida" title="Descrição preenchida" className="mt-2 inline-flex text-[#8B95A5]">{tabler("align-left")}</span>}<div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-[#EFF0F4] pt-2"><span title={item.owner||"Não atribuído"} className="inline-flex h-7 w-7 items-center justify-center">{item.owner?<TaskAvatar name={item.owner} src={item.ownerAvatarUrl} size={25}/>:tabler("user")}</span><span className="inline-flex min-h-7 items-center gap-1 rounded-md border border-[#E8EAF0] px-1.5 text-[11px] text-[#596579]">{tabler("calendar-week",14)}{relativeDate(item.dueDate)}{item.assignments?.some(a=>isClientActionOverdue(a.status,a.dueDate,today()))&&<span className="ml-1 font-semibold text-[#9C3340]">{tabler("alert-circle",14)} Prazo vencido</span>}</span><TaskPriorityCell value={item.priority} compact/></div></article>)}</div></section>)}</div>}
    {filtered.length>pageSize&&<nav aria-label="Paginação das tarefas" className="mt-4 flex justify-end gap-2"><button type="button" disabled={currentPage<=1} onClick={()=>setPage(v=>Math.max(1,v-1))} className="rounded-lg border px-3 py-2 text-xs disabled:opacity-40">Anterior</button><span className="py-2 text-xs">Página {currentPage} de {Math.ceil(filtered.length/pageSize)}</span><button type="button" disabled={currentPage>=Math.ceil(filtered.length/pageSize)} onClick={()=>setPage(v=>v+1)} className="rounded-lg border px-3 py-2 text-xs disabled:opacity-40">Próxima</button></nav>}
   </section>
   {selected?.assignments?.[0]&&assignmentUserId&&markStatus&&<ClientResponsibilityDialog

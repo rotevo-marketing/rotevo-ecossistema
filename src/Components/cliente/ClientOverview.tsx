@@ -7,7 +7,7 @@ import type {ClientWorkspace,PortalModule} from "@/lib/operations/model";
 import {loadOverviewDecisions} from "@/lib/overview/approvals";
 import {editorialCandidates,type ApprovalCenterRow,type OperationsProject,type OverviewDecision} from "@/lib/overview/model";
 import {usePortalRefresh} from "@/hooks/usePortalRefresh";
-import {ApprovalTaskCenter,DailyClientTaskCenters} from "./ProjectTimeline";
+import {DailyClientTaskCenters} from "./ProjectTimeline";
 import ClientMeetings from "./ClientMeetings";
 
 type Project=Pick<OperationsProject,"id"|"title"|"status"|"updated_at"|"data">&{clientAvatarUrl?:string|null};
@@ -50,16 +50,11 @@ export default function ClientOverview({projects,workspace,onNavigate,clientName
   <header className="py-2">
    <p className="flex items-center gap-2 text-xs font-medium text-[#697386]"><RotevoTablerIcon name="calendar-week" size={15} stroke={1.8}/> {datedLabel}</p>
    <h2 className="mt-2 text-[clamp(23px,2.3vw,32px)] font-semibold tracking-tight text-[#17172A]">{greeting}{greetingName?", "+greetingName:""}.</h2>
-   <p className="mt-2 max-w-xl text-[13px] leading-5 text-[#646C80]">Suas entregas, compromissos e decisões em um só lugar.</p>
+   <p className="mt-2 max-w-xl text-[13px] leading-5 text-[#646C80]">Suas tarefas e aprovações.</p>
   </header>
-  {(allowed("execution")||!!assignmentUserId)&&<DailyClientTaskCenters day={today} projects={projects} clientName={clientName} assigneeName={personName} assigneeAvatarUrl={personAvatarUrl} assignmentUserId={assignmentUserId} openModule={()=>onNavigate("execution")} openFilter={openTaskFilter}/>}
-  {contentAllowed&&<section aria-label="Fila de aprovações">
-   <ApprovalTaskCenter projects={projects} rows={approvals} clientName={clientName}/>
-   {(approvalsLoading||approvalsFailed)&&<p className="mt-2 text-xs" role="status">{approvalsLoading?"Consultando aprovações…":"Não foi possível consultar as aprovações."}</p>}
-  </section>}
-  {allowed("meetings")&&<section className={card} aria-label="Agenda">
-   <div className="mb-3 flex items-center justify-between gap-3"><h3 className="text-sm font-semibold">Agenda</h3><button type="button" onClick={()=>onNavigate("meetings")} className="text-xs font-semibold text-[#6533CF] hover:underline">Ver agenda</button></div>
-   <ClientMeetings projects={projects} embeddedCalendar/>
-  </section>}
+  <DailyClientTaskCenters day={today} projects={projects} clientName={clientName} assigneeName={personName} assigneeAvatarUrl={personAvatarUrl}
+   assignmentUserId={assignmentUserId} showTasks={allowed("execution")||!!assignmentUserId} openModule={()=>onNavigate("execution")}
+   openFilter={openTaskFilter} approvals={contentAllowed?approvals:undefined} approvalsUnknown={approvalsLoading||approvalsFailed}/>
+  {(approvalsLoading||approvalsFailed)&&<p className="text-xs" role="status">{approvalsLoading?"Consultando aprovações.":"Não foi possível consultar as aprovações."}</p>}
  </main>;
 }

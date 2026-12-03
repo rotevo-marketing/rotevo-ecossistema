@@ -4,6 +4,10 @@
 import type { ReactNode } from "react";
 
 const artwork: Record<string, ReactNode> = {
+  "calendar-due": <><path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z"/><path d="M16 3v4M8 3v4M4 11h16M12 14v3m0 2v.01"/></>,
+  "checklist": <><path d="M9 11l3 3l8 -8M20 12v6a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h9"/></>,
+  "list-details": <><path d="M13 5h8m-8 4h5m-5 6h8m-8 4h5M3 4m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1zM3 14m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"/></>,
+  "messages": <><path d="M21 14l-3 -3h-8a1 1 0 0 1 -1 -1v-6a1 1 0 0 1 1 -1h10a1 1 0 0 1 1 1zM15 15v2a1 1 0 0 1 -1 1h-8l-3 3v-10a1 1 0 0 1 1 -1h1"/></>,
   // Official Tabler Outline `stack` artwork, used as Layers in 02.01.
   "layers": <><path d="M12 6l-8 4l8 4l8 -4l-8 -4" /><path d="M4 14l8 4l8 -4" /></>,
   // Official Tabler Icons: refresh (MIT)
@@ -417,7 +421,7 @@ const artwork: Record<string, ReactNode> = {
   </>,
 };
 
-export type RotevoIconName = "refresh" | "briefcase" | "tools" | "stethoscope" | "shopping-cart" | "dna" | "package" | "boxing-glove" | "flexed-biceps" | "sun" | "moon" | "device-desktop" | "dots" | "archive" | "restore" | "external-link" | "menu-2" | "chevron-left" | "chevron-right" | "file-text" | "eye" | "chevron-down" | "chevron-up" | "arrow-left" | "check" | "bell" | "h-2" | "align-left" | "table" | "photo" | "chart-bar" | "bulb" | "arrows-split" | "number-123" | "folder-lock" | "key" | "logout" | "folder-open" | "lock" | "users" | "users-group" | "list-check" | "calendar" | "currency-dollar" | "rocket" | "alert-circle" | "lifebuoy" | "hourglass" | "clock" | "square-rounded-plus" | "search" | "filter" | "user-check" | "folder" | "arrows-sort" | "list" | "layout-kanban" | "calendar-week" | "flag" | "link" | "message-circle" | "circle-check" | "view-360-arrow" | "history" | "x" | "layout-dashboard" | "report" | "shopping-bag" | "filter-2-search" | "user" | "shape" | "target-arrow" | "brand-instagram" | "brand-youtube" | "brand-linkedin" | "speakerphone" | "chart-funnel" | "bolt" | "chart-pie" | "chart-dots-3" | "device-analytics" | "alert-square-rounded" | "timeline-event-text" | "calendar-heart";
+export type RotevoIconName = "calendar-due" | "checklist" | "list-details" | "messages" | "refresh" | "briefcase" | "tools" | "stethoscope" | "shopping-cart" | "dna" | "package" | "boxing-glove" | "flexed-biceps" | "sun" | "moon" | "device-desktop" | "dots" | "archive" | "restore" | "external-link" | "menu-2" | "chevron-left" | "chevron-right" | "file-text" | "eye" | "chevron-down" | "chevron-up" | "arrow-left" | "check" | "bell" | "h-2" | "align-left" | "table" | "photo" | "chart-bar" | "bulb" | "arrows-split" | "number-123" | "folder-lock" | "key" | "logout" | "folder-open" | "lock" | "users" | "users-group" | "list-check" | "calendar" | "currency-dollar" | "rocket" | "alert-circle" | "lifebuoy" | "hourglass" | "clock" | "square-rounded-plus" | "search" | "filter" | "user-check" | "folder" | "arrows-sort" | "list" | "layout-kanban" | "calendar-week" | "flag" | "link" | "message-circle" | "circle-check" | "view-360-arrow" | "history" | "x" | "layout-dashboard" | "report" | "shopping-bag" | "filter-2-search" | "user" | "shape" | "target-arrow" | "brand-instagram" | "brand-youtube" | "brand-linkedin" | "speakerphone" | "chart-funnel" | "bolt" | "chart-pie" | "chart-dots-3" | "device-analytics" | "alert-square-rounded" | "timeline-event-text" | "calendar-heart";
 
 export type RotevoContentIconName = "bold" | "italic" | "underline" | "strikethrough" | "align-center" | "align-right" | "list-numbers" | "unlink" | "arrow-back-up" | "arrow-forward-up" | "clear-formatting" | "heart-handshake" | "settings" | "gift" | "affiliate" | "receipt" | "arrow-right" | "align-justify" | "layers" | "wallet";
 

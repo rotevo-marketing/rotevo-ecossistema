@@ -1,10 +1,11 @@
 "use client";
+import {TaskStatusCell} from "@/Components/shared/TaskCenterCells";
 import {usePortalRefresh,announceOperationalChange} from "@/hooks/usePortalRefresh";
 
 import {useCallback,useEffect,useRef,useState} from "react";
 import {supabase} from "@/lib/supabase";
 import {request} from "@/lib/operations/api";
-import {canDeliverClientAction,clientJourneyLabels,safeClientActionSupportUrl,teamJourneyLabels,validGoogleDriveUrl,type ClientActionDetails} from "@/lib/workflow/clientActionsContract";
+import {canDeliverClientAction,clientActionColor,clientJourneyLabels,safeClientActionSupportUrl,teamJourneyLabels,validGoogleDriveUrl,type ClientActionDetails} from "@/lib/workflow/clientActionsContract";
 import {ClientActionDeliveries,moveClientAction} from "@/Components/shared/ClientActionJourney";
 
 type Project={id:string;title:string};
@@ -54,30 +55,16 @@ export const assignmentLabels:Record<string,string>={
 // Existing strategist callers use this export.
 export const assignmentStatusLabels=teamJourneyLabels;
 
-export function ClientActionStatusControl({item,userId,onDone,onStatus}:{item:ClientAssignment;userId:string;onDone:()=>void;onStatus:(id:string,status:string)=>void}){
- const [busy,setBusy]=useState(false);
- const [error,setError]=useState("");
- const pending=useRef(false);
- if(!canDeliverClientAction(item.status))return <span>{clientJourneyLabels[item.status]}</span>;
- async function start(){
-  if(pending.current)return;
-  pending.current=true;setBusy(true);setError("");
-  try{
-   const result=await moveClientAction(item,"in_progress",userId);
-   onStatus(item.id,result.status);
-  }catch(error){setError(error instanceof Error?error.message:"Não foi possível alterar a situação.");}
-  finally{pending.current=false;setBusy(false);}
- }
- return <div className="min-w-0">
-  <select aria-label={"Situação: "+(assignmentLabels[item.actionType]??assignmentLabels.custom)} disabled={busy}
-   className="max-w-full rounded border border-transparent bg-transparent py-1 text-sm font-semibold hover:border-current focus-visible:outline-2"
-   value={clientJourneyLabels[item.status]} onChange={event=>event.target.value==="Feito"?onDone():void start()}>
-   {item.status==="pending"&&<option>Pendente</option>}
-   <option>Em andamento</option><option>Feito</option>
-  </select>
-  {item.status==="correction_requested"&&<p className="text-xs font-semibold text-[#87521F]">Ajustes solicitados</p>}
-  {error&&<p role="alert" className="max-w-52 break-words text-xs text-[#9C3340]">{error}</p>}
- </div>;
+export function ClientActionStatusControl({item,userId,onDone,onStatus,compact=false}:{item:ClientAssignment;userId:string;onDone:()=>void;onStatus:(id:string,status:string)=>void;compact?:boolean}){
+ const choices=[];
+ if(item.status==="pending")choices.push({id:"start",label:"Em andamento",color:clientActionColor("in_progress"),run:async()=>{
+  const result=await moveClientAction(item,"in_progress",userId);
+  onStatus(item.id,result.status);
+ }});
+ if(canDeliverClientAction(item.status))choices.push({id:"deliver",label:"Feito",color:clientActionColor("submitted"),run:onDone});
+ return <TaskStatusCell label={"Situação: "+(assignmentLabels[item.actionType]??assignmentLabels.custom)}
+  value={clientJourneyLabels[item.status]+(item.status==="correction_requested"?" · Ajustes solicitados":"")}
+  color={clientActionColor(item.status)} choices={choices} compact={compact}/>;
 }
 
 const field="mt-1 block w-full rounded-lg border border-[#CFD4DF] p-2 text-sm";

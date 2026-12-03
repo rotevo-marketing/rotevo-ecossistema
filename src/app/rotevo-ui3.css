@@ -979,3 +979,34 @@ html[data-rotevo-appearance="dark"] .rv-ui3 {
  color:var(--rv-nav-text)!important;
 }
 .rv-ui3 .planning-view-switch {border-radius:0;background:transparent;}
+
+/* Issue 41 task grids. The portal shell and other module tables keep their own layout. */
+.rv41-client-table thead th:not([data-task-column="title"]) { width: 16%; }
+.rv41-client-table thead th[data-task-column="status"] { width: 20%; text-align: center; }
+.rv41-client-table :is(th,td), .rv41-team-table :is(th,td) { vertical-align: middle; }
+.rv41-client-table td[data-task-column="title"] { overflow-wrap: anywhere; }
+.rv41-team-table thead th { border-right: 0; }
+.rv41-team-table tbody tr:not(:last-child) { border-bottom: 1px solid #edf0f5; }
+.rv41-team-table { max-width: 100%; }
+@media (max-width: 767px) {
+ .rv41-client-table, .rv41-team-table { overflow: visible; }
+ .rv41-client-table table, .rv41-team-table table { display: block; min-width: 0 !important; }
+ .rv41-client-table tbody, .rv41-team-table tbody { display: block; }
+ .rv41-client-table thead, .rv41-team-table thead {
+   position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+ }
+ .rv41-team-table thead:focus-within {
+   position: static; display: block; width: auto; height: auto; clip-path: none;
+ }
+ .rv41-team-table colgroup { display: none; }
+ .rv41-client-table tbody tr, .rv41-team-table tbody tr {
+   display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: center; padding: 5px;
+ }
+ .rv41-client-table td, .rv41-team-table td { display: block; width: auto; min-width: 0; }
+ .rv41-client-table td:is([data-task-column="title"],[colspan]),
+ .rv41-team-table td:is([data-task-column="title"],[colspan]) { grid-column: 1/-1; }
+ .rv41-team-table td[data-task-column="selection"]:has(input:disabled) { display: none; }
+ .rv41-client-table td[data-task-column="status"], .rv41-team-table td[data-task-column="status"] { margin: 3px; }
+ .rv41-client-table td[data-task-column="status"] :is(button,span), .rv41-team-table td[data-task-column="status"] :is(button,span) { border-radius: 6px; }
+ .rv41-client-table .rv41-group, .rv41-team-table tr:has(td[colspan]) { padding: 0; }
+}

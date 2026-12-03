@@ -1,5 +1,6 @@
 "use client";
 
+import {RotevoTablerIcon} from "@/Components/RotevoTablerIcon";
 import {useCallback,useEffect,useRef,useState,type ReactNode} from "react";
 import {request} from "@/lib/operations/api";
 import {supabase} from "@/lib/supabase";
@@ -74,19 +75,19 @@ export function ClientActionJourney({projectId,assignmentId,status,children,acti
  const mobile=mobileTab??mobileFallback;
  const [side,setSide]=useState<"conversation"|"activity">("conversation");
  const open=(tab:JourneyTab)=>{(onMobileTabChange??setMobileFallback)(tab);if(tab!=="details")setSide(tab);};
- const btn=(active:boolean)=>"rounded-md px-3 py-2 text-sm font-semibold "+(active?"bg-[#F0EBFF] text-[#6034B7]":"text-[#525B70]");
+ const btn=(active:boolean)=>"inline-flex items-center gap-1.5 rounded-md px-2.5 py-2 text-sm font-semibold "+(active?"bg-[#F0EBFF] text-[#6034B7]":"text-[#525B70]");
  return <div className="flex min-h-0 flex-1 flex-col">
   <nav aria-label="Seções da responsabilidade" className="flex flex-wrap gap-1 border-b border-[#E3E7F0] px-3 py-2 lg:hidden">
    <button type="button" className={btn(mobile==="details")} aria-pressed={mobile==="details"} onClick={()=>open("details")}>Detalhes</button>
-   <button type="button" className={btn(mobile==="conversation")} aria-pressed={mobile==="conversation"} onClick={()=>open("conversation")}>Conversa</button>
-   <button type="button" className={btn(mobile==="activity")} aria-pressed={mobile==="activity"} onClick={()=>open("activity")}>Atividade</button>
+   <button type="button" className={btn(mobile==="conversation")} aria-pressed={mobile==="conversation"} onClick={()=>open("conversation")}><RotevoTablerIcon name="messages" size={16}/>Conversa</button>
+   <button type="button" className={btn(mobile==="activity")} aria-pressed={mobile==="activity"} onClick={()=>open("activity")}><RotevoTablerIcon name="history" size={16}/>Atividade</button>
   </nav>
   <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
    <div className={(mobile==="details"?"block":"hidden")+" min-h-0 min-w-0 space-y-5 overflow-y-auto p-4 sm:p-5 lg:block"}>{children}</div>
    <aside className={(mobile==="details"?"hidden":"block")+" min-h-0 min-w-0 overflow-y-auto p-4 lg:block lg:border-l lg:border-[#E3E7F0]"}>
     <nav aria-label="Conversa e histórico" className="mb-3 hidden gap-1 lg:flex">
-     <button type="button" className={btn(side==="conversation")} aria-pressed={side==="conversation"} onClick={()=>setSide("conversation")}>Conversa</button>
-     <button type="button" className={btn(side==="activity")} aria-pressed={side==="activity"} onClick={()=>setSide("activity")}>Atividade</button>
+     <button type="button" className={btn(side==="conversation")} aria-pressed={side==="conversation"} onClick={()=>setSide("conversation")}><RotevoTablerIcon name="messages" size={16}/>Conversa</button>
+     <button type="button" className={btn(side==="activity")} aria-pressed={side==="activity"} onClick={()=>setSide("activity")}><RotevoTablerIcon name="history" size={16}/>Atividade</button>
     </nav>
     <div className={(mobile==="conversation"?"block":"hidden")+" "+(side==="conversation"?"lg:block":"lg:hidden")}>
      {process.env.NEXT_PUBLIC_ROTEVO_COLLABORATION_ENABLED==="true"?

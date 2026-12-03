@@ -32,6 +32,7 @@ await must(service.from("profiles").insert({id:strategist.id,email:strategist.em
 await must(service.from("team_members").insert({user_id:strategist.id,display_name:"Estrategista sintético",role:"admin",active:true}),"team member");
 const recipient = await identity("recipient"), other = await identity("another");
 const date = new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+const past=new Date(Date.now()-86400000).toISOString().slice(0,10);
 const reference = "https://example.test/referencia", script = "https://example.test/roteiro";
 const deliveryUrl = "https://drive.google.com/file/d/entrega-sintetica/view";
 const topic = "Conteúdo sintético com materiais";
@@ -41,9 +42,9 @@ async function tenant(account,index){
  const id=randomUUID(),project=randomUUID();
  await must(service.from("clients").insert({id,name:"Conta sintética "+index,slug:"client-actions-"+index+"-"+seed}),"client");
  await must(service.rpc("rotevo_provision_client_profile",{p_user_id:account.id,p_client_id:id,p_full_name:"Cliente sintético "+index,p_email:account.email,p_enroll_notifications:true}),"linked client profile");
- await must(service.from("client_workspaces").insert({client_id:id,data:{modules:["execution","content"],contracts:[],folders:[]}}),"client workspace");
- const draft = {projectId:project,clientUserId:account.id,actionType:"custom",instructions:"Instrua a equipe.\nReferência: "+reference+"\nRoteiro: "+script,dueDate:date,requestKey:randomUUID()};
- await must(service.from("planning_projects").insert({id:project,client_id:id,title:"Projeto sintético "+index,slug:"project-"+index+"-"+seed,status:"draft",data:{portalModules:["execution","content"],editorialCalendar:index===1?[{id:"legacy",title:legacyTopic,version:"V01",channel:"Instagram",format:"Reels",status:"idea",publishDate:date,visibleToClient:true,preparedClientAction:draft}]:[],executionTimeline:[{id:"task-1",kind:"task",title:"TÍTULO INTERNO DA TAREFA",status:"planned",visibleToClient:false,dueDate:date}]}}),"project");
+ await must(service.from("client_workspaces").insert({client_id:id,data:{modules:["execution","content","meetings"],contracts:[],folders:[]}}),"client workspace");
+ const draft = {projectId:project,clientUserId:account.id,actionType:"custom",instructions:"Instrua a equipe.\nReferência: "+reference+"\nRoteiro: "+script,dueDate:past,requestKey:randomUUID()};
+ await must(service.from("planning_projects").insert({id:project,client_id:id,title:"Projeto sintético "+index,slug:"project-"+index+"-"+seed,status:"draft",data:{portalModules:["execution","content","meetings"],editorialCalendar:index===1?[{id:"legacy",title:legacyTopic,version:"V01",channel:"Instagram",format:"Reels",status:"idea",publishDate:date,visibleToClient:true,preparedClientAction:draft}]:[],executionTimeline:[{id:"task-1",kind:"task",title:"TÍTULO INTERNO DA TAREFA",status:"planned",visibleToClient:false,dueDate:date}]}}),"project");
  return {project,draft};
 }
 const first=await tenant(recipient,1);
@@ -86,6 +87,7 @@ async function login(actor,path){
  await page.waitForURL("**/"+path,{timeout:60000});
  return {page,context};
 }
+const choose=async(page,trigger,option)=>{await trigger.click();await page.getByRole("menuitem",{name:option,exact:true}).click();};
 const snap=(page,name,fullPage=true)=>page.screenshot({path:join(evidence,name+".png"),fullPage});
 try{
  const {page:admin}=await login(strategist,"admin");
@@ -265,11 +267,11 @@ try{
  const statusControl=panel.getByRole("combobox",{name:"Situação: Enviar material"});
  await statusControl.selectOption("Em andamento");
  await panel.getByRole("alert").filter({hasText:"Falha sintética de gravação"}).waitFor();
- assert.equal(await statusControl.inputValue(),"Pendente");
+ assert.match(await statusControl.getAttribute("aria-label"),/Pendente/);
  assert.equal(await taskStatus(),"pending");
  await client.unroute("**/api/workflow/client-actions");
  await panel.getByRole("button",{name:"Fechar",exact:true}).click();
- await client.getByRole("combobox",{name:"Situação: Enviar material",exact:true}).selectOption("Em andamento");
+ await choose(client,client.getByRole("button",{name:/^Situação: Enviar material/}),"Em andamento");
  await waitStatus("in_progress");
  await move(other,"in_progress","pending",403);
  await move(recipient,"in_review","in_progress",403);
@@ -277,7 +279,7 @@ try{
  assert.equal((await details(recipient)).details.history.filter(event=>event.kind==="started").length,1);
  await client.reload();
  await client.getByRole("navigation",{name:"Navegação do portal"}).getByRole("button",{name:"Tarefas",exact:true}).click();
- await client.getByRole("combobox",{name:"Situação: Enviar material",exact:true}).selectOption("Feito");
+ await choose(client,client.getByRole("button",{name:/^Situação: Enviar material/}),"Feito");
  await panel.getByLabel("Link do material",{exact:true}).waitFor();
  await panel.getByRole("button",{name:"Marcar como feito",exact:true}).click();
  assert.equal(await taskStatus(),"in_progress");
@@ -309,7 +311,14 @@ try{
  await menu.getByRole("button",{name:"Tarefas",exact:true}).click();
  const review=admin.locator("[data-ui3-client-review]").first();
  await review.getByRole("link",{name:"Abrir material enviado",exact:true}).waitFor();
- await review.getByRole("button",{name:"Iniciar revisão",exact:true}).click();
+ const teamTasks=admin.getByRole("region",{name:"Central de tarefas",exact:true});
+ await teamTasks.getByRole("columnheader",{name:"Projeto",exact:true}).waitFor();
+ const teamStatus=teamTasks.getByRole("button",{name:/^Situação de Enviar material.+Aguardando validação/});
+ await teamStatus.click();
+ await admin.getByRole("menuitem",{name:"Em revisão",exact:true}).waitFor();
+ await snap(admin,"estrategista-menu-situacao",false);
+ await admin.getByRole("menuitem",{name:"Em revisão",exact:true}).click();
+ await waitStatus("in_review");
  await review.getByText("Em revisão",{exact:true}).waitFor();
  await snap(admin,"estrategista-em-revisao");
  assert.equal(await taskStatus(),"in_review");
@@ -373,7 +382,7 @@ try{
  await client.getByRole("button",{name:"Kanban",exact:true}).click();
  await client.getByRole("heading",{name:/Feito/}).waitFor();
  const video=(await list(recipient)).assignments.find(item=>item.actionType==="record_video");
- await client.getByRole("combobox",{name:"Situação: Gravar vídeo",exact:true}).selectOption("Em andamento");
+ await choose(client,client.getByRole("button",{name:/^Situação: Gravar vídeo/}),"Em andamento");
  for(let i=0;i<20;i++){
   if((await list(recipient)).assignments.find(item=>item.id===video.id).status==="in_progress")break;
   await wait(300);
@@ -386,17 +395,24 @@ try{
  await indicators.getByRole("button",{name:/^Feitas\s+2$/}).waitFor();
  const validatedIndicator=indicators.getByRole("button",{name:/^Validadas\s+1$/});
  await validatedIndicator.waitFor();
+ const clientOverview=client.getByRole("main",{name:"Visão geral do cliente"});
+ assert.equal(await clientOverview.getByRole("region",{name:"Atribuídos a mim"}).count(),0);
+ assert.equal(await clientOverview.getByRole("region",{name:"Agenda"}).count(),0);
+ await overviewNav.getByRole("button",{name:"Reuniões",exact:true}).waitFor();
+ await clientOverview.getByRole("link",{name:/^Para hoje\s+1$/}).waitFor();
+ await clientOverview.getByRole("link",{name:/^Atrasadas\s+0$/}).waitFor();
  await snap(client,"cliente-visao-geral");
  await validatedIndicator.click();
  assert.equal(await client.getByRole("button",{name:"Concluídas",exact:true}).getAttribute("aria-pressed"),"true");
  await client.getByRole("button",{name:"Enviar material",exact:true}).waitFor();
- await admin.getByRole("button",{name:"Concluídas",exact:true}).click();
- await admin.getByRole("button",{name:/^Enviar material.+Conteúdo sintético com materiais/}).first().click();
- const teamDialog=admin.getByRole("dialog",{name:"Detalhes da atribuição"});
- await teamDialog.getByText("Conversa após validação",{exact:true}).waitFor();
  const completedAt=(await list(recipient)).assignments.find(row=>row.id===actionId).completedAt;
  assert.ok(completedAt);
- await teamDialog.getByLabel("Prioridade da responsabilidade").selectOption("urgent");
+ await admin.getByRole("button",{name:"Concluídas",exact:true}).click();
+ const priorityButton=teamTasks.getByRole("button",{name:/^Prioridade de Enviar material.+Alta/});
+ await priorityButton.click();
+ await admin.getByRole("menuitem",{name:"Urgente",exact:true}).waitFor();
+ await snap(admin,"estrategista-menu-prioridade",false);
+ await admin.getByRole("menuitem",{name:"Urgente",exact:true}).click();
  for(let attempt=0;attempt<15;attempt++){
   if((await teamList()).assignments.find(row=>row.id===actionId).priority==="urgent")break;
   await wait(250);
@@ -412,6 +428,9 @@ try{
  await panel.getByRole("img",{name:"Prioridade Urgente"}).waitFor();
  await snap(client,"cliente-prioridade-atualizada");
  await admin.bringToFront();
+ await admin.getByRole("button",{name:/^Enviar material.+Conteúdo sintético com materiais/}).first().click();
+ const teamDialog=admin.getByRole("dialog",{name:"Detalhes da atribuição"});
+ await teamDialog.getByText("Conversa após validação",{exact:true}).waitFor();
  await snap(admin,"estrategista-conversa");
  await admin.setViewportSize({width:390,height:844});
  await teamDialog.getByRole("button",{name:"Atividade",exact:true}).click();
@@ -426,6 +445,20 @@ try{
  await editor.getByRole("button",{name:"Salvar conteúdo",exact:true}).click();
  await editor.waitFor({state:"hidden"});
  assert.equal((await list(recipient)).assignments.length,countBeforePlainContent);
+ await menu.getByRole("button",{name:"Tarefas",exact:true}).click();
+ for(const width of [1920,1440,1280,1024,768,390]){
+  for(const [page,role] of [[client,"cliente"],[admin,"estrategista"]]){
+   await page.setViewportSize({width,height:900});
+   await page.getByRole("region",{name:"Central de tarefas",exact:true}).waitFor();
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),role+" "+width);
+   await snap(page,role+"-central-"+width,false);
+  }
+ }
+ await menu.getByRole("button",{name:/Visão geral/i}).click();
+ await admin.getByRole("region",{name:"Indicadores operacionais"}).waitFor();
+ await snap(admin,"estrategista-visao-geral-mobile",false);
+ await admin.setViewportSize({width:1440,height:960});
+ await snap(admin,"estrategista-visao-geral");
  report.push("Progresso persistente, falha recuperável, revisões, correções, reenvio e validação. Formatos de entrega e registros legados verificados.");
  report.push("Prioridade da atribuição persistida no rascunho, em tarefa e em conteúdo. Edição pela equipe preserva a data original de conclusão e produz evento visível ao cliente.");
  report.push("Conversa antes e depois da validação com histórico, deduplicação, aviso e isolamento. Lista, Kanban e modais a 390 px.");

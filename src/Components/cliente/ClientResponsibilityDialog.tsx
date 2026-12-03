@@ -7,9 +7,8 @@ import DialogFocus from "@/Components/ui/DialogFocus";
 import {ClientActionJourney,useClientActionDetails,type JourneyTab} from "@/Components/shared/ClientActionJourney";
 import ClientActionDeliveryPanel,{ClientActionStatusControl,type ClientAssignment} from "./ClientActionDeliveryPanel";
 import ClientActionInstructions from "./ClientActionInstructions";
-import {taskPriorityFlag} from "@/lib/operations/taskPriority";
-import TaskPriorityFlag from "@/Components/shared/TaskPriorityFlag";
-import {clientActionColor,isClientActionOverdue} from "@/lib/workflow/clientActionsContract";
+import {TaskPriorityCell} from "@/Components/shared/TaskCenterCells";
+import {isClientActionOverdue} from "@/lib/workflow/clientActionsContract";
 
 export default function ClientResponsibilityDialog({item,title,owner,avatar,userId,focusDelivery,onClose,onStatus,sharedChecklist}:{
  item:ClientAssignment;title:string;owner:string;avatar?:string;userId:string;focusDelivery:boolean;
@@ -41,9 +40,9 @@ export default function ClientResponsibilityDialog({item,title,owner,avatar,user
      <span className="inline-flex items-center gap-2"><RotevoTablerIcon name="folder" size={15}/>{item.projectTitle}</span>
      <span className="inline-flex items-center gap-2"><TaskAvatar name={owner} src={avatar} size={24}/>{owner}</span>
      <span className="inline-flex items-center gap-2"><RotevoTablerIcon name="calendar-week" size={15}/>{item.dueDate?item.dueDate.split("-").reverse().join("/"):"Sem prazo"}</span>
-     {priority&&<span className="inline-flex items-center gap-2"><TaskPriorityFlag priority={priority}/>{taskPriorityFlag(priority)?.name}</span>}
+     <TaskPriorityCell value={priority} compact/>
      {isClientActionOverdue(current.status,item.dueDate,day)&&<span className="inline-flex items-center gap-1 font-semibold text-[#9C3340]"><RotevoTablerIcon name="alert-circle" size={15}/> Prazo vencido</span>}
-     <div className="rounded-md px-2 py-1 text-[#090D1C]" style={{backgroundColor:clientActionColor(current.status)}}><ClientActionStatusControl item={current} userId={userId} onDone={openDelivery} onStatus={onStatus}/></div>
+     <ClientActionStatusControl item={current} userId={userId} onDone={openDelivery} onStatus={onStatus} compact/>
     </div>
    </header>
    <ClientActionJourney projectId={item.projectId} assignmentId={item.id} status={current.status} activity={details?.history} error={error} mobileTab={mobileTab} onMobileTabChange={setMobileTab}>

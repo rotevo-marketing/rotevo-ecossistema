@@ -1,0 +1,101 @@
+"use client";
+
+import {useEffect,useId,useRef,useState,type CSSProperties,type KeyboardEvent,type ReactNode} from "react";
+import {RotevoTablerIcon} from "@/Components/RotevoTablerIcon";
+import {taskPriorityFlag,taskPriorityFlags,type TaskPriority} from "@/lib/operations/taskPriority";
+import styles from "./TaskCenterCells.module.css";
+
+type Choice={id:string;label:string;color?:string;icon?:ReactNode;run:()=>void|Promise<void>};
+type CellProps={label:string;value:string;color?:string;icon?:ReactNode;choices?:Choice[];compact?:boolean};
+
+function CellMenu({label,value,color,icon,choices=[],compact}:CellProps){
+ const id=useId(), trigger=useRef<HTMLButtonElement>(null), menu=useRef<HTMLDivElement>(null);
+ const pending=useRef(false);
+ const [open,setOpen]=useState(false),[feedback,setFeedback]=useState<"busy"|"saved"|string>("");
+ const interactive=choices.length>0;
+ function close(restore=false){
+  menu.current?.hidePopover();
+  setOpen(false);
+  if(restore)trigger.current?.focus();
+ }
+ function show(last=false){
+  const anchor=trigger.current, popup=menu.current;
+  if(!anchor||!popup||pending.current)return;
+  if(popup.matches(":popover-open")){close(true);return;}
+  const rect=anchor.getBoundingClientRect();
+  const width=Math.min(250,window.innerWidth-16);
+  popup.style.width=width+"px";
+  popup.style.left=Math.max(8,Math.min(rect.left,window.innerWidth-width-8))+"px";
+  popup.showPopover();
+  const height=popup.offsetHeight;
+  popup.style.top=Math.max(8,Math.min(rect.bottom+4+height<=window.innerHeight-8?rect.bottom+4:rect.top-height-4,window.innerHeight-height-8))+"px";
+  setOpen(true);
+  const buttons=popup.querySelectorAll("button");
+  buttons[last?buttons.length-1:0]?.focus();
+ }
+ useEffect(()=>{
+  if(!open)return;
+  function outside(event:PointerEvent){if(!menu.current?.contains(event.target as Node)&&!trigger.current?.contains(event.target as Node))close();}
+  function moved(event:Event){if(!menu.current?.contains(event.target as Node))close(true);}
+  document.addEventListener("pointerdown",outside);
+  window.addEventListener("scroll",moved,true);
+  window.addEventListener("resize",moved);
+  return()=>{document.removeEventListener("pointerdown",outside);window.removeEventListener("scroll",moved,true);window.removeEventListener("resize",moved);};
+ },[open]);
+ useEffect(()=>{
+  if(feedback!=="saved")return;
+  const timer=window.setTimeout(()=>setFeedback(""),1600);
+  return()=>window.clearTimeout(timer);
+ },[feedback]);
+ function navigate(event:KeyboardEvent<HTMLDivElement>){
+  const buttons=Array.from(event.currentTarget.querySelectorAll("button"));
+  const current=buttons.indexOf(document.activeElement as HTMLButtonElement);
+  const next=event.key==="ArrowDown"?(current+1)%buttons.length:event.key==="ArrowUp"?(current+buttons.length-1)%buttons.length:event.key==="Home"?0:event.key==="End"?buttons.length-1:null;
+  if(next!==null){event.preventDefault();buttons[next]?.focus();}
+  if(event.key==="Escape"||event.key==="Tab"){
+   event.stopPropagation();
+   if(event.key==="Escape")event.preventDefault();
+   close(true);
+  }
+ }
+ async function select(choice:Choice){
+  if(pending.current)return;
+  close(true);
+  pending.current=true;
+  setFeedback("busy");
+  try{
+   const result=choice.run();
+   if(result){await result;setFeedback("saved");}else setFeedback("");
+  }catch(error){setFeedback(error instanceof Error?error.message:"Não foi possível salvar a alteração.");}
+  finally{pending.current=false;}
+ }
+ const display=<>{icon}<span>{value}</span>{feedback==="busy"&&<span className={styles.spinner} aria-hidden="true"/>}{feedback==="saved"&&<RotevoTablerIcon name="check" size={13}/>}</>;
+ const className=[styles.value,color?styles.status:styles.priority,compact?styles.compact:""].join(" ");
+ const style={"--task-status":color} as CSSProperties;
+ return <div className={styles.cell}>
+  {interactive?<button ref={trigger} type="button" className={className} style={style} aria-label={label+" · "+value} aria-controls={open?id:undefined}
+   aria-haspopup="menu" aria-expanded={open} aria-busy={feedback==="busy"} aria-disabled={feedback==="busy"||undefined} onClick={()=>show()}
+   onKeyDown={event=>{if(event.key==="ArrowDown"||event.key==="ArrowUp"){event.preventDefault();show(event.key==="ArrowUp");}}}>{display}</button>:
+   <span className={className} style={style}>{display}</span>}
+  {interactive&&<div ref={menu} id={id} popover="manual" role="menu" aria-label={label} className={styles.menu} onKeyDown={navigate}>
+   {choices.map(choice=><button key={choice.id} type="button" role="menuitem" onClick={()=>void select(choice)}>
+    {choice.color&&<span className={styles.swatch} style={{background:choice.color}} aria-hidden="true"/>}{choice.icon}<span>{choice.label}</span>
+   </button>)}
+  </div>}
+  {(feedback==="saved"||feedback==="busy")&&<span role="status" className="sr-only">{feedback==="saved"?"Alteração salva.":"Salvando alteração."}</span>}
+  {feedback&&feedback!=="saved"&&feedback!=="busy"&&<p role="alert" className="px-2 py-1 text-xs text-[#9C3340]">{feedback}</p>}
+ </div>;
+}
+
+export function TaskStatusCell(props:CellProps){return <CellMenu {...props}/>;}
+
+export function TaskPriorityCell({value,onChange,disabled,compact=false,label="Prioridade"}:{
+ value?:TaskPriority|null;onChange?:(priority:TaskPriority)=>void|Promise<void>;disabled?:boolean;compact?:boolean;label?:string;
+}){
+ const flag=taskPriorityFlag(value);
+ const icon=(color:string)=><span style={{color}}><RotevoTablerIcon name="flag" size={16} stroke={1.8}/></span>;
+ const choices=onChange&&!disabled?(Object.keys(taskPriorityFlags) as TaskPriority[]).filter(key=>key!==value).map(key=>({
+  id:key,label:taskPriorityFlags[key].name,icon:icon(taskPriorityFlags[key].color),run:()=>onChange(key)
+ })):[];
+ return <CellMenu label={label} compact={compact} value={flag?.name??(onChange?"Definir prioridade":"Sem prioridade")} icon={icon(flag?.color??"#788496")} choices={choices}/>;
+}

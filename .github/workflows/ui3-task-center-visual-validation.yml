@@ -1,0 +1,153 @@
+name: Task center visual refinement (isolated, no deployment)
+on:
+  push:
+    branches: [feat/ui3-task-center-visual-refinement]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: task-center-visual-refinement-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  locked-build:
+    if: github.repository == 'rotevo-marketing/rotevo-ecossistema' && github.ref == 'refs/heads/feat/ui3-task-center-visual-refinement'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: offline-build-placeholder
+      SUPABASE_SERVICE_ROLE_KEY: offline-build-placeholder
+      ROTEVO_GOOGLE_CALENDAR_ENABLED: 'false'
+      ROTEVO_NOTIFICATIONS_ENABLED: 'true'
+      NEXT_PUBLIC_ROTEVO_NOTIFICATIONS_ENABLED: 'true'
+      ROTEVO_CLIENT_ACTIONS_ENABLED: 'true'
+      NEXT_PUBLIC_ROTEVO_CLIENT_ACTIONS_ENABLED: 'true'
+      ROTEVO_COLLABORATION_ENABLED: 'true'
+      NEXT_PUBLIC_ROTEVO_COLLABORATION_ENABLED: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install exact lockfile
+        run: npm ci --no-audit --no-fund
+      - name: Verify workflow isolation
+        run: node --test scripts/security/ui3-portals-ci-safety.test.cjs
+      - name: Verify responsibility, editorial and portal contracts
+        run: node --test scripts/security/{ui3-client-action-contract,client-project-projection,editorial-channels,editorial-date-contract,ui3-editorial-ux-round,ui3-client-overview-contract,ui3-collaboration-guards}.test.mjs
+      - name: Verify TypeScript
+        run: npx --no-install tsc --noEmit
+      - name: Lint against deployed baseline
+        run: node scripts/security/ui3-client-responsibility-lint.mjs 63d6aa237b3e2033f38f99046c61860b777517a0
+      - name: Build production bundle with loopback placeholders
+        run: npm run build
+      - name: Verify dependency files and publication guard unchanged
+        run: git diff --exit-code 63d6aa237b3e2033f38f99046c61860b777517a0 HEAD -- package.json package-lock.json vercel.json supabase
+  authenticated-portals:
+    if: github.repository == 'rotevo-marketing/rotevo-ecossistema' && github.ref == 'refs/heads/feat/ui3-task-center-visual-refinement'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install exact application lockfile
+        run: npm ci --no-audit --no-fund
+      - name: Verify workflow isolation
+        run: node --test scripts/security/ui3-portals-ci-safety.test.cjs
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.121.0
+      - name: Install browser tools separately from application dependencies
+        timeout-minutes: 4
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/portal-browser-tools"
+          npm install --prefix "$RUNNER_TEMP/portal-browser-tools" --no-save --no-package-lock --fetch-timeout=45000 --fetch-retries=2 playwright@1.65.0
+          PLAYWRIGHT_DOWNLOAD_CONNECTION_TIMEOUT=45000 "$RUNNER_TEMP/portal-browser-tools/node_modules/.bin/playwright" install --only-shell chromium
+      - name: Prepare unlinked disposable local database
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/portal-final-local"
+          cd "$RUNNER_TEMP/portal-final-local"
+          supabase init --yes
+          cd "$GITHUB_WORKSPACE"
+          node scripts/security/ui3-portals-ci-prepare.mjs "$RUNNER_TEMP/portal-final-local" --responsibility-journey
+      - name: Start disposable local services
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/portal-final-local"
+          test ! -f supabase/.temp/project-ref
+          supabase start --exclude studio,mailpit,imgproxy,realtime,postgres-meta,edge-runtime,logflare,vector,supavisor
+          supabase status -o env > "$RUNNER_TEMP/portal-local.env"
+      - name: Validate responsibilities in authenticated synthetic portals
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +x
+          set -a
+          . "$RUNNER_TEMP/portal-local.env"
+          set +a
+          test "$API_URL" = 'http://127.0.0.1:54321'
+          test ! -f "$RUNNER_TEMP/portal-final-local/supabase/.temp/project-ref"
+          export NEXT_PUBLIC_SUPABASE_URL="$API_URL"
+          export NEXT_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY"
+          export SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
+          export ROTEVO_LOCAL_APP_URL='http://127.0.0.1:3000/'
+          export ROTEVO_LOCAL_API_TESTS='YES_LOCAL_ONLY'
+          export ROTEVO_BROWSER_TOOLS="$RUNNER_TEMP/portal-browser-tools"
+          export ROTEVO_TEAM_ACCESS_ENFORCEMENT_ENABLED='true'
+          export ROTEVO_NOTIFICATIONS_ENABLED='true'
+          export NEXT_PUBLIC_ROTEVO_NOTIFICATIONS_ENABLED='true'
+          export ROTEVO_NOTIFICATIONS_AUDIENCE='enabled_clients'
+          export ROTEVO_STRATEGIST_ASSIGNMENTS_ENABLED='true'
+          export NEXT_PUBLIC_ROTEVO_STRATEGIST_ASSIGNMENTS_ENABLED='true'
+          export ROTEVO_CLIENT_ACTIONS_ENABLED='true'
+          export NEXT_PUBLIC_ROTEVO_CLIENT_ACTIONS_ENABLED='true'
+          export ROTEVO_COLLABORATION_ENABLED='true'
+          export NEXT_PUBLIC_ROTEVO_COLLABORATION_ENABLED='true'
+          export ROTEVO_GOOGLE_CALENDAR_ENABLED='false'
+          export NEXT_PUBLIC_ROTEVO_GOOGLE_CALENDAR_ENABLED='true'
+          unset VERCEL_ENV SUPABASE_ACCESS_TOKEN
+          npm run build > "$RUNNER_TEMP/portal-build.log" 2>&1 || { tail -n 80 "$RUNNER_TEMP/portal-build.log"; exit 1; }
+          npm run start -- --hostname 127.0.0.1 > "$RUNNER_TEMP/portal-next.log" 2>&1 &
+          next_pid=$!
+          trap 'kill "$next_pid" 2>/dev/null || true' EXIT
+          ready=0
+          for i in $(seq 1 120); do
+            if curl -fsS --max-time 2 http://127.0.0.1:3000/ >/dev/null; then ready=1; break; fi
+            sleep 2
+          done
+          test "$ready" = 1
+          node scripts/security/ui3-client-responsibility-browser.mjs
+      - name: Preserve synthetic viewport evidence only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: task-center-visual-evidence
+          path: ${{ runner.temp }}/responsibility-evidence/
+          if-no-files-found: ignore
+          retention-days: 90
+      - name: Verify application lockfile and publication guard unchanged
+        if: always()
+        run: git diff --exit-code -- package.json package-lock.json vercel.json
+      - name: Stop disposable local services
+        if: always()
+        shell: bash
+        run: |
+          if [ -d "$RUNNER_TEMP/portal-final-local/supabase" ]; then
+            cd "$RUNNER_TEMP/portal-final-local"
+            supabase stop --no-backup || true
+          fi

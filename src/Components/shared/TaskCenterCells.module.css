@@ -1,0 +1,27 @@
+.cell { min-width: 0; }
+.value {
+ display: flex; align-items: center; gap: .45rem; min-height: 45px; width: 100%;
+ padding: .35rem .65rem; font-size: .75rem; font-weight: 650; line-height: 1.25;
+}
+.value:is(button) { cursor: pointer; }
+.value:focus-visible { outline: 2px solid #442b9a; outline-offset: -2px; }
+.value:is(button):hover { box-shadow: inset 0 0 0 100px rgb(20 21 34 / 6%); }
+.status { color: #0c101b; background: var(--task-status); text-align: center; justify-content: center; }
+.priority { color: #3e495d; }
+.priority > span:first-child { display: inline-flex; flex: none; }
+.compact { min-height: 32px; border-radius: 6px; width: fit-content; }
+.menu {
+ position: fixed; inset: auto; margin: 0; max-height: calc(100dvh - 16px); overflow: auto;
+ padding: 5px; border: 1px solid #dce1ea; border-radius: 10px; background: white; color: #252c3d;
+ box-shadow: 0 8px 28px rgb(25 31 54 / 16%);
+}
+.menu button {
+ width: 100%; min-height: 38px; display: flex; align-items: center; gap: 8px; padding: 6px 9px;
+ border-radius: 6px; text-align: left; cursor: pointer; font-size: .8125rem;
+}
+.menu button:is(:hover,:focus-visible) { background: #f2effa; }
+.menu button:focus-visible { outline: 2px solid #6846bd; outline-offset: -2px; }
+.swatch { flex: none; width: 18px; height: 14px; border-radius: 3px; }
+.spinner { width: 12px; height: 12px; flex: none; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }

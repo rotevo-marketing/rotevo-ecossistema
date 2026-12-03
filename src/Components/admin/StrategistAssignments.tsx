@@ -9,8 +9,8 @@ import ClientActionInstructions from "@/Components/cliente/ClientActionInstructi
 import DialogFocus from "@/Components/ui/DialogFocus";
 import {assignmentLabels,assignmentStatusLabels} from "@/Components/cliente/ClientActionDeliveryPanel";
 import ClientActionReviewPanel from "./ClientActionReviewPanel";
-import TaskPriorityFlag from "@/Components/shared/TaskPriorityFlag";
-import {taskPriorityFlag,taskPriorityFlags,type TaskPriority} from "@/lib/operations/taskPriority";
+import {TaskPriorityCell,TaskStatusCell} from "@/Components/shared/TaskCenterCells";
+import {type TaskPriority} from "@/lib/operations/taskPriority";
 import {clientActionColor} from "@/lib/workflow/clientActionsContract";
 
 type Project={id:string;title:string};
@@ -20,6 +20,32 @@ export type ProjectAssignment={
  clientUserId:string;responsible:string|null;actionType:string;instructions:string;dueDate:string|null;
  status:string;completedAt:string|null;deliveries:Delivery[];priority?:TaskPriority|null;
 };
+export async function setAssignmentPriority(item:ProjectAssignment,priority:TaskPriority,userId:string){
+ const result=await request<{assignment:{id:string;priority:TaskPriority}}>("/api/workflow/client-actions","PATCH",{
+  assignmentId:item.id,expectedPriority:item.priority??null,priority,expectedAuthorUserId:userId
+ });
+ return result.assignment;
+}
+
+export function StrategistStatusCell({item,title,userId,onPatch,onOpen,compact=false}:{item:ProjectAssignment;title:string;userId?:string|null;
+ onPatch:(id:string,patch:Partial<ProjectAssignment>)=>void;onOpen:()=>void;compact?:boolean;
+}){
+ const move=(next:"in_progress"|"in_review")=>async()=>{
+  if(!userId)return;
+  const result=await moveClientAction(item,next,userId);
+  onPatch(item.id,{status:result.status});
+ };
+ const choices=[];
+ if(userId&&item.status==="pending")choices.push({id:"start",label:"Em andamento",color:clientActionColor("in_progress",true),run:move("in_progress")});
+ if(userId&&item.status==="submitted")choices.push({id:"review",label:"Em revisão",color:clientActionColor("in_review",true),run:move("in_review")});
+ if(userId&&(item.status==="submitted"||item.status==="in_review")){
+  choices.push({id:"adjust",label:"Solicitar ajustes…",color:clientActionColor("correction_requested",true),run:onOpen});
+  choices.push({id:"validate",label:"Validar entrega…",color:clientActionColor("validated",true),run:onOpen});
+ }
+ if(userId&&item.status!=="validated"&&item.status!=="cancelled")choices.push({id:"cancel",label:"Cancelar responsabilidade…",color:clientActionColor("cancelled",true),run:onOpen});
+ return <TaskStatusCell label={"Situação de "+title} value={assignmentStatusLabels[item.status]??item.status} color={clientActionColor(item.status,true)} choices={choices} compact={compact}/>;
+}
+
 const noAssignments:ProjectAssignment[]=[];
 export function useStrategistAssignments(projects:Project[],enabled:boolean){
  const ids=useMemo(()=>projects.map(p=>p.id).sort().join("|"),[projects]);
@@ -62,7 +88,12 @@ export function useStrategistAssignments(projects:Project[],enabled:boolean){
  return {
   rows:enabled&&snapshot?.ids===ids?snapshot.rows:noAssignments,
   error:enabled&&snapshot?.ids===ids?snapshot.error:"",
-  refresh:()=>setRevision(value=>value+1)
+  loading:enabled&&!!ids&&snapshot?.ids!==ids,
+  patch:(id:string,patch:Partial<ProjectAssignment>)=>{
+   setSnapshot(prev=>prev?{...prev,rows:prev.rows.map(row=>row.id===id?{...row,...patch}:row)}:prev);
+   revalidate();
+  },
+  refresh:revalidate
  };
 }
 export function StrategistAssignmentDetails({items,project,client,title,onClose,onReviewed,onOpenResource,initialId}:{
@@ -84,8 +115,7 @@ export function StrategistAssignmentDetails({items,project,client,title,onClose,
     </div>
     <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
      <span>{project.title} · {item.responsible??client??"Cliente"} · {item.dueDate?.split("-").reverse().join("/")??"Sem prazo"}</span>
-     <span className="rounded-md px-2 py-1 font-medium text-[#090D1C]" style={{backgroundColor:clientActionColor(item.status,true)}}>{assignmentStatusLabels[item.status]}</span>
-     {item.priority&&<span className="inline-flex items-center gap-1"><TaskPriorityFlag priority={item.priority}/>{taskPriorityFlag(item.priority)?.name}</span>}
+     <TaskStatusCell label="Situação" value={assignmentStatusLabels[item.status]} color={clientActionColor(item.status,true)} compact/>
     </div>
     {items.length>1&&<label className="mt-2 block text-xs font-semibold">Responsabilidade
      <select className="ml-2 max-w-full rounded border p-1" value={item.id} onChange={event=>setActive(event.target.value)}>
@@ -132,12 +162,7 @@ function StrategistJourney({item,project,onReviewed,onOpenResource}:{
   finally{setBusy(false);}
  }
  return <ClientActionJourney projectId={project.id} assignmentId={item.id} status={status} activity={details?.history} error={error}>
-  <label className="block text-sm font-semibold">Prioridade da responsabilidade
-   <select className="mt-1 block max-w-full rounded-md border px-2 py-1" value={item.priority??""} disabled={busy} onChange={event=>void changePriority(event.target.value as TaskPriority)}>
-    {!item.priority&&<option value="" disabled>Sem prioridade registrada</option>}
-    {Object.entries(taskPriorityFlags).map(([value,flag])=><option key={value} value={value}>{flag.name}</option>)}
-   </select>
-  </label>
+  <TaskPriorityCell value={item.priority} label="Prioridade da responsabilidade" onChange={changePriority} disabled={busy} compact/>
   <ClientActionInstructions value={item.instructions}/>
   {onOpenResource&&<button type="button" className="rounded-lg border px-3 py-2 text-sm" onClick={onOpenResource}>Abrir registro original</button>}
   {details&&<section className="space-y-2">

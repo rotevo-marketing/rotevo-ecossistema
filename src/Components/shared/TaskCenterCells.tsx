@@ -36,7 +36,7 @@ function CellMenu({label,value,color,icon,choices=[],compact}:CellProps){
  useEffect(()=>{
   if(!open)return;
   function outside(event:PointerEvent){if(!menu.current?.contains(event.target as Node)&&!trigger.current?.contains(event.target as Node))close();}
-  function moved(event:Event){if(!menu.current?.contains(event.target as Node))close(true);}
+  function moved(event:Event){if(!(event.target instanceof Node)||!menu.current?.contains(event.target))close(true);}
   document.addEventListener("pointerdown",outside);
   window.addEventListener("scroll",moved,true);
   window.addEventListener("resize",moved);

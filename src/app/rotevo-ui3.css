@@ -984,6 +984,7 @@ html[data-rotevo-appearance="dark"] .rv-ui3 {
 .rv41-client-table thead th:not([data-task-column="title"]) { width: 16%; }
 .rv41-client-table thead th[data-task-column="status"] { width: 20%; text-align: center; }
 .rv41-client-table :is(th,td), .rv41-team-table :is(th,td) { vertical-align: middle; }
+.rv41-client-table td[data-task-column="status"], .rv41-team-table td[data-task-column="status"] { height: 1px; }
 .rv41-client-table td[data-task-column="title"] { overflow-wrap: anywhere; }
 .rv41-team-table thead th { border-right: 0; }
 .rv41-team-table tbody tr:not(:last-child) { border-bottom: 1px solid #edf0f5; }
@@ -1006,7 +1007,7 @@ html[data-rotevo-appearance="dark"] .rv-ui3 {
  .rv41-client-table td:is([data-task-column="title"],[colspan]),
  .rv41-team-table td:is([data-task-column="title"],[colspan]) { grid-column: 1/-1; }
  .rv41-team-table td[data-task-column="selection"]:has(input:disabled) { display: none; }
- .rv41-client-table td[data-task-column="status"], .rv41-team-table td[data-task-column="status"] { margin: 3px; }
+ .rv41-client-table td[data-task-column="status"], .rv41-team-table td[data-task-column="status"] { height: auto; margin: 3px; }
  .rv41-client-table td[data-task-column="status"] :is(button,span), .rv41-team-table td[data-task-column="status"] :is(button,span) { border-radius: 6px; }
  .rv41-client-table .rv41-group, .rv41-team-table tr:has(td[colspan]) { padding: 0; }
 }

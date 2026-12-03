@@ -27,8 +27,10 @@ export async function setAssignmentPriority(item:ProjectAssignment,priority:Task
  return result.assignment;
 }
 
+export type AssignmentIntent="adjust"|"validate"|"cancel";
+
 export function StrategistStatusCell({item,title,userId,onPatch,onOpen,compact=false}:{item:ProjectAssignment;title:string;userId?:string|null;
- onPatch:(id:string,patch:Partial<ProjectAssignment>)=>void;onOpen:()=>void;compact?:boolean;
+ onPatch:(id:string,patch:Partial<ProjectAssignment>)=>void;onOpen:(intent:AssignmentIntent)=>void;compact?:boolean;
 }){
  const move=(next:"in_progress"|"in_review")=>async()=>{
   if(!userId)return;
@@ -39,10 +41,10 @@ export function StrategistStatusCell({item,title,userId,onPatch,onOpen,compact=f
  if(userId&&item.status==="pending")choices.push({id:"start",label:"Em andamento",color:clientActionColor("in_progress",true),run:move("in_progress")});
  if(userId&&item.status==="submitted")choices.push({id:"review",label:"Em revisão",color:clientActionColor("in_review",true),run:move("in_review")});
  if(userId&&(item.status==="submitted"||item.status==="in_review")){
-  choices.push({id:"adjust",label:"Solicitar ajustes…",color:clientActionColor("correction_requested",true),run:onOpen});
-  choices.push({id:"validate",label:"Validar entrega…",color:clientActionColor("validated",true),run:onOpen});
+  choices.push({id:"adjust",label:"Solicitar ajustes…",color:clientActionColor("correction_requested",true),run:()=>onOpen("adjust")});
+  choices.push({id:"validate",label:"Validar entrega…",color:clientActionColor("validated",true),run:()=>onOpen("validate")});
  }
- if(userId&&item.status!=="validated"&&item.status!=="cancelled")choices.push({id:"cancel",label:"Cancelar responsabilidade…",color:clientActionColor("cancelled",true),run:onOpen});
+ if(userId&&item.status!=="validated"&&item.status!=="cancelled")choices.push({id:"cancel",label:"Cancelar responsabilidade…",color:clientActionColor("cancelled",true),run:()=>onOpen("cancel")});
  return <TaskStatusCell label={"Situação de "+title} value={assignmentStatusLabels[item.status]??item.status} color={clientActionColor(item.status,true)} choices={choices} compact={compact}/>;
 }
 
@@ -96,8 +98,8 @@ export function useStrategistAssignments(projects:Project[],enabled:boolean){
   refresh:revalidate
  };
 }
-export function StrategistAssignmentDetails({items,project,client,title,onClose,onReviewed,onOpenResource,initialId}:{
- items:ProjectAssignment[];initialId?:string;project:Project;client?:string;title:string;onClose:()=>void;onReviewed:()=>void;onOpenResource?:()=>void;
+export function StrategistAssignmentDetails({items,project,client,title,onClose,onReviewed,onOpenResource,initialId,intent}:{
+ items:ProjectAssignment[];initialId?:string;intent?:AssignmentIntent;project:Project;client?:string;title:string;onClose:()=>void;onReviewed:()=>void;onOpenResource?:()=>void;
 }){
  const [active,setActive]=useState(initialId??items[0]?.id);
  const item=items.find(row=>row.id===active)??items[0];
@@ -123,19 +125,19 @@ export function StrategistAssignmentDetails({items,project,client,title,onClose,
      </select>
     </label>}
    </header>
-   <StrategistJourney key={item.id} item={item} project={project} onReviewed={onReviewed} onOpenResource={onOpenResource}/>
+   <StrategistJourney key={item.id} item={item} project={project} onReviewed={onReviewed} onOpenResource={onOpenResource} intent={item.id===initialId?intent:undefined}/>
   </section>
  </div>;
 }
 
-function StrategistJourney({item,project,onReviewed,onOpenResource}:{
- item:ProjectAssignment;project:Project;onReviewed:()=>void;onOpenResource?:()=>void;
+function StrategistJourney({item,project,onReviewed,onOpenResource,intent}:{
+ item:ProjectAssignment;project:Project;onReviewed:()=>void;onOpenResource?:()=>void;intent?:AssignmentIntent;
 }){
  const {details,error}=useClientActionDetails(project.id,item.id);
  const status=details?.status??item.status;
  const [busy,setBusy]=useState(false);
  const [failure,setFailure]=useState("");
- const [confirmCancel,setConfirmCancel]=useState(false);
+ const [confirmCancel,setConfirmCancel]=useState(intent==="cancel");
  async function changePriority(next:TaskPriority){
   if(busy)return;
   setBusy(true);setFailure("");
@@ -169,7 +171,7 @@ function StrategistJourney({item,project,onReviewed,onOpenResource}:{
    <h3 className="text-sm font-semibold">Entregas do cliente</h3>
    {details.deliveries.length>0?<ClientActionDeliveries deliveries={details.deliveries}/>:<p className="text-sm text-[#697386]">Nenhuma entrega registrada.</p>}
   </section>}
-  {(status==="submitted"||status==="in_review")&&<ClientActionReviewPanel projects={[project]} assignmentId={item.id} onReviewed={onReviewed}/>}
+  {(status==="submitted"||status==="in_review")&&<ClientActionReviewPanel projects={[project]} assignmentId={item.id} onReviewed={onReviewed} focusAction={intent==="cancel"?undefined:intent}/>}
   {status==="pending"&&<button type="button" disabled={busy} onClick={()=>void move("in_progress")} className="rounded-lg border px-3 py-2 text-sm">Marcar em andamento</button>}
   {status!=="validated"&&status!=="cancelled"&&<div className="flex flex-wrap gap-2">
    <button type="button" disabled={busy} onClick={()=>confirmCancel?void move("cancelled"):setConfirmCancel(true)} className="rounded-lg border px-3 py-2 text-sm text-[#9C3340]">{confirmCancel?"Confirmar cancelamento":"Cancelar responsabilidade"}</button>

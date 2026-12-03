@@ -1,6 +1,6 @@
 "use client";
 import ClientActionInstructions from "@/Components/cliente/ClientActionInstructions";
-import {useEffect,useId,useMemo,useState} from "react";
+import {useEffect,useId,useMemo,useRef,useState} from "react";
 import {request} from "@/lib/operations/api";
 import {supabase} from "@/lib/supabase";
 import {RotevoTablerIcon} from "@/Components/RotevoTablerIcon";
@@ -27,8 +27,10 @@ const readableAction=(value:string)=>({
  * NEXT_PUBLIC_ROTEVO_CLIENT_ACTIONS_ENABLED and server ROTEVO_CLIENT_ACTIONS_ENABLED.
  * A client cannot gain team privileges by rendering this component.
  */
-export default function ClientActionReviewPanel({projects,assignmentId,onReviewed}:{projects:Project[];assignmentId?:string;onReviewed?:()=>void}){
+export default function ClientActionReviewPanel({projects,assignmentId,onReviewed,focusAction,onCount}:{projects:Project[];assignmentId?:string;onReviewed?:()=>void;focusAction?:"adjust"|"validate";onCount?:(value:number|"—")=>void}){
  const titleId=useId();
+ const region=useRef<HTMLElement>(null);
+ const focused=useRef(false);
  const [items,setItems]=useState<Review[]>([]);
  const [loading,setLoading]=useState(false);
  const [error,setError]=useState("");
@@ -79,6 +81,12 @@ export default function ClientActionReviewPanel({projects,assignmentId,onReviewe
  // Only project ID membership should cause a refetch. Changes in title are non-security metadata.
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[projectKey,revision,assignmentId]);
+ useEffect(()=>{onCount?.(loading||error?"—":items.length);},[onCount,loading,error,items.length]);
+ useEffect(()=>{
+  if(loading||!focusAction||!items.length||focused.current)return;
+  const target=region.current?.querySelector<HTMLElement>(focusAction==="adjust"?"textarea":"[data-review-validate]");
+  if(target){target.focus();focused.current=true;}
+ },[loading,focusAction,items.length]);
  async function decide(item:Review,decision:"in_review"|"validated"|"correction_requested"){
   if(working)return;
   const note=(feedback[item.submissionId]??"").trim();
@@ -107,7 +115,7 @@ export default function ClientActionReviewPanel({projects,assignmentId,onReviewe
   }catch(e){setError(e instanceof Error?e.message:"Não foi possível registrar a revisão.");}
   finally{setWorking(null);}
  }
- return <section data-ui3-client-review aria-labelledby={titleId}
+ return <section ref={region} data-ui3-client-review aria-labelledby={titleId}
   className="rounded-xl border border-[#E3E6ED] bg-white p-4">
   <div className="flex items-center justify-between gap-3">
    <div><h3 id={titleId} className="flex items-center gap-2 text-sm font-semibold text-[#263146]">
@@ -137,7 +145,7 @@ export default function ClientActionReviewPanel({projects,assignmentId,onReviewe
    <div className="flex flex-wrap gap-2">
     {item.status!=="in_review"&&<button type="button" disabled={!!working} onClick={()=>void decide(item,"in_review")}
      className="rounded-lg border border-[#D7C6FF] bg-[#F5F0FF] px-3 py-2 text-xs font-semibold text-[#6034B7] disabled:opacity-60">Iniciar revisão</button>}
-    <button type="button" disabled={!!working} onClick={()=>void decide(item,"validated")}
+    <button type="button" data-review-validate disabled={!!working} onClick={()=>void decide(item,"validated")}
      className="rounded-lg border border-[#9DCBAD] bg-[#F0FBF3] px-3 py-2 text-xs font-semibold text-[#176F40] disabled:opacity-60">Validar entrega</button>
     <button type="button" disabled={!!working} onClick={()=>void decide(item,"correction_requested")}
      className="rounded-lg border border-[#F0D5A5] bg-[#FFF8EC] px-3 py-2 text-xs font-semibold text-[#91590E] disabled:opacity-60">Solicitar ajustes</button>

@@ -459,7 +459,7 @@ try{
  await client.getByRole("navigation",{name:"Navegação do portal"}).getByRole("button",{name:"Tarefas",exact:true}).click();
  await client.getByRole("button",{name:"Concluídas",exact:true}).click();
  await client.getByRole("button",{name:"Enviar material",exact:true}).click();
- await panel.getByRole("img",{name:"Prioridade Urgente"}).waitFor();
+ await panel.getByText("Urgente",{exact:true}).waitFor();
  await snap(client,"cliente-prioridade-atualizada");
  await admin.bringToFront();
  await admin.getByRole("button",{name:/^Enviar material.+Conteúdo sintético com materiais/}).first().click();

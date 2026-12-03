@@ -24,7 +24,7 @@ import ProjectConversation from "@/Components/shared/ProjectConversation";
 import type {PreparedClientAction} from "@/lib/workflow/clientActionsContract";
 import {clientActionColor,isClientActionOverdue,teamJourneyLabels} from "@/lib/workflow/clientActionsContract";
 import ClientActionCreate from "@/Components/admin/ClientActionCreate";
-import {StrategistAssignmentDetails,StrategistStatusCell,setAssignmentPriority,useStrategistAssignments,type ProjectAssignment} from "./StrategistAssignments";
+import {StrategistAssignmentDetails,StrategistStatusCell,setAssignmentPriority,useStrategistAssignments,type AssignmentIntent,type ProjectAssignment} from "./StrategistAssignments";
 import {assignmentLabels} from "@/Components/cliente/ClientActionDeliveryPanel";
 import ClientActionReviewPanel from "@/Components/admin/ClientActionReviewPanel";
 type Client={id:string;name:string;slug:string;cover_image_url?:string|null};
@@ -129,13 +129,13 @@ export function DailyTaskCenters({day,userId,onOpenTasks,approvals,...props}:Pro
  const assignmentRows=sources.assignmentSource.rows.filter(row=>props.projects.some(project=>project.id===row.projectId&&activeProject(project)));
  const overviewStates=["pending","in_progress","submitted","in_review","correction_requested","validated"] as const;
  const dueCount=(deadline:Scope["deadline"])=>props.projects.reduce((count,project)=>count+(project.data?.executionTimeline??[]).filter(task=>ownDeadline(project,task,{title:"",day,deadline,userId,anchor:""})).length,0);
- const reviewCount=assignmentRows.filter(row=>row.status==="submitted"||row.status==="in_review").length;
+ const [reviewCount,setReviewCount]=useState<number|"—">("—");
  const unknown=sources.assignmentSource.loading||!!sources.assignmentSource.error;
  return <>
   <section aria-label="Indicadores operacionais" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
    <OperationalMetric title="Para hoje" icon="calendar-due" color="#2458C6" value={dueCount("today")} href="#team-today"/>
    <OperationalMetric title="Atrasadas" icon="alert-circle" color="#C91C29" value={dueCount("overdue")} href="#team-overdue" emphasized/>
-   <OperationalMetric title="Aprovações" icon="checklist" color="#885A07" value={unknown?"—":reviewCount} href="#team-approvals"/>
+   <OperationalMetric title="Aprovações" icon="checklist" color="#885A07" value={reviewCount} href="#team-approvals"/>
   </section>
   <section aria-label="Responsabilidades dos clientes" className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
    {overviewStates.map(status=><OperationalMetric key={status} title={teamJourneyLabels[status]} icon={status==="validated"?"circle-check":"list-check"}
@@ -144,7 +144,7 @@ export function DailyTaskCenters({day,userId,onOpenTasks,approvals,...props}:Pro
   </section>
   <TaskCenter {...props} sources={sources} scope={{title:"Para hoje",deadline:"today",day,userId,onOpenTasks,anchor:"team-today"}}/>
   <TaskCenter {...props} sources={sources} scope={{title:"Atrasadas",deadline:"overdue",day,userId,onOpenTasks,anchor:"team-overdue"}}/>
-  <div id="team-approvals" tabIndex={-1} className="scroll-mt-4"><ClientActionReviewPanel projects={props.projects.filter(activeProject)} onReviewed={sources.assignmentSource.refresh}/></div>
+  <div id="team-approvals" tabIndex={-1} className="scroll-mt-4"><ClientActionReviewPanel projects={props.projects.filter(activeProject)} onReviewed={sources.assignmentSource.refresh} onCount={setReviewCount}/></div>
   {!!approvals.length&&<TaskCenter {...props} sources={sources} approvals={approvals}/>}
  </>;
 }
@@ -230,7 +230,7 @@ function TaskCenter({projects,onChanged,onOpenContent,onOpenAssignedContent,noti
   }
   return [...rows.values()];
  },[tasks,projects,assignmentSource.rows,approvals,scope]);
- const [inlineAssignmentId,setInlineAssignmentId]=useState<string>();
+ const [inlineAssignment,setInlineAssignment]=useState<{id:string;intent:AssignmentIntent}>();
  const assignmentDetail=displayTasks.find(item=>keyOf(item)===assignmentKey);
  const selected=tasks.find(x=>x.project.id+":"+x.task.id===detailKey);
  const openDetails=(x:Item)=>{
@@ -379,13 +379,13 @@ function TaskCenter({projects,onChanged,onOpenContent,onOpenAssignedContent,noti
  const reset=()=>{setPage(1);setProjectId("all");setOwner("all");setStatus("all");setPriority("all");setDeadline("all");setPeriodMode("due");setPeriodMonth("");setQuery("");setMineOnly(false);};
  const overdue=displayTasks.filter(x=>!x.task.archivedAt&&!x.task.deletedAt&&x.task.dueDate&&x.task.dueDate<today()&&isOpen(x.task)).length;
  const todayCount=displayTasks.filter(x=>!x.task.archivedAt&&!x.task.deletedAt&&x.task.dueDate===today()&&isOpen(x.task)).length;
- const statusOptions=statuses.map(s=>({value:s.id,label:s.name,color:({planned:"#8E9BAF",in_progress:"#4D96E8",blocked:"#F2AA39",completed:"#12A66C",cancelled:"#B57A89"} as Record<Status,string>)[s.id]}));
+ const statusOptions=statuses.map(s=>({value:s.id,label:s.name,color:clientActionColor(({planned:"pending",in_progress:"in_progress",blocked:"submitted",completed:"validated",cancelled:"cancelled"} as const)[s.id])}));
 
  const inlineStatus=(item:Item,compact=false)=>{
   const {project,task,approval}=item;
   const assigned=primaryAssignment(item.assignments);
   if(assigned)return <StrategistStatusCell item={assigned} title={task.title} userId={currentUserId}
-   onPatch={assignmentSource.patch} compact={compact} onOpen={()=>{setInlineAssignmentId(assigned.id);setAssignmentKey(keyOf(item));}}/>;
+   onPatch={assignmentSource.patch} compact={compact} onOpen={intent=>{setInlineAssignment({id:assigned.id,intent});setAssignmentKey(keyOf(item));}}/>;
   const current=statusOptions.find(option=>option.value===(task.status??"planned"))??statusOptions[0];
   const editable=!approval&&!working&&!task.archivedAt&&!task.deletedAt;
   return <TaskStatusCell label={"Situação de "+task.title} value={approval?approvalPhaseLabels[approval.phase]:current.label} color={current.color}
@@ -473,8 +473,8 @@ function TaskCenter({projects,onChanged,onOpenContent,onOpenAssignedContent,noti
     </div><div className="mt-4 flex justify-end gap-2"><button type="button" disabled={!!working} className={buttonClass} onClick={()=>setCreating(false)}>Cancelar</button><button type="button" disabled={!!working||projects.length===0} className="rounded-lg bg-[#0B142A] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50" onClick={()=>void createTask()}>{working?"Salvando...":"Criar tarefa"}</button></div></section></div>}
    {assignmentSource.error&&<p role="status" className="mt-2 text-xs text-[#697386]">{assignmentSource.error}</p>}
    {assignmentDetail?.assignments&&<StrategistAssignmentDetails
-    items={assignmentDetail.assignments} initialId={inlineAssignmentId??(notificationTask?.assignment&&assignmentDetail.assignments.some(item=>item.id===notificationTask.taskId)?notificationTask.taskId:undefined)} project={assignmentDetail.project} client={assignmentDetail.client?.name}
-    title={assignmentDetail.task.title} onClose={()=>{setAssignmentKey(null);setInlineAssignmentId(undefined);}} onReviewed={assignmentSource.refresh}
+    items={assignmentDetail.assignments} intent={inlineAssignment?.intent} initialId={inlineAssignment?.id??(notificationTask?.assignment&&assignmentDetail.assignments.some(item=>item.id===notificationTask.taskId)?notificationTask.taskId:undefined)} project={assignmentDetail.project} client={assignmentDetail.client?.name}
+    title={assignmentDetail.task.title} onClose={()=>{setAssignmentKey(null);setInlineAssignment(undefined);}} onReviewed={assignmentSource.refresh}
     onOpenResource={assignmentDetail.originalTask?()=>{setAssignmentKey(null);openDetails({...assignmentDetail,task:assignmentDetail.originalTask!});}:
       assignmentDetail.assignments[0].resourceType==="content"&&onOpenAssignedContent?
       ()=>onOpenAssignedContent(assignmentDetail.project.id,assignmentDetail.assignments![0].resourceId):undefined}/>}

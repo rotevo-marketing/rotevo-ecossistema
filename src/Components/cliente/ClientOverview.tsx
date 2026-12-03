@@ -16,24 +16,42 @@ export default function ClientOverview({projects,workspace,onNavigate,clientName
  const contentAllowed=allowed("content");
  const designatedWorkflow=process.env.NEXT_PUBLIC_ROTEVO_WORKFLOW_APPROVALS_ENABLED==="true";
  const candidates=editorialCandidates(projects);
- const eligibilityUnknown=contentAllowed&&designatedWorkflow&&candidates.length>0;
+
  const [revision,setRevision]=useState(0);
  usePortalRefresh(()=>setRevision(value=>value+1),contentAllowed);
- const decisionKey=JSON.stringify([projects.map(p=>[p.id,p.updated_at]),revision,contentAllowed]);
- const [result,setResult]=useState<{key:string;rows:OverviewDecision[];failed:boolean}|null>(null);
+ const decisionKey=JSON.stringify([projects.map(p=>[p.id,p.updated_at]),revision,contentAllowed,assignmentUserId,designatedWorkflow]);
+ const [result,setResult]=useState<{key:string;rows:OverviewDecision[];eligible?:Omit<ApprovalCenterRow,"open">[];failed:boolean}|null>(null);
 
  useEffect(()=>{
-  if(!contentAllowed||designatedWorkflow)return;
+  if(!contentAllowed)return;
   let active=true;
+  if(designatedWorkflow){
+   async function loadEligible(){
+    const eligible:Omit<ApprovalCenterRow,"open">[]=[];
+    for(const project of projects){
+     const {data,error}=await supabase.rpc("rotevo_editorial_pending_for_self",{p_project_id:project.id});
+     if(!active)return;
+     if(error||!Array.isArray(data))throw Error("Consulta indisponível");
+     for(const row of data){
+      if(typeof row.id!=="string"||typeof row.title!=="string"||typeof row.version!=="string"||!["idea","final"].includes(row.phase))throw Error("Resposta inválida");
+      eligible.push({id:row.id,projectId:project.id,title:row.title,phase:row.phase,priority:row.priority??undefined,dueDate:row.dueDate??undefined});
+     }
+    }
+    if(active)setResult({key:decisionKey,rows:[],eligible,failed:false});
+   }
+   void loadEligible().catch(()=>{if(active)setResult({key:decisionKey,rows:[],failed:true});});
+   return()=>{active=false;};
+  }
   void loadOverviewDecisions(supabase,projects)
    .then(rows=>{if(active)setResult({key:decisionKey,rows,failed:false});})
    .catch(()=>{if(active)setResult({key:decisionKey,rows:[],failed:true});});
   return()=>{active=false;};
  },[decisionKey,contentAllowed,designatedWorkflow,projects]);
 
- const approvalsLoading=contentAllowed&&!designatedWorkflow&&result?.key!==decisionKey;
+ const approvalsLoading=contentAllowed&&result?.key!==decisionKey;
  const approvalsFailed=contentAllowed&&result?.key===decisionKey&&result.failed;
- const approvals:ApprovalCenterRow[]=result?.key===decisionKey&&!result.failed&&!designatedWorkflow?candidates.flatMap(({project,item})=>{
+ const eligibilityUnknown=designatedWorkflow&&approvalsFailed;
+ const approvals:ApprovalCenterRow[]=designatedWorkflow&&result?.key===decisionKey&&!result.failed?(result.eligible??[]).map(row=>({...row,open:()=>onNavigate("content",row.projectId,row.id)})):result?.key===decisionKey&&!result.failed&&!designatedWorkflow?candidates.flatMap(({project,item})=>{
   const phase=item.status==="idea_pending"?"idea":"final";
   if(result.rows.some(row=>row.project_id===project.id&&row.content_id===item.id&&row.content_version===(item.version??"")&&row.phase===phase))return [];
   return [{id:item.id,projectId:project.id,title:item.title,phase,priority:item.priority,dueDate:item.publishDate,open:()=>onNavigate("content",project.id,item.id)}];

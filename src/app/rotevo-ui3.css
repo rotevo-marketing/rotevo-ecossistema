@@ -980,6 +980,8 @@ html[data-rotevo-appearance="dark"] .rv-ui3 {
 }
 .rv-ui3 .planning-view-switch {border-radius:0;background:transparent;}
 
+/* Reset portal skin padding on the actual status cell, also on tall wrapped rows. */
+.rv-ui3 :is(.rv41-client-table,.rv41-team-table) td[data-task-column="status"] { padding: 0 !important; }
 /* Issue 41 task grids. The portal shell and other module tables keep their own layout. */
 .rv41-client-table thead th:not([data-task-column="title"]) { width: 16%; }
 .rv41-client-table thead th[data-task-column="status"] { width: 20%; text-align: center; }
@@ -1011,6 +1013,5 @@ html[data-rotevo-appearance="dark"] .rv-ui3 {
  .rv41-team-table td:is([data-task-column="title"],[colspan]) { grid-column: 1/-1; }
  .rv41-team-table td[data-task-column="selection"]:has(input:disabled) { display: none; }
  .rv41-client-table td[data-task-column="status"], .rv41-team-table td[data-task-column="status"] { height: auto; margin: 3px; }
- .rv41-client-table td[data-task-column="status"] :is(button,span), .rv41-team-table td[data-task-column="status"] :is(button,span) { border-radius: 6px; }
  .rv41-client-table .rv41-group, .rv41-team-table tr:has(td[colspan]) { padding: 0; }
 }

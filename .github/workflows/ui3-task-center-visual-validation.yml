@@ -84,6 +84,9 @@ jobs:
           supabase init --yes
           cd "$GITHUB_WORKSPACE"
           node scripts/security/ui3-portals-ci-prepare.mjs "$RUNNER_TEMP/portal-final-local" --responsibility-journey
+          cp docs/security/sql/ui3-designated-editorial-approvers-PROPOSAL-ONLY.sql "$RUNNER_TEMP/portal-final-local/supabase/migrations/20261203102800_designations.sql"
+          cp docs/security/sql/ui3-editorial-designate-approver-rpc-PROPOSAL-ONLY.sql "$RUNNER_TEMP/portal-final-local/supabase/migrations/20261203102900_designate.sql"
+          cp docs/security/sql/ui3-eligible-editorial-approvals-issue41.sql "$RUNNER_TEMP/portal-final-local/supabase/migrations/20261203103000_issue41_read.sql"
       - name: Start disposable local services
         shell: bash
         run: |
@@ -120,6 +123,7 @@ jobs:
           export NEXT_PUBLIC_ROTEVO_COLLABORATION_ENABLED='true'
           export ROTEVO_GOOGLE_CALENDAR_ENABLED='false'
           export NEXT_PUBLIC_ROTEVO_GOOGLE_CALENDAR_ENABLED='true'
+          export NEXT_PUBLIC_ROTEVO_WORKFLOW_APPROVALS_ENABLED='true'
           unset VERCEL_ENV SUPABASE_ACCESS_TOKEN
           npm run build > "$RUNNER_TEMP/portal-build.log" 2>&1 || { tail -n 80 "$RUNNER_TEMP/portal-build.log"; exit 1; }
           npm run start -- --hostname 127.0.0.1 > "$RUNNER_TEMP/portal-next.log" 2>&1 &
@@ -136,7 +140,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: task-center-visual-evidence
+          name: task-center-visual-evidence-${{ github.sha }}
           path: ${{ runner.temp }}/responsibility-evidence/
           if-no-files-found: ignore
           retention-days: 90

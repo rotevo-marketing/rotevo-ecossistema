@@ -17,6 +17,17 @@ function placeMenu(anchor:HTMLElement,popup:HTMLElement){
 
 type CellProps={label:string;value:string;color?:string;icon?:ReactNode;choices?:Choice[];compact?:boolean};
 
+// Prefer white when it meets WCAG AA, otherwise black always clears 4.5:1.
+function statusStyle(color?:string):CSSProperties | undefined {
+ if(!color)return undefined;
+ const channels=[1,3,5].map(start=>{
+  const srgb=parseInt(color.slice(start,start+2),16)/255;
+  return srgb<=0.04045?srgb/12.92:((srgb+0.055)/1.055)**2.4;
+ });
+ const luminance=0.2126*channels[0]+0.7152*channels[1]+0.0722*channels[2];
+ return {"--task-status":color,"--task-status-foreground":1.05/(luminance+0.05)>=4.5?"#fff":"#000"} as CSSProperties;
+}
+
 function CellMenu({label,value,color,icon,choices=[],compact}:CellProps){
  const id=useId(), trigger=useRef<HTMLButtonElement>(null), menu=useRef<HTMLDivElement>(null);
  const pending=useRef(false);
@@ -76,15 +87,15 @@ function CellMenu({label,value,color,icon,choices=[],compact}:CellProps){
  }
  const display=<>{icon}<span>{value}</span>{feedback==="busy"&&<span className={styles.spinner} aria-hidden="true"/>}{feedback==="saved"&&<RotevoTablerIcon name="check" size={13}/>}</>;
  const className=[styles.value,color?styles.status:styles.priority,compact?styles.compact:""].join(" ");
- const style={"--task-status":color,"--task-status-foreground":color==="#4275C5"||color==="#8059CE"?"white":undefined} as CSSProperties;
+ const style=statusStyle(color);
  return <div className={styles.cell}>
   {interactive?<button ref={trigger} type="button" className={className} style={style} aria-label={label+" · "+value} aria-controls={open?id:undefined}
    aria-haspopup="menu" aria-expanded={open} aria-busy={feedback==="busy"} aria-disabled={feedback==="busy"||undefined} onClick={()=>show()}
    onKeyDown={event=>{if(event.key==="ArrowDown"||event.key==="ArrowUp"){event.preventDefault();show(event.key==="ArrowUp");}}}>{display}</button>:
    <span className={className} style={style}>{display}</span>}
   {interactive&&<div ref={menu} id={id} popover="manual" role="menu" aria-label={label} className={styles.menu} onKeyDown={navigate}>
-   {choices.map(choice=><button key={choice.id} type="button" role="menuitem" onClick={()=>void select(choice)}>
-    {choice.color&&<span className={styles.swatch} style={{background:choice.color}} aria-hidden="true"/>}{choice.icon}<span>{choice.label}</span>
+   {choices.map(choice=><button key={choice.id} type="button" role="menuitem" className={choice.color?styles.statusOption:undefined} style={statusStyle(choice.color)} onClick={()=>void select(choice)}>
+    {choice.icon}<span>{choice.label}</span>
    </button>)}
   </div>}
   {(feedback==="saved"||feedback==="busy")&&<span role="status" className="sr-only">{feedback==="saved"?"Alteração salva.":"Salvando alteração."}</span>}

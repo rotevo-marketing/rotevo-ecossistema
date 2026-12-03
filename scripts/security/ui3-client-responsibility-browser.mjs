@@ -45,7 +45,7 @@ async function tenant(account,index){
  await must(service.from("client_workspaces").insert({client_id:id,data:{modules:["execution","content","meetings"],contracts:[],folders:[]}}),"client workspace");
  const draft = {projectId:project,clientUserId:account.id,actionType:"custom",instructions:"Instrua a equipe.\nReferência: "+reference+"\nRoteiro: "+script,dueDate:past,requestKey:randomUUID()};
  await must(service.from("planning_projects").insert({id:project,client_id:id,title:"Projeto sintético "+index,slug:"project-"+index+"-"+seed,status:"draft",data:{portalModules:["execution","content","meetings"],editorialCalendar:index===1?[{id:"legacy",title:legacyTopic,version:"V01",channel:"Instagram",format:"Reels",status:"idea",publishDate:date,visibleToClient:true,preparedClientAction:draft},{id:"approval-fixture",title:"Material sintético para aprovar",version:"V01",channel:"Instagram",format:"Reels",status:"awaiting_client",publishDate:past,visibleToClient:true}]:[],executionTimeline:[{id:"task-1",kind:"task",title:"TÍTULO INTERNO DA TAREFA",status:"planned",visibleToClient:false,ownerUserId:strategist.id,owner:"Estrategista sintético",dueDate:index===1?date:past}]}}),"project");
- return {project,draft};
+ return {project,draft,clientId:id};
 }
 const first=await tenant(recipient,1);
 await tenant(other,2);
@@ -93,7 +93,7 @@ const snap=(page,name,fullPage=true)=>page.screenshot({path:join(evidence,name+"
 async function preservePreview(){
  const preview=await browser.newPage({viewport:{width:1080,height:650}});
  try{
-  const names=["cliente-visao-geral-com-atraso","estrategista-visao-geral","cliente-menu-situacao","estrategista-menu-situacao","estrategista-menu-prioridade","cliente-central-390","estrategista-central-390","cliente-materiais-mobile"];
+  const names=["cliente-kanban","estrategista-kanban","cliente-aprovacoes","cliente-central-1440","estrategista-central-1440","cliente-visao-geral-com-atraso","estrategista-visao-geral","cliente-menu-situacao","estrategista-menu-situacao","estrategista-menu-prioridade","cliente-central-390","estrategista-central-390","cliente-materiais-mobile"];
   for(const name of names){
    const bytes=await readFile(join(evidence,name+".png")).catch(()=>null);
    if(!bytes)continue;
@@ -300,6 +300,7 @@ try{
  await earlyOverview.getByRole("region",{name:"Atrasadas",exact:true}).getByText(legacyTopic,{exact:true}).waitFor();
  await earlyOverview.getByRole("link",{name:/^Aprovações\s+1$/}).waitFor();
  await earlyOverview.getByRole("region",{name:"Aprovações",exact:true}).getByText("Material sintético para aprovar",{exact:true}).waitFor();
+ await earlyOverview.getByRole("region",{name:"Aprovações",exact:true}).screenshot({path:join(evidence,"cliente-aprovacoes.png")});
  await snap(client,"cliente-visao-geral-com-atraso");
  await startNav.getByRole("button",{name:"Tarefas",exact:true}).click();
  const listStatus=initialTable.getByRole("button",{name:/^Situação: Enviar material/});
@@ -540,6 +541,31 @@ try{
  report.push("Progresso persistente, falha recuperável, revisões, correções, reenvio e validação. Formatos de entrega e registros legados verificados.");
  report.push("Prioridade da atribuição persistida no rascunho, em tarefa e em conteúdo. Edição pela equipe preserva a data original de conclusão e produz evento visível ao cliente.");
  report.push("Conversa antes e depois da validação com histórico, deduplicação, aviso e isolamento. Lista, Kanban e modais a 390 px.");
+ // Check the same read used by the overview with independent authenticated subjects.
+ const actorDb=actor=>createClient(url,process.env.ANON_KEY,{global:{headers:{Authorization:"Bearer "+actor.token}},auth:{persistSession:false}});
+ const readEligible=actor=>must(actorDb(actor).rpc("rotevo_editorial_pending_for_self",{p_project_id:projectId}),"read own eligibility");
+ const containsFinal=rows=>rows.some(row=>row.id==="approval-fixture"&&row.version==="V01"&&row.phase==="final");
+ assert.ok(containsFinal(await readEligible(recipient)),"single linked account / legacy pending");
+ assert.deepEqual(await readEligible(other),[],"other client");
+ const peer=await identity("peer");
+ await must(service.rpc("rotevo_provision_client_profile",{p_user_id:peer.id,p_client_id:first.clientId,p_full_name:"Outro aprovador",p_email:peer.email,p_enroll_notifications:true}),"additional linked user");
+ assert.deepEqual(await readEligible(recipient),[],"multiple accounts without designation");
+ await must(actorDb(strategist).rpc("rotevo_editorial_designate_approver",{p_project_id:projectId,p_phase:"final",p_approver_user_id:recipient.id,p_reason:"Teste de leitura isolada"}),"designate final");
+ assert.ok(containsFinal(await readEligible(recipient)),"designated approval");
+ assert.deepEqual(await readEligible(peer),[],"same client without designation");
+ await must(actorDb(recipient).rpc("rotevo_editorial_workflow_decide",{p_project_id:projectId,p_content_id:"approval-fixture",p_content_version:"V01",p_phase:"final",p_decision:"approved",p_adjustment_body:null}),"complete eligible approval");
+ assert.equal(containsFinal(await readEligible(recipient)),false,"completed decision");
+ await must(actorDb(strategist).rpc("rotevo_editorial_designate_approver",{p_project_id:projectId,p_phase:"idea",p_approver_user_id:recipient.id,p_reason:"Teste de versão editorial"}),"designate idea");
+ await must(actorDb(strategist).rpc("rotevo_editorial_workflow_request",{p_project_id:projectId,p_content_id:"legacy",p_content_version:"V01",p_phase:"idea"}),"request current idea");
+ assert.ok((await readEligible(recipient)).some(row=>row.id==="legacy"&&row.version==="V01"),"current version");
+ const current=await must(service.from("planning_projects").select("data").eq("id",projectId).single(),"isolated project");
+ const saveCalendar=async calendar=>must(service.from("planning_projects").update({data:{...current.data,editorialCalendar:calendar}}).eq("id",projectId),"isolated fixture update");
+ await saveCalendar(current.data.editorialCalendar.map(item=>item.id==="legacy"?{...item,status:"idea",version:"V02"}:item));
+ assert.ok(!(await readEligible(recipient)).some(row=>row.id==="legacy"),"old request cannot authorize a new idea");
+ await saveCalendar(current.data.editorialCalendar);
+ await must(service.from("client_users").delete().eq("client_id",first.clientId).eq("user_id",recipient.id),"revoke linked account");
+ assert.deepEqual(await readEligible(recipient),[],"revoked authenticated session");
+ report.push("AJ-07: conta única, legado, designação, mesmo cliente, outro cliente, revogação, versão e decisão concluída. Indicador/lista e fila da equipe conferidos no navegador.");
  console.log(report.join("\n"));
 }catch(error){
  if(lastPage)await snap(lastPage,"falha-sintetica",false).catch(()=>{});

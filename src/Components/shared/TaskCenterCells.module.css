@@ -24,7 +24,19 @@
 }
 .menu button:is(:hover,:focus-visible) { background: #f2effa; }
 .menu button:focus-visible { outline: 2px solid #6846bd; outline-offset: -2px; }
-.swatch { flex: none; width: 18px; height: 14px; border-radius: 3px; }
+.menu button.statusOption, .menu button.statusOption:is(:hover,:focus-visible) {
+ background: var(--task-status); color: var(--task-status-foreground);
+ justify-content: center; font-weight: 650; text-align: center;
+}
+.menu .statusOption + .statusOption { margin-top: 4px; }
+.menu .statusOption:is(:hover,:focus-visible), .value.status:is(:hover,:focus-visible) {
+ box-shadow: inset 0 0 0 2px currentColor;
+}
+:global(.rv-ui3) :global(td[data-task-column="status"]) > .cell > .status {
+ border-radius: 0 !important; margin: 0; border: 0;
+}
+.priority > span:first-child svg { fill: currentColor; }
+
 .spinner { width: 12px; height: 12px; flex: none; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (max-width: 767px) {

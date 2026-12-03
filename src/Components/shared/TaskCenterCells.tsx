@@ -5,7 +5,7 @@ import {RotevoTablerIcon} from "@/Components/RotevoTablerIcon";
 import {taskPriorityFlag,taskPriorityFlags,type TaskPriority} from "@/lib/operations/taskPriority";
 import styles from "./TaskCenterCells.module.css";
 
-type Choice={id:string;label:string;color?:string;icon?:ReactNode;run:()=>void|Promise<void>};
+type Choice={id:string;label:string;color?:string;icon?:ReactNode;run:()=>void|Promise<void|boolean>};
 function placeMenu(anchor:HTMLElement,popup:HTMLElement){
  const rect=anchor.getBoundingClientRect();
  const width=Math.min(250,window.innerWidth-16);
@@ -81,7 +81,7 @@ function CellMenu({label,value,color,icon,choices=[],compact}:CellProps){
   setFeedback("busy");
   try{
    const result=choice.run();
-   if(result){await result;setFeedback("saved");}else setFeedback("");
+   if(result){const saved=await result;setFeedback(saved===false?"":"saved");}else setFeedback("");
   }catch(error){setFeedback(error instanceof Error?error.message:"Não foi possível salvar a alteração.");}
   finally{pending.current=false;}
  }
@@ -106,7 +106,7 @@ function CellMenu({label,value,color,icon,choices=[],compact}:CellProps){
 export function TaskStatusCell(props:CellProps){return <CellMenu {...props}/>;}
 
 export function TaskPriorityCell({value,onChange,disabled,compact=false,label="Prioridade"}:{
- value?:TaskPriority|null;onChange?:(priority:TaskPriority)=>void|Promise<void>;disabled?:boolean;compact?:boolean;label?:string;
+ value?:TaskPriority|null;onChange?:(priority:TaskPriority)=>void|Promise<void|boolean>;disabled?:boolean;compact?:boolean;label?:string;
 }){
  const flag=taskPriorityFlag(value);
  const icon=(color:string)=><span style={{color}}><RotevoTablerIcon name="flag" size={16} stroke={1.8}/></span>;

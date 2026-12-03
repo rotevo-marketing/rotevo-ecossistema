@@ -303,17 +303,17 @@ function TaskCenter({projects,onChanged,onOpenContent,onOpenAssignedContent,noti
   finally{setWorking("");}
  }
  async function updateTask(project:TaskProject,task:ExecutionItem,patch:Partial<ExecutionItem>){
-  if(approvals)return;
+  if(approvals)return false;
   const timeline=project.data?.executionTimeline??[];
   const next=patch.status??task.status??"planned";
-  if(next==="completed"&&(task.dependencies??[]).some(id=>timeline.find(t=>t.id===id)?.status!=="completed")){setError("Conclua os pré-requisitos antes desta tarefa.");return;}
-  if(next!=="completed"&&task.status==="completed"&&timeline.some(t=>t.status==="completed"&&(t.dependencies??[]).includes(task.id))){setError("Reabra primeiro as tarefas que dependem desta.");return;}
+  if(next==="completed"&&(task.dependencies??[]).some(id=>timeline.find(t=>t.id===id)?.status!=="completed")){setError("Conclua os pré-requisitos antes desta tarefa.");return false;}
+  if(next!=="completed"&&task.status==="completed"&&timeline.some(t=>t.status==="completed"&&(t.dependencies??[]).includes(task.id))){setError("Reabra primeiro as tarefas que dependem desta.");return false;}
   const completionPatch=patch.status!==undefined?{completedAt:next==="completed"?(task.status==="completed"?task.completedAt:new Date().toISOString()):undefined}:{};
 
   const changed=Object.keys(patch).filter(k=>JSON.stringify(task[k as keyof ExecutionItem])!==JSON.stringify(patch[k as keyof ExecutionItem]));
-  if(!changed.length)return;
+  if(!changed.length)return false;
   const log=[...(task.activityLog??[]),{at:new Date().toISOString(),summary:"Alteração: "+changed.map(k=>({status:"situação",priority:"prioridade",owner:"responsável",dueDate:"prazo",checklist:"checklist"} as Record<string,string>)[k]??k).join(", ")}].slice(-100);
-  await persist(project,timeline.map(t=>t.id===task.id?{...t,...patch,...completionPatch,activityLog:log}:t),project.id+":"+task.id,"Tarefa atualizada.");
+  return persist(project,timeline.map(t=>t.id===task.id?{...t,...patch,...completionPatch,activityLog:log}:t),project.id+":"+task.id,"Tarefa atualizada.");
  }
  async function bulkUpdate(action:"archive"|"trash"|"restoreArchive"|"restoreTrash"){
   const wanted=selectedItems.filter(x=>action==="archive"?!x.task.archivedAt&&!x.task.deletedAt:action==="trash"?!x.task.deletedAt:action==="restoreTrash"?!!x.task.deletedAt:!!x.task.archivedAt&&!x.task.deletedAt);
@@ -390,7 +390,7 @@ function TaskCenter({projects,onChanged,onOpenContent,onOpenAssignedContent,noti
   const editable=!approval&&!working&&!task.archivedAt&&!task.deletedAt;
   return <TaskStatusCell label={"Situação de "+task.title} value={approval?approvalPhaseLabels[approval.phase]:current.label} color={current.color}
    compact={compact} choices={editable?statusOptions.filter(option=>option.value!==current.value).map(option=>({
-    id:option.value,label:option.label,color:option.color,run:()=>{void updateTask(project,task,{status:option.value});}
+    id:option.value,label:option.label,color:option.color,run:()=>updateTask(project,task,{status:option.value})
    })):[]}/>;
  };
  const inlinePriority=(item:Item,compact=false)=>{
@@ -401,7 +401,7 @@ function TaskCenter({projects,onChanged,onOpenContent,onOpenAssignedContent,noti
    onChange={assigned?(currentUserId&&assigned.status!=="cancelled"?async priority=>{
     const saved=await setAssignmentPriority(assigned,priority,currentUserId);
     assignmentSource.patch(assigned.id,{priority:saved.priority});
-   }:undefined):approval?undefined:priority=>{void updateTask(project,task,{priority});}}/>;
+   }:undefined):approval?undefined:priority=>updateTask(project,task,{priority})}/>;
  };
  const boardStage=(item:Item)=>primaryAssignment(item.assignments)?.status??"internal-"+(item.task.status??"planned");
  const boardColumns=[

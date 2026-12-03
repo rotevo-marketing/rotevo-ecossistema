@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: task-center-visual-refinement-${{ github.ref }}
   cancel-in-progress: true
@@ -136,6 +137,13 @@ jobs:
           done
           test "$ready" = 1
           node scripts/security/ui3-client-responsibility-browser.mjs
+      - name: Compare authenticated screenshots to the approved artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/rotevo-marketing/rotevo-ecossistema/actions/artifacts/15675522745/zip > "$RUNNER_TEMP/baseline41.zip"
+          echo "38bf429e5b22122432cf3ba79ba31a14530fde1cb49ac360ec61df9c7f467ae0  $RUNNER_TEMP/baseline41.zip" | sha256sum -c -
+          python3 scripts/security/ui3-task-center-comparison.py
       - name: Preserve synthetic viewport evidence only
         if: always()
         uses: actions/upload-artifact@v4

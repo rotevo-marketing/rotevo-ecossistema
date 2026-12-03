@@ -72,7 +72,7 @@ const browser=await chromium.launch();
 let lastPage;
 const report=[];
 async function login(actor,path){
- const context=await browser.newContext({viewport:{width:1440,height:960},timezoneId:"America/Sao_Paulo",reducedMotion:"reduce"});
+ const context=await browser.newContext({hasTouch:true,viewport:{width:1440,height:960},timezoneId:"America/Sao_Paulo",reducedMotion:"reduce"});
  await context.route("**/*",r=>{
   const target=new URL(r.request().url());
   if([reference,script].includes(target.href))return r.fulfill({status:200,body:"Material sintético"});
@@ -89,6 +89,43 @@ async function login(actor,path){
 }
 const choose=async(page,trigger,option)=>{await trigger.click();await page.getByRole("menuitem",{name:option,exact:true}).click();};
 const snap=(page,name,fullPage=true)=>page.screenshot({path:join(evidence,name+".png"),fullPage});
+
+async function verifyMenuWidths(page,trigger,name,colored){
+ const original=page.viewportSize();
+ await page.keyboard.press("Escape");
+ for(const width of [1920,1440,1280,1024,768,390]){
+  await page.setViewportSize({width,height:900});
+  await trigger.scrollIntoViewIfNeeded();
+  if(width===390)await trigger.tap();else await trigger.click();
+  const popup=page.getByRole("menu").filter({has:page.getByRole("menuitem")}).last();
+  await popup.waitFor();
+  const box=await popup.boundingBox();
+  assert.ok(box&&box.x>=0&&box.y>=0&&box.x+box.width<=width+1&&box.y+box.height<=901,name+" "+width);
+  if(colored){
+   const metrics=await trigger.evaluate(node=>{
+    const tile=node.getBoundingClientRect(),cell=node.closest("td").getBoundingClientRect();
+    return {radius:parseFloat(getComputedStyle(node).borderTopLeftRadius),fill:tile.width/cell.width};
+   });
+   assert.equal(metrics.radius,0,name+" rectangular");
+   assert.ok(metrics.fill>.98,name+" fills width");
+   for(const option of await popup.getByRole("menuitem").all()){
+    const contrast=await option.evaluate(node=>{
+     const style=getComputedStyle(node);
+     const luminance=color=>color.match(/[\d.]+/g).slice(0,3).map(Number).map(n=>n/255)
+       .map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4).reduce((sum,n,i)=>sum+n*[.2126,.7152,.0722][i],0);
+     const a=luminance(style.color),b=luminance(style.backgroundColor);
+     return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+    });
+    assert.ok(contrast>=4.5,name+" option contrast "+contrast);
+   }
+  }
+  await snap(page,name+"-"+width,false);
+  await page.keyboard.press("Escape");
+  assert.ok(await trigger.evaluate(node=>node===document.activeElement),name+" focus restored");
+ }
+ await page.setViewportSize(original);
+ await trigger.click();
+}
 
 async function preservePreview(){
  const preview=await browser.newPage({viewport:{width:1080,height:650}});
@@ -301,12 +338,14 @@ try{
  await earlyOverview.getByRole("link",{name:/^Aprovações\s+1$/}).waitFor();
  await earlyOverview.getByRole("region",{name:"Aprovações",exact:true}).getByText("Material sintético para aprovar",{exact:true}).waitFor();
  await earlyOverview.getByRole("region",{name:"Aprovações",exact:true}).screenshot({path:join(evidence,"cliente-aprovacoes.png")});
+ await client.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
  await snap(client,"cliente-visao-geral-com-atraso");
  await startNav.getByRole("button",{name:"Tarefas",exact:true}).click();
  const listStatus=initialTable.getByRole("button",{name:/^Situação: Enviar material/});
  await listStatus.focus();
  await listStatus.press("ArrowDown");
  await client.getByRole("menuitem",{name:"Em andamento",exact:true}).waitFor();
+ await verifyMenuWidths(client,listStatus,"cliente-menu-situacao",true);
  await snap(client,"cliente-menu-situacao",false);
  await client.keyboard.press("Escape");
  assert.equal(await listStatus.getAttribute("aria-expanded"),"false");
@@ -359,6 +398,7 @@ try{
  const teamStatus=teamTasks.getByRole("button",{name:/^Situação de Enviar material.+Aguardando validação/});
  await teamStatus.click();
  await admin.getByRole("menuitem",{name:"Em revisão",exact:true}).waitFor();
+ await verifyMenuWidths(admin,teamStatus,"estrategista-menu-situacao",true);
  await snap(admin,"estrategista-menu-situacao",false);
  await admin.getByRole("menuitem",{name:"Em revisão",exact:true}).click();
  await waitStatus("in_review");
@@ -462,6 +502,7 @@ try{
  const priorityButton=teamTasks.getByRole("button",{name:/^Prioridade de Enviar material.+Alta/});
  await priorityButton.click();
  await admin.getByRole("menuitem",{name:"Urgente",exact:true}).waitFor();
+ await verifyMenuWidths(admin,priorityButton,"estrategista-menu-prioridade",false);
  await snap(admin,"estrategista-menu-prioridade",false);
  await admin.getByRole("menuitem",{name:"Urgente",exact:true}).click();
  for(let attempt=0;attempt<15;attempt++){

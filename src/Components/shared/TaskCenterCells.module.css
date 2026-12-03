@@ -35,7 +35,7 @@
 :global(.rv-ui3) :global(td[data-task-column="status"]) > .cell > .status {
  border-radius: 0 !important; margin: 0; border: 0;
 }
-.priority > span:first-child svg { fill: currentColor; }
+.priority > span:first-child svg, .menu button:not(.statusOption) svg { fill: currentColor; }
 
 .spinner { width: 12px; height: 12px; flex: none; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }

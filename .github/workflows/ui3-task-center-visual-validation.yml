@@ -143,7 +143,9 @@ jobs:
         run: |
           gh api repos/rotevo-marketing/rotevo-ecossistema/actions/artifacts/15675522745/zip > "$RUNNER_TEMP/baseline41.zip"
           echo "38bf429e5b22122432cf3ba79ba31a14530fde1cb49ac360ec61df9c7f467ae0  $RUNNER_TEMP/baseline41.zip" | sha256sum -c -
-          python3 scripts/security/ui3-task-center-comparison.py
+          python3 -m venv "$RUNNER_TEMP/visual-compare"
+          "$RUNNER_TEMP/visual-compare/bin/pip" install --disable-pip-version-check Pillow==11.3.0
+          "$RUNNER_TEMP/visual-compare/bin/python" scripts/security/ui3-task-center-comparison.py
       - name: Preserve synthetic viewport evidence only
         if: always()
         uses: actions/upload-artifact@v4

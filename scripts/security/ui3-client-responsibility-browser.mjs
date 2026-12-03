@@ -90,6 +90,24 @@ async function login(actor,path){
 const choose=async(page,trigger,option)=>{await trigger.click();await page.getByRole("menuitem",{name:option,exact:true}).click();};
 const snap=(page,name,fullPage=true)=>page.screenshot({path:join(evidence,name+".png"),fullPage});
 
+async function captureResponsiveView(page,name){
+ const original=page.viewportSize();
+ const scroll=await page.evaluate(()=>window.scrollY);
+ for(const width of [1920,1440,1280,1024,768,390]){
+  await page.setViewportSize({width,height:900});
+  await page.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name+" "+width);
+  const dialog=page.getByRole("dialog").last();
+  if(await dialog.isVisible()){
+   const box=await dialog.boundingBox();
+   assert.ok(box&&box.x>=-1&&box.x+box.width<=width+1&&box.height<=901,name+" modal "+width);
+  }
+  await snap(page,name+"-tela-"+width,false);
+ }
+ await page.setViewportSize(original);
+ await page.evaluate(y=>window.scrollTo({top:y,behavior:"instant"}),scroll);
+}
+
 async function verifyMenuWidths(page,trigger,name,colored){
  const original=page.viewportSize();
  await page.keyboard.press("Escape");
@@ -293,6 +311,7 @@ try{
   await opened.close();
  }
  await snap(client,"cliente-materiais");
+ await captureResponsiveView(client,"cliente-materiais");
  await client.setViewportSize({width:390,height:844});
  await snap(client,"cliente-materiais-mobile",false);
  await client.setViewportSize({width:1440,height:960});
@@ -340,6 +359,7 @@ try{
  await earlyOverview.getByRole("region",{name:"Aprovações",exact:true}).screenshot({path:join(evidence,"cliente-aprovacoes.png")});
  await client.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
  await snap(client,"cliente-visao-geral-com-atraso");
+ await captureResponsiveView(client,"cliente-visao-geral-com-atraso");
  await startNav.getByRole("button",{name:"Tarefas",exact:true}).click();
  const listStatus=initialTable.getByRole("button",{name:/^Situação: Enviar material/});
  await listStatus.focus();
@@ -480,6 +500,7 @@ try{
  }
  assert.equal((await list(recipient)).assignments.find(item=>item.id===video.id).status,"in_progress");
  await snap(client,"cliente-kanban");
+ await captureResponsiveView(client,"cliente-kanban");
  const overviewNav=client.getByRole("navigation",{name:"Navegação do portal"});
  await overviewNav.getByRole("button",{name:"Visão geral",exact:true}).click();
  const indicators=client.getByRole("region",{name:"Situação das responsabilidades"});
@@ -525,6 +546,7 @@ try{
  const teamDialog=admin.getByRole("dialog",{name:"Detalhes da atribuição"});
  await teamDialog.getByText("Conversa após validação",{exact:true}).waitFor();
  await snap(admin,"estrategista-conversa");
+ await captureResponsiveView(admin,"estrategista-conversa");
  await admin.setViewportSize({width:390,height:844});
  await teamDialog.getByRole("button",{name:"Atividade",exact:true}).click();
  await teamDialog.getByText("Entrega validada",{exact:true}).waitFor();
@@ -557,6 +579,7 @@ try{
  await teamTasks.getByRole("button",{name:"Kanban",exact:true}).click();
  await teamTasks.getByRole("heading",{name:/Aguardando validação/}).waitFor();
  await snap(admin,"estrategista-kanban");
+ await captureResponsiveView(admin,"estrategista-kanban");
  await teamTasks.getByRole("button",{name:"Lista",exact:true}).click();
  for(const width of [1920,1440,1280,1024,768,390]){
   for(const [page,role] of [[client,"cliente"],[admin,"estrategista"]]){
@@ -577,6 +600,7 @@ try{
  await admin.getByRole("region",{name:"Responsabilidades dos clientes"}).getByText("Aguardando validação",{exact:true}).waitFor();
  await admin.evaluate(()=>window.scrollTo(0,0));
  await snap(admin,"estrategista-visao-geral");
+ await captureResponsiveView(admin,"estrategista-visao-geral");
  await admin.setViewportSize({width:390,height:900});
  await snap(admin,"estrategista-visao-geral-mobile",false);
  report.push("Progresso persistente, falha recuperável, revisões, correções, reenvio e validação. Formatos de entrega e registros legados verificados.");
@@ -594,6 +618,12 @@ try{
  await must(actorDb(strategist).rpc("rotevo_editorial_designate_approver",{p_project_id:projectId,p_phase:"final",p_approver_user_id:recipient.id,p_reason:"Teste de leitura isolada"}),"designate final");
  assert.ok(containsFinal(await readEligible(recipient)),"designated approval");
  assert.deepEqual(await readEligible(peer),[],"same client without designation");
+ const anonymous=createClient(url,process.env.ANON_KEY,{auth:{persistSession:false}});
+ assert.ok((await anonymous.rpc("rotevo_editorial_pending_for_self",{p_project_id:projectId})).error,"anonymous denied");
+ const workspace=await must(service.from("client_workspaces").select("data").eq("client_id",first.clientId).single(),"module fixture");
+ await must(service.from("client_workspaces").update({data:{...workspace.data,modules:["execution"]}}).eq("client_id",first.clientId),"disable content");
+ assert.deepEqual(await readEligible(recipient),[],"workspace content revoked");
+ await must(service.from("client_workspaces").update({data:workspace.data}).eq("client_id",first.clientId),"restore fixture module");
  await must(actorDb(recipient).rpc("rotevo_editorial_workflow_decide",{p_project_id:projectId,p_content_id:"approval-fixture",p_content_version:"V01",p_phase:"final",p_decision:"approved",p_adjustment_body:null}),"complete eligible approval");
  assert.equal(containsFinal(await readEligible(recipient)),false,"completed decision");
  await must(actorDb(strategist).rpc("rotevo_editorial_designate_approver",{p_project_id:projectId,p_phase:"idea",p_approver_user_id:recipient.id,p_reason:"Teste de versão editorial"}),"designate idea");

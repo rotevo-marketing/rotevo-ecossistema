@@ -502,7 +502,7 @@ try{
  await clientTasks.getByRole("combobox",{name:"Ordenar tarefas"}).selectOption("title");
  await clientTasks.getByRole("button",{name:"Filtros avançados"}).click();
  const filters=clientTasks.getByRole("group",{name:"Filtros avançados das tarefas"});
- await filters.getByLabel("Prioridade",{exact:true}).selectOption("none");
+ await filters.getByRole("combobox",{name:"Prioridade",exact:true}).selectOption("none");
  await clientTasks.getByText(legacyTopic,{exact:true}).waitFor();
  assert.equal(await clientTasks.getByRole("button",{name:"Gravar vídeo",exact:true}).count(),0);
  await filters.getByRole("button",{name:"Limpar filtros",exact:true}).click();

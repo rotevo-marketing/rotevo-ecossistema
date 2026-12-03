@@ -477,6 +477,7 @@ try{
  await client.getByRole("button",{name:"Enviar material",exact:true}).click();
  await panel.getByText("Urgente",{exact:true}).waitFor();
  await snap(client,"cliente-prioridade-atualizada");
+ await panel.getByRole("button",{name:"Fechar",exact:true}).click();
  await admin.bringToFront();
  await admin.getByRole("button",{name:/^Enviar material.+Conteúdo sintético com materiais/}).first().click();
  const teamDialog=admin.getByRole("dialog",{name:"Detalhes da atribuição"});
@@ -496,20 +497,42 @@ try{
  await editor.waitFor({state:"hidden"});
  assert.equal((await list(recipient)).assignments.length,countBeforePlainContent);
  await menu.getByRole("button",{name:"Tarefas",exact:true}).click();
- await client.getByRole("navigation",{name:"Navegação do portal"}).getByRole("button",{name:"Tarefas",exact:true}).click();
+ await client.getByRole("region",{name:"Central de tarefas",exact:true}).getByRole("button",{name:"Ativas",exact:true}).click();
+ const clientTasks=client.getByRole("region",{name:"Central de tarefas",exact:true});
+ await clientTasks.getByRole("combobox",{name:"Ordenar tarefas"}).selectOption("title");
+ await clientTasks.getByRole("button",{name:"Filtros avançados"}).click();
+ const filters=clientTasks.getByRole("group",{name:"Filtros avançados das tarefas"});
+ await filters.getByLabel("Prioridade",{exact:true}).selectOption("none");
+ await clientTasks.getByText(legacyTopic,{exact:true}).waitFor();
+ assert.equal(await clientTasks.getByRole("button",{name:"Gravar vídeo",exact:true}).count(),0);
+ await filters.getByRole("button",{name:"Limpar filtros",exact:true}).click();
+ await clientTasks.getByRole("button",{name:"Filtros avançados"}).click();
+ const legacyPriority=teamTasks.getByRole("button",{name:/^Prioridade de Atribuição.+Definir prioridade/});
+ await choose(admin,legacyPriority,"Baixa");
+ await teamTasks.getByRole("button",{name:/^Prioridade de Atribuição.+Baixa/}).waitFor();
+ const legacySaved=(await teamList()).assignments.find(row=>row.id===legacy.id);
+ assert.equal(legacySaved.priority,"low");
+ await teamTasks.getByRole("button",{name:"Kanban",exact:true}).click();
+ await teamTasks.getByRole("heading",{name:/Aguardando validação/}).waitFor();
+ await snap(admin,"estrategista-kanban");
+ await teamTasks.getByRole("button",{name:"Lista",exact:true}).click();
  for(const width of [1920,1440,1280,1024,768,390]){
   for(const [page,role] of [[client,"cliente"],[admin,"estrategista"]]){
    await page.setViewportSize({width,height:900});
-   await page.getByRole("region",{name:"Central de tarefas",exact:true}).waitFor();
+   const center=page.getByRole("region",{name:"Central de tarefas",exact:true});
+   await center.waitFor();
+   await center.evaluate(node=>node.scrollIntoView({block:"start"}));
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),role+" "+width);
    await snap(page,role+"-central-"+width,false);
   }
  }
+ await admin.setViewportSize({width:1440,height:960});
  await menu.getByRole("button",{name:/Visão geral/i}).click();
  await admin.getByRole("region",{name:"Indicadores operacionais"}).waitFor();
- await snap(admin,"estrategista-visao-geral-mobile",false);
- await admin.setViewportSize({width:1440,height:960});
+ await admin.evaluate(()=>window.scrollTo(0,0));
  await snap(admin,"estrategista-visao-geral");
+ await admin.setViewportSize({width:390,height:900});
+ await snap(admin,"estrategista-visao-geral-mobile",false);
  report.push("Progresso persistente, falha recuperável, revisões, correções, reenvio e validação. Formatos de entrega e registros legados verificados.");
  report.push("Prioridade da atribuição persistida no rascunho, em tarefa e em conteúdo. Edição pela equipe preserva a data original de conclusão e produz evento visível ao cliente.");
  report.push("Conversa antes e depois da validação com histórico, deduplicação, aviso e isolamento. Lista, Kanban e modais a 390 px.");

@@ -71,7 +71,7 @@ function CellMenu({label,value,color,icon,choices=[],compact}:CellProps){
  }
  const display=<>{icon}<span>{value}</span>{feedback==="busy"&&<span className={styles.spinner} aria-hidden="true"/>}{feedback==="saved"&&<RotevoTablerIcon name="check" size={13}/>}</>;
  const className=[styles.value,color?styles.status:styles.priority,compact?styles.compact:""].join(" ");
- const style={"--task-status":color} as CSSProperties;
+ const style={"--task-status":color,"--task-status-foreground":color==="#4275C5"||color==="#8059CE"?"white":undefined} as CSSProperties;
  return <div className={styles.cell}>
   {interactive?<button ref={trigger} type="button" className={className} style={style} aria-label={label+" · "+value} aria-controls={open?id:undefined}
    aria-haspopup="menu" aria-expanded={open} aria-busy={feedback==="busy"} aria-disabled={feedback==="busy"||undefined} onClick={()=>show()}

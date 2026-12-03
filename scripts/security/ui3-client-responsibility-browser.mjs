@@ -32,7 +32,7 @@ await must(service.from("profiles").insert({id:strategist.id,email:strategist.em
 await must(service.from("team_members").insert({user_id:strategist.id,display_name:"Estrategista sintético",role:"admin",active:true}),"team member");
 const recipient = await identity("recipient"), other = await identity("another");
 const date = new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
-const past=new Date(Date.now()-86400000).toISOString().slice(0,10);
+const past=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(Date.now()-86400000));
 const reference = "https://example.test/referencia", script = "https://example.test/roteiro";
 const deliveryUrl = "https://drive.google.com/file/d/entrega-sintetica/view";
 const topic = "Conteúdo sintético com materiais";
@@ -44,7 +44,7 @@ async function tenant(account,index){
  await must(service.rpc("rotevo_provision_client_profile",{p_user_id:account.id,p_client_id:id,p_full_name:"Cliente sintético "+index,p_email:account.email,p_enroll_notifications:true}),"linked client profile");
  await must(service.from("client_workspaces").insert({client_id:id,data:{modules:["execution","content","meetings"],contracts:[],folders:[]}}),"client workspace");
  const draft = {projectId:project,clientUserId:account.id,actionType:"custom",instructions:"Instrua a equipe.\nReferência: "+reference+"\nRoteiro: "+script,dueDate:past,requestKey:randomUUID()};
- await must(service.from("planning_projects").insert({id:project,client_id:id,title:"Projeto sintético "+index,slug:"project-"+index+"-"+seed,status:"draft",data:{portalModules:["execution","content","meetings"],editorialCalendar:index===1?[{id:"legacy",title:legacyTopic,version:"V01",channel:"Instagram",format:"Reels",status:"idea",publishDate:date,visibleToClient:true,preparedClientAction:draft}]:[],executionTimeline:[{id:"task-1",kind:"task",title:"TÍTULO INTERNO DA TAREFA",status:"planned",visibleToClient:false,dueDate:date}]}}),"project");
+ await must(service.from("planning_projects").insert({id:project,client_id:id,title:"Projeto sintético "+index,slug:"project-"+index+"-"+seed,status:"draft",data:{portalModules:["execution","content","meetings"],editorialCalendar:index===1?[{id:"legacy",title:legacyTopic,version:"V01",channel:"Instagram",format:"Reels",status:"idea",publishDate:date,visibleToClient:true,preparedClientAction:draft},{id:"approval-fixture",title:"Material sintético para aprovar",version:"V01",channel:"Instagram",format:"Reels",status:"awaiting_client",publishDate:past,visibleToClient:true}]:[],executionTimeline:[{id:"task-1",kind:"task",title:"TÍTULO INTERNO DA TAREFA",status:"planned",visibleToClient:false,dueDate:date}]}}),"project");
  return {project,draft};
 }
 const first=await tenant(recipient,1);
@@ -264,14 +264,40 @@ try{
   if(routed.request().method()==="PATCH")return routed.fulfill({status:503,json:{error:"Falha sintética de gravação"}});
   return routed.continue();
  });
- const statusControl=panel.getByRole("combobox",{name:"Situação: Enviar material"});
- await statusControl.selectOption("Em andamento");
+ const statusControl=panel.getByRole("button",{name:/^Situação: Enviar material/});
+ await choose(client,statusControl,"Em andamento");
  await panel.getByRole("alert").filter({hasText:"Falha sintética de gravação"}).waitFor();
  assert.match(await statusControl.getAttribute("aria-label"),/Pendente/);
  assert.equal(await taskStatus(),"pending");
  await client.unroute("**/api/workflow/client-actions");
  await panel.getByRole("button",{name:"Fechar",exact:true}).click();
- await choose(client,client.getByRole("button",{name:/^Situação: Enviar material/}),"Em andamento");
+ const initialTable=client.getByRole("region",{name:"Central de tarefas",exact:true});
+ await initialTable.getByText("Sem prioridade",{exact:true}).first().waitFor();
+ assert.equal(await initialTable.getByRole("columnheader",{name:"Projeto",exact:true}).count(),0);
+ assert.equal(await initialTable.getByRole("button",{name:/^Prioridade/}).count(),0);
+
+ await snap(client,"cliente-central-inicial",false);
+ const startNav=client.getByRole("navigation",{name:"Navegação do portal"});
+ await startNav.getByRole("button",{name:"Visão geral",exact:true}).click();
+ const earlyOverview=client.getByRole("main",{name:"Visão geral do cliente"});
+ await earlyOverview.getByRole("link",{name:/^Atrasadas\s+1$/}).waitFor();
+ await earlyOverview.getByRole("region",{name:"Atrasadas",exact:true}).getByText(legacyTopic,{exact:true}).waitFor();
+ await earlyOverview.getByRole("link",{name:/^Aprovações\s+1$/}).waitFor();
+ await earlyOverview.getByRole("region",{name:"Aprovações",exact:true}).getByText("Material sintético para aprovar",{exact:true}).waitFor();
+ await snap(client,"cliente-visao-geral-com-atraso");
+ await startNav.getByRole("button",{name:"Tarefas",exact:true}).click();
+ const listStatus=initialTable.getByRole("button",{name:/^Situação: Enviar material/});
+ await listStatus.focus();
+ await listStatus.press("ArrowDown");
+ await client.getByRole("menuitem",{name:"Em andamento",exact:true}).waitFor();
+ await snap(client,"cliente-menu-situacao",false);
+ await client.keyboard.press("Escape");
+ assert.equal(await listStatus.getAttribute("aria-expanded"),"false");
+ assert.ok(await listStatus.evaluate(node=>document.activeElement===node));
+ await listStatus.click();
+ await initialTable.getByRole("heading",{name:"Central de tarefas",exact:true}).click();
+ assert.equal(await listStatus.getAttribute("aria-expanded"),"false");
+ await choose(client,listStatus,"Em andamento");
  await waitStatus("in_progress");
  await move(other,"in_progress","pending",403);
  await move(recipient,"in_review","in_progress",403);
@@ -322,8 +348,13 @@ try{
  await review.getByText("Em revisão",{exact:true}).waitFor();
  await snap(admin,"estrategista-em-revisao");
  assert.equal(await taskStatus(),"in_review");
- await review.getByLabel("Justificativa para solicitar ajustes").fill("Envie a nova edição com a abertura completa.");
- await review.getByRole("button",{name:"Solicitar ajustes",exact:true}).click();
+ const phaseControl=teamTasks.getByRole("button",{name:/^Situação de Enviar material.+Em revisão/});
+ await choose(admin,phaseControl,"Solicitar ajustes…");
+ const adjustment=admin.getByRole("dialog",{name:"Detalhes da atribuição"});
+ const adjustmentPanel=adjustment.locator("[data-ui3-client-review]");
+ await adjustmentPanel.getByLabel("Justificativa para solicitar ajustes").fill("Envie a nova edição com a abertura completa.");
+ await adjustmentPanel.getByRole("button",{name:"Solicitar ajustes",exact:true}).click();
+ await adjustment.getByRole("button",{name:"Fechar",exact:true}).click();
  await review.getByText(/Nenhuma entrega aguardando revisão/).waitFor();
  assert.equal(await taskStatus(),"correction_requested");
  assert.equal((await details(recipient)).details.deliveries[0].feedback,"Envie a nova edição com a abertura completa.");
@@ -338,7 +369,10 @@ try{
  await decision(strategist,teamItem.deliveries[0].id,"validated","",409);
  await admin.bringToFront();
  await admin.evaluate(()=>window.dispatchEvent(new Event("rotevo:operational-change")));
- await review.getByRole("button",{name:"Validar entrega",exact:true}).click();
+ await choose(admin,teamTasks.getByRole("button",{name:/^Situação de Enviar material.+Aguardando validação/}),"Validar entrega…");
+ const validation=admin.getByRole("dialog",{name:"Detalhes da atribuição"});
+ await validation.locator("[data-ui3-client-review]").getByRole("button",{name:"Validar entrega",exact:true}).click();
+ await validation.getByRole("button",{name:"Fechar",exact:true}).click();
  await waitStatus("validated");
  const after=await send(strategist,"Conversa após validação");
  assert.ok(after.message.id);
@@ -446,6 +480,7 @@ try{
  await editor.waitFor({state:"hidden"});
  assert.equal((await list(recipient)).assignments.length,countBeforePlainContent);
  await menu.getByRole("button",{name:"Tarefas",exact:true}).click();
+ await client.getByRole("navigation",{name:"Navegação do portal"}).getByRole("button",{name:"Tarefas",exact:true}).click();
  for(const width of [1920,1440,1280,1024,768,390]){
   for(const [page,role] of [[client,"cliente"],[admin,"estrategista"]]){
    await page.setViewportSize({width,height:900});

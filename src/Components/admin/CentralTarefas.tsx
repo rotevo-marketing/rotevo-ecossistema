@@ -25,7 +25,7 @@ import type {PreparedClientAction} from "@/lib/workflow/clientActionsContract";
 import {clientActionColor,isClientActionOverdue,teamJourneyLabels} from "@/lib/workflow/clientActionsContract";
 import ClientActionCreate from "@/Components/admin/ClientActionCreate";
 import {StrategistAssignmentDetails,StrategistStatusCell,setAssignmentPriority,useStrategistAssignments,type ProjectAssignment} from "./StrategistAssignments";
-import {assignmentLabels,assignmentStatusLabels} from "@/Components/cliente/ClientActionDeliveryPanel";
+import {assignmentLabels} from "@/Components/cliente/ClientActionDeliveryPanel";
 import ClientActionReviewPanel from "@/Components/admin/ClientActionReviewPanel";
 type Client={id:string;name:string;slug:string;cover_image_url?:string|null};
 export type TaskProject={id:string;title:string;status?:string;updated_at:string;data:{executionTimeline?:ExecutionItem[];operationalAgenda?:AgendaItem[];editorialCalendar?:EditorialItem[]}|null;clients:Client|Client[]|null};
@@ -379,7 +379,6 @@ function TaskCenter({projects,onChanged,onOpenContent,onOpenAssignedContent,noti
  const reset=()=>{setPage(1);setProjectId("all");setOwner("all");setStatus("all");setPriority("all");setDeadline("all");setPeriodMode("due");setPeriodMonth("");setQuery("");setMineOnly(false);};
  const overdue=displayTasks.filter(x=>!x.task.archivedAt&&!x.task.deletedAt&&x.task.dueDate&&x.task.dueDate<today()&&isOpen(x.task)).length;
  const todayCount=displayTasks.filter(x=>!x.task.archivedAt&&!x.task.deletedAt&&x.task.dueDate===today()&&isOpen(x.task)).length;
- const chipStatus=(task:ExecutionItem)=>statuses.find(s=>s.id===(task.status??"planned"))??statuses[0];
  const statusOptions=statuses.map(s=>({value:s.id,label:s.name,color:({planned:"#8E9BAF",in_progress:"#4D96E8",blocked:"#F2AA39",completed:"#12A66C",cancelled:"#B57A89"} as Record<Status,string>)[s.id]}));
 
  const inlineStatus=(item:Item,compact=false)=>{
@@ -412,10 +411,6 @@ function TaskCenter({projects,onChanged,onOpenContent,onOpenAssignedContent,noti
  const priorityOptions=priorities.map(p=>({value:p.id,label:p.name,color:flagColors[p.id]}));
  const ownerOptions=[{value:"",label:"Não atribuído",photo:null},...members.map(m=>({value:m.user_id,label:m.display_name,photo:m.avatar_url??null}))];
  const projectLink=(project:TaskProject)=>`/admin/planejamentos/${getClient(project)?.slug??""}?projectId=${encodeURIComponent(project.id)}`;
- const taskControls=(x:Item,compact=false)=><div className={compact?"flex flex-wrap items-center gap-1":"flex flex-wrap items-center gap-2"}>
-  <div className={compact?"min-w-0 flex-[1_1_102px]":"w-[126px]"}><TaskDropdown presentation={compact?"board":"cell"} label={`Situação de ${x.task.title}`} value={x.task.status??"planned"} options={statusOptions} disabled={!!working||!!x.task.archivedAt} onChange={value=>void updateTask(x.project,x.task,{status:value})}/></div>
-  <div className={compact?"min-w-0 flex-[1_1_90px]":"w-[110px]"}><TaskDropdown presentation={compact?"board":"cell"} label={`Prioridade de ${x.task.title}`} kind="priority" value={x.task.priority??"normal"} options={priorityOptions} disabled={!!working} onChange={value=>void updateTask(x.project,x.task,{priority:value})}/></div>
- </div>;
  return <div className="rv-ui2-module rv-ui2-tasks mt-5 space-y-4">
   {!embedded&&<>
   <section data-ui2-surface aria-label="Prioridades e reuniões do dia" className="rv-ui2-section flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E3E6ED] bg-white p-3 sm:p-4">

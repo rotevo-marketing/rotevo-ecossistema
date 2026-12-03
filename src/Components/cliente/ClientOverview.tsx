@@ -8,7 +8,6 @@ import {loadOverviewDecisions} from "@/lib/overview/approvals";
 import {editorialCandidates,type ApprovalCenterRow,type OperationsProject,type OverviewDecision} from "@/lib/overview/model";
 import {usePortalRefresh} from "@/hooks/usePortalRefresh";
 import {DailyClientTaskCenters} from "./ProjectTimeline";
-import ClientMeetings from "./ClientMeetings";
 
 type Project=Pick<OperationsProject,"id"|"title"|"status"|"updated_at"|"data">&{clientAvatarUrl?:string|null};
 
@@ -45,7 +44,6 @@ export default function ClientOverview({projects,workspace,onNavigate,clientName
  const fullDate=new Intl.DateTimeFormat("pt-BR",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"America/Sao_Paulo"}).format(new Date());
  const datedLabel=fullDate.charAt(0).toUpperCase()+fullDate.slice(1);
  const today=todayInBrazil();
- const card="min-w-0 rounded-xl border border-[#E3E7F0] bg-white p-4";
  return <main aria-label="Visão geral do cliente" className="rv-ui3-client-daily-dashboard space-y-4 pb-6 text-[#323647] sm:space-y-5">
   <header className="py-2">
    <p className="flex items-center gap-2 text-xs font-medium text-[#697386]"><RotevoTablerIcon name="calendar-week" size={15} stroke={1.8}/> {datedLabel}</p>

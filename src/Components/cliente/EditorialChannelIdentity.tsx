@@ -12,5 +12,5 @@ export function EditorialChannelIcon({ value, size = 15 }: { value: string; size
 
 export function EditorialChannelBadge({ value, className }: { value: string; className: string }) {
   const channel = getEditorialChannel(value);
-  return <span className={className} style={editorialChannelTone(channel)}>{channel.label}</span>;
+  return <span className={("whitespace-nowrap "+(className??"")).trim()} style={editorialChannelTone(channel)}>{channel.label}</span>;
 }

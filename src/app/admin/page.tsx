@@ -537,7 +537,7 @@ export default function AdminPage() {
           )}
         </section>
         </>}
-        {workspaceTab==="content" && !isLoading && <EditorialManager projects={projects} notificationTarget={notificationTarget} onChanged={(id,data,updatedAt)=>setProjects(prev=>prev.map(p=>p.id===id?{...p,data,updated_at:updatedAt}:p))}/>}
+        {workspaceTab==="content" && !isLoading && <EditorialManager projects={projects} onOpenTask={openTask} notificationTarget={notificationTarget} onChanged={(id,data,updatedAt)=>setProjects(prev=>prev.map(p=>p.id===id?{...p,data,updated_at:updatedAt}:p))}/>}
         {workspaceTab==="clients" && !isLoading && <ClientsDirectory projects={projects}/>}
         {workspaceTab==="team" && !isLoading && <TeamDirectory/>}
         {workspaceTab==="tasks" && !isLoading && <CentralTarefas projects={projects} notificationTask={notificationTaskTarget} onOpenAssignedContent={openWorkflowContent} onOpenContent={()=>navigateWorkspace("content")} onChanged={(id,data,updatedAt)=>setProjects(prev=>prev.map(p=>p.id===id?{...p,data,updated_at:updatedAt}:p))}/>}

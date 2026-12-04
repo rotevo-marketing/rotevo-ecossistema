@@ -5,6 +5,7 @@ import "./product-theme.css";
 import "./rotevo-ui2-shared.css";
 import "./rotevo-ui3.css";
 import "./rotevo-design-system.css";
+import "./rotevo-operational-workspace.css";
 
 const lora = Lora({
   variable: "--font-heading",

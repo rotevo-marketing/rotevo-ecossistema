@@ -1,0 +1,159 @@
+name: Integrated operational workspace (isolated, no deployment)
+on:
+  push:
+    branches: [feat/rotevo-integrated-operational-workspace]
+permissions:
+  contents: read
+concurrency:
+  group: integrated-operational-workspace-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  authenticated-portals:
+    if: github.repository == 'rotevo-marketing/rotevo-ecossistema' && github.ref == 'refs/heads/feat/rotevo-integrated-operational-workspace'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install exact application lockfile
+        run: npm ci --no-audit --no-fund
+      - name: Verify overview and responsibility contracts
+        run: node --test scripts/security/{overview-management,ui3-client-overview-contract,ui3-client-action-contract,ui3-operational-parent,client-project-projection}.test.mjs
+      - name: Verify TypeScript
+        run: npx --no-install tsc --noEmit
+      - name: Verify published ancestry and deployment guard
+        run: |
+          git merge-base --is-ancestor ae784cc55d09df90c6a486265b197d6ad05900c3 HEAD
+          git diff --exit-code ae784cc55d09df90c6a486265b197d6ad05900c3 HEAD -- vercel.json package.json package-lock.json supabase
+          node -e 'require("node:assert/strict").equal(require("./vercel.json").git.deploymentEnabled,false)'
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.121.0
+      - name: Install browser tools separately from application dependencies
+        timeout-minutes: 4
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/portal-browser-tools"
+          npm install --prefix "$RUNNER_TEMP/portal-browser-tools" --no-save --no-package-lock --fetch-timeout=45000 --fetch-retries=2 playwright@1.65.0
+          PLAYWRIGHT_DOWNLOAD_CONNECTION_TIMEOUT=45000 "$RUNNER_TEMP/portal-browser-tools/node_modules/.bin/playwright" install --only-shell chromium
+      - name: Prepare unlinked disposable local database
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/portal-final-local"
+          cd "$RUNNER_TEMP/portal-final-local"
+          supabase init --yes
+          cd "$GITHUB_WORKSPACE"
+          node scripts/security/ui3-portals-ci-prepare.mjs "$RUNNER_TEMP/portal-final-local" --responsibility-journey
+          cp docs/security/sql/ui3-designated-editorial-approvers-PROPOSAL-ONLY.sql "$RUNNER_TEMP/portal-final-local/supabase/migrations/20261203102800_designations.sql"
+          cp docs/security/sql/ui3-editorial-designate-approver-rpc-PROPOSAL-ONLY.sql "$RUNNER_TEMP/portal-final-local/supabase/migrations/20261203102900_designate.sql"
+          cp docs/security/sql/ui3-eligible-editorial-approvals-issue41.sql "$RUNNER_TEMP/portal-final-local/supabase/migrations/20261203103000_issue41_read.sql"
+      - name: Start disposable local services
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/portal-final-local"
+          test ! -f supabase/.temp/project-ref
+          supabase start --exclude studio,mailpit,imgproxy,realtime,postgres-meta,edge-runtime,logflare,vector,supavisor
+          supabase status -o env > "$RUNNER_TEMP/portal-local.env"
+      - name: Build both versions and validate authenticated task and content workspaces
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +x
+          set -a
+          . "$RUNNER_TEMP/portal-local.env"
+          set +a
+          test "$API_URL" = 'http://127.0.0.1:54321'
+          test ! -f "$RUNNER_TEMP/portal-final-local/supabase/.temp/project-ref"
+          export NEXT_PUBLIC_SUPABASE_URL="$API_URL"
+          export NEXT_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY"
+          export SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
+          export ROTEVO_LOCAL_APP_URL='http://127.0.0.1:3000/'
+          export ROTEVO_LOCAL_API_TESTS='YES_LOCAL_ONLY'
+          export ROTEVO_BROWSER_TOOLS="$RUNNER_TEMP/portal-browser-tools"
+          export ROTEVO_TEAM_ACCESS_ENFORCEMENT_ENABLED='true'
+          export ROTEVO_NOTIFICATIONS_ENABLED='true'
+          export NEXT_PUBLIC_ROTEVO_NOTIFICATIONS_ENABLED='true'
+          export ROTEVO_NOTIFICATIONS_AUDIENCE='enabled_clients'
+          export ROTEVO_STRATEGIST_ASSIGNMENTS_ENABLED='true'
+          export NEXT_PUBLIC_ROTEVO_STRATEGIST_ASSIGNMENTS_ENABLED='true'
+          export ROTEVO_CLIENT_ACTIONS_ENABLED='true'
+          export NEXT_PUBLIC_ROTEVO_CLIENT_ACTIONS_ENABLED='true'
+          export ROTEVO_COLLABORATION_ENABLED='true'
+          export NEXT_PUBLIC_ROTEVO_COLLABORATION_ENABLED='true'
+          export ROTEVO_GOOGLE_CALENDAR_ENABLED='false'
+          export NEXT_PUBLIC_ROTEVO_GOOGLE_CALENDAR_ENABLED='true'
+          export NEXT_PUBLIC_ROTEVO_WORKFLOW_APPROVALS_ENABLED='true'
+          unset VERCEL_ENV SUPABASE_ACCESS_TOKEN
+          npm run build > "$RUNNER_TEMP/portal-build.log" 2>&1 || { tail -n 80 "$RUNNER_TEMP/portal-build.log"; exit 1; }
+          echo "Build do candidato aprovado."
+          baseline="$RUNNER_TEMP/overview-baseline"
+          git worktree add --detach "$baseline" ae784cc55d09df90c6a486265b197d6ad05900c3
+          (
+            cd "$baseline"
+            npm ci --no-audit --no-fund
+            npm run build
+          ) > "$RUNNER_TEMP/overview-baseline-build.log" 2>&1 || { tail -n 80 "$RUNNER_TEMP/overview-baseline-build.log"; exit 1; }
+          echo "Build da base publicada aprovado."
+          node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3000 > "$RUNNER_TEMP/portal-next.log" 2>&1 &
+          next_pid=$!
+          node "$baseline/node_modules/next/dist/bin/next" start "$baseline" --hostname 127.0.0.1 --port 3001 > "$RUNNER_TEMP/overview-baseline-next.log" 2>&1 &
+          baseline_pid=$!
+          trap 'kill "$next_pid" "$baseline_pid" 2>/dev/null || true' EXIT
+          for port in 3000 3001; do
+            ready=0
+            for i in $(seq 1 45); do
+              if curl -fsS --max-time 2 "http://127.0.0.1:$port/" >/dev/null; then ready=1; break; fi
+              sleep 2
+            done
+            test "$ready" = 1
+          done
+          node scripts/security/ui3-operational-workspace-browser.mjs
+      - name: Print computed visual results
+        if: always()
+        shell: bash
+        run: |
+          node -e 'const fs=require("node:fs");const p=process.env.RUNNER_TEMP+"/workspace-evidence/workspace-resultados.json";if(fs.existsSync(p))for(const measurement of JSON.parse(fs.readFileSync(p,"utf8")))console.log(JSON.stringify(measurement))'
+      - name: Provide review thumbnails for both portals
+        if: always()
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import {existsSync,readFileSync} from "node:fs";
+          import {join} from "node:path";
+          for(const version of ["antes","depois"])for(const portal of ["estrategista","cliente"])for(const area of ["tarefas","conteudo"]){
+            const name=version+"-"+portal+"-"+area;
+            const path=join(process.env.RUNNER_TEMP,"workspace-evidence",name+"-revisao.jpg");
+            if(!existsSync(path))continue;
+            const parts=readFileSync(path).toString("base64").match(/.{1,6000}/g);
+            parts.forEach((part,index)=>console.log("ROTEVOWORKSPACE "+name+" "+index+" "+parts.length+" "+part));
+          }
+          JS
+      - name: Preserve synthetic viewport evidence only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: integrated-workspace-evidence-${{ github.sha }}
+          path: ${{ runner.temp }}/workspace-evidence/
+          if-no-files-found: ignore
+          retention-days: 90
+      - name: Verify application lockfile and publication guard unchanged
+        if: always()
+        run: git diff --exit-code -- package.json package-lock.json vercel.json
+      - name: Stop disposable local services
+        if: always()
+        shell: bash
+        run: |
+          if [ -d "$RUNNER_TEMP/portal-final-local/supabase" ]; then
+            cd "$RUNNER_TEMP/portal-final-local"
+            supabase stop --no-backup || true
+          fi

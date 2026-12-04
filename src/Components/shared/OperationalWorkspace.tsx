@@ -1,0 +1,92 @@
+"use client";
+import {useRef,useState,type FormEvent,type ReactNode} from "react";
+import {RotevoTablerIcon} from "@/Components/RotevoTablerIcon";
+import type {ExecutionItem} from "@/Components/cliente/ProjectTimeline";
+import type {OperationalParent} from "@/lib/security/operationalParent";
+import {validOperationalDate} from "@/lib/security/executionDependencyValidation";
+import {taskPriorityFlags,type TaskPriority} from "@/lib/operations/taskPriority";
+import {request} from "@/lib/operations/api";
+
+export function OperationalSection({title,children,expanded=false}:{
+ title:string;children:ReactNode;expanded?:boolean;
+}){
+ return <details className="rv-work-section" open={expanded||undefined}>
+  <summary>{title}<RotevoTablerIcon name="chevron-down" size={16}/></summary>
+  <div className="rv-work-section-body">{children}</div>
+ </details>;
+}
+
+type Member={user_id:string;display_name:string};
+type Project={id:string;updated_at:string;data:{executionTimeline?:ExecutionItem[]}|null};
+const stage={planned:"Pendente",in_progress:"Em andamento",blocked:"Aguardando",completed:"Concluída",cancelled:"Cancelada"};
+const coordinator="Atividade interna vinculada ao registro de origem.";
+
+export function OperationalActivities<T extends Project>({project,parent,members,busy,onChanged,onOpen,origin}:{
+ project:T;parent:OperationalParent;members:Member[];busy?:boolean;
+ onChanged:(id:string,data:T["data"],updatedAt:string)=>void;
+ onOpen?:(taskId:string)=>void;
+ origin?:{label:string;open?:()=>void};
+}){
+ const [editing,setEditing]=useState(false),[saving,setSaving]=useState(false),[error,setError]=useState("");
+ const [title,setTitle]=useState(""),[owner,setOwner]=useState(""),[deadline,setDeadline]=useState("");
+ const [priority,setPriority]=useState<TaskPriority>("normal"),[description,setDescription]=useState(""),[material,setMaterial]=useState("");
+ const pending=useRef(false);
+ const tasks=project.data?.executionTimeline??[];
+ const children=tasks.filter(task=>task.operationalParent?.type===parent.type&&task.operationalParent.id===parent.id&&!task.archivedAt&&!task.deletedAt);
+ async function save(event:FormEvent){
+  event.preventDefault();
+  if(busy||pending.current)return;
+  const member=members.find(candidate=>candidate.user_id===owner);
+  const label=title.trim();
+  if(label.length<3||label.length>140||owner&&!member||deadline&&!validOperationalDate(deadline)){
+   setError("Confira título, responsável e prazo.");return;
+  }
+  const link=material.trim();
+  if(link){
+   try{const target=new URL(link);if(target.protocol!=="https:"||target.username||target.password)throw Error();}
+   catch{setError("Informe uma referência HTTPS válida.");return;}
+  }
+  pending.current=true;setSaving(true);setError("");
+  try{
+   const task:ExecutionItem={
+    id:crypto.randomUUID(),kind:"task",title:label,owner:member?.display_name??"",ownerUserId:member?.user_id??"",
+    status:"planned",priority,dueDate:deadline,description:description.trim(),referenceUrl:link,
+    operationalParent:parent,visibleToClient:false,clientVisibility:"confidential",clientConfidentialReason:coordinator,
+    activityLog:[{at:new Date().toISOString(),summary:"Atividade interna vinculada ao registro de origem."}]
+   };
+   const result=await request<{project:{data:T["data"];updated_at:string}}>("/api/admin/project/update","PATCH",{
+    projectId:project.id,expectedUpdatedAt:project.updated_at,data:{...(project.data??{}),executionTimeline:[...tasks,task]}
+   });
+   if(typeof result?.project?.updated_at!=="string"||!result.project.data?.executionTimeline?.some(row=>row.id===task.id))throw Error("A gravação da atividade não foi confirmada.");
+   onChanged(project.id,result.project.data,result.project.updated_at);
+   setEditing(false);setTitle("");setOwner("");setDeadline("");setPriority("normal");setDescription("");setMaterial("");
+  }catch(cause){setError(cause instanceof Error?cause.message:"Não foi possível salvar a atividade.");}
+  finally{pending.current=false;setSaving(false);}
+ }
+ return <OperationalSection title={parent.type==="task"?"Subtarefas internas":"Atividades de produção"} expanded={children.length>0}>
+  {origin&&<p className="rv-work-origin">Origem · {origin.open?<button type="button" onClick={origin.open}>{origin.label}</button>:origin.label}</p>}
+  {!!children.length&&<><p className="rv-work-muted">{children.filter(row=>row.status==="completed").length} de {children.length} concluídas</p>
+   <ul className="rv-work-related">{children.map(row=><li key={row.id}>
+    {onOpen?<button type="button" onClick={()=>onOpen(row.id)}>{row.title}</button>:<strong>{row.title}</strong>}
+    <span>{stage[row.status??"planned"]} · {row.owner||"Sem responsável"}{row.dueDate?" · "+row.dueDate.split("-").reverse().join("/"):""}</span>
+   </li>)}</ul></>}
+  {!editing&&<button type="button" className="rv-work-button" disabled={busy} onClick={()=>setEditing(true)}><RotevoTablerIcon name="square-rounded-plus" size={16}/> Adicionar atividade interna</button>}
+  {editing&&<form className="rv-work-related-form" onSubmit={save}>
+   <label className="rv-work-wide">Nome da atividade<input required minLength={3} maxLength={140} value={title} onChange={event=>setTitle(event.target.value)} /></label>
+   <label>Responsável da atividade<select value={owner} onChange={event=>setOwner(event.target.value)}><option value="">Sem responsável</option>{members.map(person=><option key={person.user_id} value={person.user_id}>{person.display_name}</option>)}</select></label>
+   <label>Prazo da atividade<input type="date" value={deadline} onChange={event=>setDeadline(event.target.value)} /></label>
+   <label>Prioridade da atividade<select value={priority} onChange={event=>setPriority(event.target.value as TaskPriority)}>{Object.entries(taskPriorityFlags).map(([id,flag])=><option key={id} value={id}>{flag.name}</option>)}</select></label>
+   <label>Referência da atividade<input type="url" maxLength={2048} value={material} onChange={event=>setMaterial(event.target.value)} /></label>
+   <label className="rv-work-wide">Instruções da atividade<textarea rows={2} maxLength={2000} value={description} onChange={event=>setDescription(event.target.value)} /></label>
+   {error&&<p className="rv-work-wide" role="alert">{error}</p>}
+   <div className="rv-work-wide rv-work-actions"><button type="button" className="rv-work-button" disabled={saving} onClick={()=>setEditing(false)}>Fechar formulário</button><button type="submit" className="rv-work-button rv-work-primary" disabled={saving||busy}>{saving?"Salvando…":"Criar atividade"}</button></div>
+  </form>}
+ </OperationalSection>;
+}
+
+export function OperationalBoardColumn({name,count,color,children}:{name:string;count:number;color:string;children:ReactNode}){
+ return <section className="rv-work-board-column" aria-label={name+" · "+count}>
+  <header style={{borderTopColor:color}}><h3>{name}</h3><span>{count}</span></header>
+  <div className="rv-work-board-items">{children}</div>
+ </section>;
+}

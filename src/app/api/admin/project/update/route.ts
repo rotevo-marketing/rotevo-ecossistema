@@ -6,6 +6,7 @@ import {validPlanningAreaSchedule} from "@/lib/planning/areaSchedule";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import {validEcosystemDocumentTransition} from "@/lib/security/ecosystemDocumentTransitions";
+import {validOperationalParentChanges} from "@/lib/security/operationalParent";
 import {validExecutionDependencies} from "@/lib/security/executionDependencyValidation";
 import {validMeetingAgenda,recordMeetingMinutes} from "@/lib/security/meetingAgendaValidation";
 import {validCampaignLinks,validCampaignRecords} from "@/lib/security/campaignMetricsValidation";
@@ -70,7 +71,7 @@ const previousStages=(existing.data as Record<string,unknown>|null)?.planningSta
  const oldAccess=(existing.data as Record<string,unknown>|null)?.planningClientAccessEnabled;
  const nextAccess=(b.data as Record<string,unknown>).planningClientAccessEnabled;
  if(oldAccess!==nextAccess&&typeof nextAccess!=="boolean")return fail(400);
-  if(!validEcosystemDocumentTransition(existing.data,b.data)||!validExecutionDependencies(b.data))return fail(400);
+  if(!validEcosystemDocumentTransition(existing.data,b.data)||!validExecutionDependencies(b.data)||!validOperationalParentChanges(existing.data,b.data))return fail(400);
  // Only newly assigned or reassigned identities require an active team membership.
  // Historical assignments are preserved without retroactive data migration.
  const oldRoot=existing.data&&typeof existing.data==="object"&&!Array.isArray(existing.data)?existing.data as Record<string,unknown>:{};

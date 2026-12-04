@@ -13,6 +13,9 @@ type Response={messages:Message[];nextCursor:string|null};
 export type SharedDecisionComposer={body:string;disabled:boolean;onBusy:(busy:boolean)=>void;clear:()=>void};
 type Approval={phase:"idea"|"final";version:string;onDecision:(decision:"approved"|"changes_requested",comment:string|null)=>void};
 
+const messageDay=new Intl.DateTimeFormat("pt-BR",{timeZone:"America/Sao_Paulo",day:"numeric",month:"long",year:"numeric"});
+const messageTime=new Intl.DateTimeFormat("pt-BR",{timeZone:"America/Sao_Paulo",hour:"2-digit",minute:"2-digit"});
+
 function ConversationPanel({projectId,resourceType,resourceId,readOnly=false,approval,contentDetails=false,renderLegacyActions}:{
  projectId:string;resourceType:"task"|"content"|"assignment";resourceId:string;readOnly?:boolean;approval?:Approval;contentDetails?:boolean;renderLegacyActions?:(composer:SharedDecisionComposer)=>React.ReactNode;
 }){
@@ -95,22 +98,27 @@ function ConversationPanel({projectId,resourceType,resourceId,readOnly=false,app
   }catch(e){setError(e instanceof Error?e.message:"Não foi possível registrar a decisão.");}
   finally{pendingDecision.current=false;setSaving(false);}
  }
- return <section aria-label="Conversa sobre este item" className="rv-ds-conversation rounded-xl border border-[#E3E7F0] p-4">
+ return <section aria-label="Conversa sobre este item" className="rv-ds-conversation rv-work-conversation rounded-xl border border-[#E3E7F0] p-4">
   {!contentDetails&&<><h3 className="text-sm font-bold">Conversa sobre este item</h3>
   <p className="mt-1 text-xs text-[#697386]">Mensagens separadas das decisões de aprovação.</p></>}
   {loading?<p role="status" className="mt-3 text-sm">Carregando mensagens...</p>:
    <div className="mt-3">{nextCursor&&<button type="button" disabled={olderLoading} onClick={()=>void loadOlder()} className="mb-3 rounded-lg border border-[#CFD4DF] px-3 py-2 text-xs font-semibold disabled:opacity-50">{olderLoading?"Carregando...":"Carregar mensagens anteriores"}</button>}<ol aria-live="polite" className="max-h-64 space-y-3 overflow-y-auto">
-    {messages.map(message=><li key={message.id} className="flex items-start gap-2.5 border-b border-[#EFF1F5] py-3 last:border-0">
+    {messages.map((message,index)=>{
+     const day=messageDay.format(new Date(message.created_at));
+     const previous=messages[index-1];
+     return <li key={message.id} className="rv-work-message">
+     {(!previous||messageDay.format(new Date(previous.created_at))!==day)&&<p className="rv-work-message-day"><time dateTime={message.created_at}>{day}</time></p>}
+     <div className="flex items-start gap-2.5 py-2">
      <TaskAvatar name={message.author_name} src={message.author_avatar_url} size={30}/>
      <div className="min-w-0 flex-1">
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
        <span className="text-xs font-semibold text-[#293144]">{message.author_name}</span>
-       <time dateTime={message.created_at} className="text-[11px] font-normal text-[#606D82]">{new Date(message.created_at).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"})}</time>
+       <time dateTime={message.created_at} className="text-[11px] font-normal text-[#606D82]">{messageTime.format(new Date(message.created_at))}</time>
        {message.content_version&&<span className="text-[11px] font-normal text-[#606D82]">Versão {message.content_version}</span>}
       </div>
       <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed text-[#344056]">{message.body}</p>
      </div>
-    </li>)}
+    </div></li>;})}
     {!messages.length&&<li className="text-xs text-[#697386]">Nenhuma mensagem registrada.</li>}
    </ol></div>}
   {error&&<div className="mt-3 flex flex-wrap items-center justify-between gap-2"><p role="alert" className="text-xs text-red-700">{error}</p><button type="button" onClick={()=>{setLoading(true);void reload();}} className="rounded-lg border border-[#CFD4DF] px-3 py-2 text-xs font-semibold">Tentar novamente</button></div>}

@@ -189,7 +189,7 @@ try{
      await taskDetail.getByRole("button",{name:"Atividade",exact:true}).click();
      await taskDetail.getByRole("region",{name:"Histórico da atividade"}).waitFor();
     }
-    await page.keyboard.press("Escape");
+    await taskDetail.getByRole("button",{name:"Fechar",exact:true}).press("Escape");
     await taskDetail.waitFor({state:"hidden"});
     await table.getByRole("button",{name:"Kanban",exact:true}).click();
     await page.getByLabel("Quadro Kanban",{exact:true}).waitFor();
@@ -208,8 +208,7 @@ try{
     await contentDetail.waitFor();
     await capture(page,version+"-"+portal+"-conteudo-interno");
     if(version==="depois")await checkMobileCollaboration(page,contentDetail);
-    await contentDetail.getByRole("button",{name:"Fechar",exact:true}).focus();
-    await page.keyboard.press("Escape");
+    await contentDetail.getByRole("button",{name:"Fechar",exact:true}).press("Escape");
     await contentDetail.waitFor({state:"hidden"});
     if(version==="depois"&&portal==="estrategista"){
      await calendar.getByRole("button",{name:new RegExp(approvalTitle)}).first().click();
@@ -258,7 +257,7 @@ try{
      await detail.getByText(message,{exact:true}).waitFor();
      assert.equal(await detail.getByText(linkedContent,{exact:true}).count(),0);
      await capture(page,"depois-cliente-editorial-interno");
-     await page.keyboard.press("Escape");
+     await detail.getByRole("button",{name:"Fechar",exact:true}).press("Escape");
      await detail.waitFor({state:"hidden"});
     }
    }finally{await context.close();}

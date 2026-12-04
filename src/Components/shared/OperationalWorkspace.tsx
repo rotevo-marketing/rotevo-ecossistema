@@ -4,7 +4,7 @@ import {RotevoTablerIcon,type RotevoIconName} from "@/Components/RotevoTablerIco
 import type {ExecutionItem} from "@/Components/cliente/ProjectTimeline";
 import type {OperationalParent} from "@/lib/security/operationalParent";
 import {validOperationalDate} from "@/lib/security/executionDependencyValidation";
-import {taskPriorityFlags,type TaskPriority} from "@/lib/operations/taskPriority";
+import {SubtaskDraftProvider,useSubtaskDraft,emptySubtask,SubtaskCommonFields} from "./SubtaskCommonFields";
 import {request} from "@/lib/operations/api";
 import {TaskPriorityCell} from "./TaskCenterCells";
 import {useStrategistAssignments, StrategistAssignmentDetails, type ProjectAssignment} from "@/Components/admin/StrategistAssignments";
@@ -62,8 +62,9 @@ export function OperationalActivities<T extends Project>({project,parent,members
  creationMode?:boolean;onCloseCreation?:()=>void;
 }){
  const [editing,setEditing]=useState(false),[saving,setSaving]=useState(false),[error,setError]=useState("");
- const [title,setTitle]=useState(""),[owner,setOwner]=useState(""),[deadline,setDeadline]=useState("");
- const [priority,setPriority]=useState<TaskPriority>("normal"),[description,setDescription]=useState(""),[material,setMaterial]=useState("");
+ const [owner,setOwner]=useState("");
+ const common=useSubtaskDraft(emptySubtask());
+ const {title,dueDate:deadline,priority="normal",instructions:description,reference:material,startDate,checklist}=common.value;
  const pending=useRef(false);
  const tasks=project.data?.executionTimeline??[];
  const children=tasks.filter(task=>task.operationalParent?.type===parent.type&&task.operationalParent.id===parent.id&&!task.archivedAt&&!task.deletedAt);
@@ -72,7 +73,7 @@ export function OperationalActivities<T extends Project>({project,parent,members
   if(busy||pending.current)return;
   const member=members.find(candidate=>candidate.user_id===owner);
   const label=title.trim();
-  if(label.length<3||label.length>140||owner&&!member||deadline&&!validOperationalDate(deadline)){
+  if(label.length<3||label.length>140||owner&&!member||deadline&&!validOperationalDate(deadline)||startDate&&(!validOperationalDate(startDate)||!!deadline&&startDate>deadline)||checklist.some(step=>!step.text.trim())){
    setError("Confira título, responsável e prazo.");return;
   }
   const link=material.trim();
@@ -84,7 +85,7 @@ export function OperationalActivities<T extends Project>({project,parent,members
   try{
    const task:ExecutionItem={
     id:crypto.randomUUID(),kind:"task",title:label,owner:member?.display_name??"",ownerUserId:member?.user_id??"",
-    status:"planned",priority,dueDate:deadline,description:description.trim(),referenceUrl:link,
+    status:"planned",priority,dueDate:deadline,startDate:startDate||undefined,checklist:checklist.map(step=>({...step,text:step.text.trim()})),description:description.trim(),referenceUrl:link,
     operationalParent:parent,visibleToClient:false,clientVisibility:"confidential",clientConfidentialReason:coordinator,
     activityLog:[{at:new Date().toISOString(),summary:"Atividade interna vinculada ao registro de origem."}]
    };
@@ -93,7 +94,7 @@ export function OperationalActivities<T extends Project>({project,parent,members
    });
    if(typeof result?.project?.updated_at!=="string"||!result.project.data?.executionTimeline?.some(row=>row.id===task.id))throw Error("A gravação da atividade não foi confirmada.");
    onChanged(project.id,result.project.data,result.project.updated_at);
-   setEditing(false);onCloseCreation?.();setTitle("");setOwner("");setDeadline("");setPriority("normal");setDescription("");setMaterial("");
+   setEditing(false);common.patch(emptySubtask());setOwner("");onCloseCreation?.();
   }catch(cause){setError(cause instanceof Error?cause.message:"Não foi possível salvar a atividade.");}
   finally{pending.current=false;setSaving(false);}
  }
@@ -109,12 +110,8 @@ export function OperationalActivities<T extends Project>({project,parent,members
    </li>)}</ul></>}
   {creationMode===undefined&&!editing&&<button type="button" className="rv-work-button" disabled={busy} onClick={()=>setEditing(true)}><RotevoTablerIcon name="square-rounded-plus" size={16}/> Adicionar subtarefa</button>}
   {formOpen&&<form className="rv-work-related-form" onSubmit={save}>
-   <label className="rv-work-wide">Nome da subtarefa<input required minLength={3} maxLength={140} value={title} onChange={event=>setTitle(event.target.value)} /></label>
-   <label>Responsável da atividade<select value={owner} onChange={event=>setOwner(event.target.value)}><option value="">Sem responsável</option>{members.map(person=><option key={person.user_id} value={person.user_id}>{person.display_name}</option>)}</select></label>
-   <label>Prazo da atividade<input type="date" value={deadline} onChange={event=>setDeadline(event.target.value)} /></label>
-   <label>Prioridade da atividade<select value={priority} onChange={event=>setPriority(event.target.value as TaskPriority)}>{Object.entries(taskPriorityFlags).map(([id,flag])=><option key={id} value={id}>{flag.name}</option>)}</select></label>
-   <label>Referência da atividade<input type="url" maxLength={2048} value={material} onChange={event=>setMaterial(event.target.value)} /></label>
-   <label className="rv-work-wide">Instruções da atividade<textarea rows={2} maxLength={2000} value={description} onChange={event=>setDescription(event.target.value)} /></label>
+   <label>Responsável<select required value={owner} onChange={event=>setOwner(event.target.value)}><option value="">Selecione o responsável</option>{members.map(person=><option key={person.user_id} value={person.user_id}>{person.display_name}</option>)}</select></label>
+   <SubtaskCommonFields draft={common}/>
    {error&&<p className="rv-work-wide" role="alert">{error}</p>}
    <div className="rv-work-wide rv-work-actions"><button type="button" className="rv-work-button" disabled={saving} onClick={closeCreation}>Cancelar</button><button type="submit" className="rv-work-button rv-work-primary" disabled={saving||busy}>{saving?"Salvando…":"Salvar subtarefa"}</button></div>
   </form>}
@@ -147,7 +144,7 @@ export function SubtaskCreation({team,client,teamAllowed=true,clientAllowed=true
   {mode&&<div className="flex items-end gap-2"><label className="block flex-1 text-xs font-medium">Responsável pela execução<select className="mt-1 block w-full rounded-lg border px-3 py-2 text-sm" value={mode} onChange={e=>setMode(e.target.value==="client"?"client":"team")}>
    {teamAllowed&&<option value="team">Equipe Rotevo</option>}{clientAllowed&&<option value="client">Cliente</option>}
   </select></label><button type="button" className="rv-work-button" onClick={close}>Recolher formulário</button></div>}
-  {team(mode==="team",close)}{client(mode==="client",close)}
+  <SubtaskDraftProvider>{team(mode==="team",close)}{client(mode==="client",close)}</SubtaskDraftProvider>
  </div>;
 }
 

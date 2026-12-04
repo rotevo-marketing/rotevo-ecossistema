@@ -140,7 +140,7 @@ export default function EditorialManager({projects,onChanged,notificationTarget,
   const saved=data?.editorialCalendar?.find(content=>content.id===item.id);
   if(!data)return;
   if(!saved||!preparedClientAction||!saved.preparedClientAction||
-   !Object.keys(preparedClientAction).every(key=>saved.preparedClientAction?.[key as keyof PreparedClientAction]===preparedClientAction[key as keyof PreparedClientAction])){setError("O servidor não confirmou o rascunho.");return;}
+   !Object.keys(preparedClientAction).every(key=>JSON.stringify(saved.preparedClientAction?.[key as keyof PreparedClientAction])===JSON.stringify(preparedClientAction[key as keyof PreparedClientAction]))){setError("O servidor não confirmou o rascunho.");return;}
   setEditing(privateDraft?{...saved,visibleToClient:editing.visibleToClient}:saved);
   return {id:saved.id,version:saved.version};
  }
@@ -157,7 +157,7 @@ export default function EditorialManager({projects,onChanged,notificationTarget,
   if(!baseline?.id)return save(draft,true,true);
   function matchesDraft(stored?:PreparedClientAction){
    return !!stored&&Object.keys(stored).length===Object.keys(draft).length
-    &&Object.keys(draft).every(key=>stored[key as keyof PreparedClientAction]===draft[key as keyof PreparedClientAction]);
+    &&Object.keys(draft).every(key=>JSON.stringify(stored[key as keyof PreparedClientAction])===JSON.stringify(draft[key as keyof PreparedClientAction]));
   }
   if(matchesDraft(baseline.preparedClientAction))return {id:baseline.id,version:baseline.version};
   const data=await persist(items.map(row=>row.id===baseline.id?{...row,preparedClientAction:draft}:row),project,"draft");

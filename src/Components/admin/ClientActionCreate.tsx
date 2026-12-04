@@ -1,7 +1,7 @@
 "use client";
 
 import {useEffect,useRef,useState,type FormEvent,type ReactNode} from "react";
-import {taskPriorityFlags,type TaskPriority} from "@/lib/operations/taskPriority";
+import {useSubtaskDraft,SubtaskCommonFields,emptySubtask} from "@/Components/shared/SubtaskCommonFields";
 import {request} from "@/lib/operations/api";
 import {supabase} from "@/lib/supabase";
 import {announceOperationalChange} from "@/hooks/usePortalRefresh";
@@ -41,15 +41,10 @@ export default function ClientActionCreate({clientId,projectId,resourceId,resour
  const [actor,setActor]=useState("");
  const [recipient,setRecipient]=useState(initial?.clientUserId??"");
  const [action,setAction]=useState<ClientActionType>(initial?.actionType??"send_material");
- const [priority,setPriority]=useState<TaskPriority|undefined>(initial?initial.priority:"normal");
  const initialNote=splitClientActionInstructions(initial?.instructions??"");
- const [instructions,setInstructions]=useState(initialNote.instructions);
- const [reference,setReference]=useState(initialNote.reference);
+ const common=useSubtaskDraft({...emptySubtask(),title:initial?.subtask?.title??(initial?assignmentLabels[initial.actionType]??"Subtarefa":""),startDate:initial?.subtask?.startDate??"",dueDate:initial?.dueDate??"",priority:initial?initial.priority:"normal",instructions:initialNote.instructions,reference:initialNote.reference,checklist:initial?.subtask?.checklist??[]});
+ const {title,startDate,dueDate:date,priority,instructions,reference,checklist}=common.value;
  const [script,setScript]=useState(initialNote.script);
- const [date,setDate]=useState(initial?.dueDate??"");
- const [title,setTitle]=useState(initial?.subtask?.title??"");
- const [startDate,setStartDate]=useState(initial?.subtask?.startDate??"");
- const [checklist,setChecklist]=useState<SubtaskMetadata["checklist"]>(initial?.subtask?.checklist??[]);
  const subtask:SubtaskMetadata={title:title.trim(),startDate:startDate||null,checklist};
  const [loading,setLoading]=useState(false);
  const [phase,setPhase]=useState<"draft"|"source"|"assign"|null>(null);
@@ -151,7 +146,7 @@ export default function ClientActionCreate({clientId,projectId,resourceId,resour
    });
    if(assignment?.status==="cancelled")throw Error("Esta responsabilidade foi cancelada. Revise os dados antes de criar uma nova atribuição.");
    if(!assignment?.id||!assignment.status)throw Error("A atribuição não foi confirmada. Tente novamente.");
-   setReceipt({identity,assignment});setNotice("Subtarefa salva para o cliente.");onCloseCreation?.();
+   setReceipt({identity,assignment});setNotice("Subtarefa salva para o cliente.");common.patch(emptySubtask());setScript("");onCloseCreation?.();
    announceOperationalChange();
   }catch(cause){
    const message=cause instanceof Error?cause.message:"Não foi possível registrar a responsabilidade.";
@@ -167,22 +162,20 @@ export default function ClientActionCreate({clientId,projectId,resourceId,resour
   {!clientId?<p className="text-sm">Selecione um projeto com cliente vinculado para preparar a subtarefa do cliente.</p>:creationMode===undefined?<button type="button" aria-expanded={opened} disabled={saving||busy}
    className="rounded-lg border border-[#E3E7F0] px-3 py-2 text-sm font-semibold"
    onClick={()=>{setOpened(value=>!value);setError("");}}>
-   {opened?"Recolher atribuição":initial?"Abrir responsabilidade do cliente":"Adicionar subtarefa"}
+   {opened?"Recolher atribuição":initial?"Editar rascunho de subtarefa":"Adicionar subtarefa"}
   </button>:null}
   {creationMode===undefined&&<>{released?<p className="mt-2 text-sm">Responsabilidade atribuída · {assignmentStatusLabels[released.status]??released.status}</p>:
    initial?<p className="mt-2 text-sm">{onPrepare?"Preparação no formulário. Salve a tarefa para guardar os dados.":unverified?"Preparação salva. Situação da atribuição indisponível.":resourceId&&existing?.resource!==resourceKey?"Preparação salva. Consultando atribuição.":"Rascunho salvo."}</p>:
    <p className="mt-2 text-sm">Nenhuma responsabilidade preparada.</p>}</>}
   {onPrepare&&initial&&<button type="button" className="mt-2 text-xs underline" disabled={busy||saving} onClick={()=>{
-   onPrepare(undefined);setRecipient("");setInstructions("");setReference("");setScript("");setDate("");setNotice("");
-  }}>Remover preparação</button>}
+   onPrepare(undefined);setRecipient("");common.patch(emptySubtask());setScript("");setNotice("");
+  }}>Remover rascunho de subtarefa</button>}
   {notice&&<p role="status" className="mt-2 text-sm">{notice}</p>}
   {error&&<p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
   {opened&&(loading?<p role="status" className="mt-2 text-sm">Carregando contas vinculadas...</p>:
    <form className="mt-3 space-y-3" onSubmit={submit}>
     {actor&&accounts.length===0&&<p className="text-sm">Nenhuma conta de cliente elegível para este projeto.</p>}
     {accounts.length>0&&<fieldset disabled={saving||busy} className="space-y-3">
-     <label className="block text-xs font-medium">Nome da subtarefa<input required minLength={3} maxLength={140} className={field} value={title} onChange={e=>setTitle(e.target.value)}/></label>
-     <label className="block text-xs font-medium">Data de início<input type="date" className={field} value={startDate} onChange={e=>setStartDate(e.target.value)}/></label>
      <label className="block text-xs font-medium">Conta do cliente<select aria-label="Conta do cliente" required className={field}
       value={recipient} onChange={e=>setRecipient(e.target.value)}>
       <option value="">Selecione a conta</option>
@@ -190,29 +183,18 @@ export default function ClientActionCreate({clientId,projectId,resourceId,resour
        {[account.full_name,account.email].filter(Boolean).join(" · ")||"Conta vinculada"}
       </option>)}
      </select></label>
-     <label className="block text-xs font-medium">Responsabilidade<select aria-label="Tipo de responsabilidade" className={field}
+     <label className="block text-xs font-medium">Tipo de entrega<select aria-label="Tipo de responsabilidade" className={field}
       value={action} onChange={e=>setAction(e.target.value as ClientActionType)}>
       {Object.entries(assignmentLabels).map(([value,label])=><option key={value} value={value}>{value==="custom"?"Outra responsabilidade":label}</option>)}
      </select></label>
-     <label className="block text-xs font-medium">Instruções<textarea aria-label="Instruções" className={field} required minLength={3}
-      maxLength={4000} rows={3} value={instructions} onChange={e=>setInstructions(e.target.value)}/></label>
-     <label className="block text-xs font-medium">Referência<input aria-label="Referência" type="url" maxLength={2048} className={field} value={reference} onChange={e=>setReference(e.target.value)}/></label>
+     <SubtaskCommonFields draft={common} client/>
      <label className="block text-xs font-medium">Roteiro<input aria-label="Roteiro" type="url" maxLength={2048} className={field} value={script} onChange={e=>setScript(e.target.value)}/></label>
-     <label className="block text-xs font-medium">Prazo<input aria-label="Prazo" className={field} required type="date"
-      value={date} onChange={e=>setDate(e.target.value)}/></label>
-     <label className="block text-xs font-medium">Prioridade da responsabilidade
-      <select className={field} value={priority??""} onChange={e=>setPriority(e.target.value as TaskPriority)}>
-       {!priority&&<option disabled value="">Sem prioridade registrada</option>}
-       {Object.entries(taskPriorityFlags).map(([value,flag])=><option key={value} value={value}>{flag.name}</option>)}
-      </select>
-     </label>
-     <div className="space-y-2"><p className="text-xs font-medium">Checklist</p>{checklist.map(step=><div key={step.id} className="flex gap-2"><input aria-label="Etapa do checklist" className={field} maxLength={240} required value={step.text} onChange={e=>setChecklist(old=>old.map(x=>x.id===step.id?{...x,text:e.target.value}:x))}/><button type="button" onClick={()=>setChecklist(old=>old.filter(x=>x.id!==step.id))}>Remover</button></div>)}<button type="button" disabled={checklist.length>=50} onClick={()=>setChecklist(old=>[...old,{id:crypto.randomUUID(),text:"",done:false}])}>Adicionar etapa</button></div>
      {!eligible&&eligibilityReason&&<p className="text-xs">{eligibilityReason}</p>}
      {!onPrepare&&eligible&&sourceNeedsSave&&<p className="text-xs">O conteúdo será salvo antes de registrar a atribuição.</p>}
      <div className="flex flex-wrap gap-2">
       {onCloseCreation&&<button type="button" disabled={saving||busy} className="rounded-lg border px-4 py-2 text-sm" onClick={onCloseCreation}>Cancelar</button>}
       {(onSaveDraft||onPrepare)&&<button type="submit" value="draft" className="rounded-lg border border-[#E3E7F0] px-4 py-2 text-sm font-semibold">
-        {onPrepare?"Preparar no formulário":phase==="draft"?"Salvando rascunho…":"Salvar rascunho"}
+        {onPrepare?"Salvar subtarefa no rascunho":phase==="draft"?"Salvando rascunho…":"Salvar rascunho"}
       </button>}
       {!onPrepare&&<button type="submit" value="assign" disabled={!eligible||!!assigned} className="rounded-lg bg-[#6C5CE7] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
        {phase==="source"?"Salvando conteúdo…":phase==="assign"?"Atribuindo ao cliente…":"Salvar subtarefa"}

@@ -34,3 +34,6 @@ Detalhes de atribuições acessíveis pela lista administrativa unificada; campo
 
 ## P03-01A.2 — histórico de checklist
 Auditoria privada proposta por etapa, autor, instante e transição anterior/nova; gravação atômica com atualização da etapa, sem eventos duplicados em replay. Projeção no histórico após a autorização original de detalhes; ambos os portais reutilizam o componente de histórico. SQL não executado. Formulário integralmente unificado e homologação isolada continuam pendentes.
+
+## P03-01A.2 — campos comuns de criação
+Componente SubtaskCommonFields com estado compartilhado via provider para criação em detalhes de tarefa e conteúdo; título, início, prazo, prioridade, instruções, referência e checklist permanecem durante alternância do tipo de responsável. Persistência interna inclui início e checklist; adaptadores antigos de gravação mantidos. Comparação de rascunhos editoriais estruturados corrigida. Criação de tarefa ainda guarda rascunho do cliente pelo contrato legado; ausência de migração executada. Homologação pendente.

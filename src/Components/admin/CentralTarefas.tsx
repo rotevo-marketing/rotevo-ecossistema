@@ -52,7 +52,7 @@ const today=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",ye
 const formatted=(s?:string)=>s&&/^\d{4}-\d{2}-\d{2}$/.test(s)?`${s.slice(8,10)}/${s.slice(5,7)}`:"Sem prazo";
 const relativeDue=(due?:string)=>{if(!due||!/^\d{4}-\d{2}-\d{2}$/.test(due))return "Sem prazo";const parse=(v:string)=>Date.UTC(Number(v.slice(0,4)),Number(v.slice(5,7))-1,Number(v.slice(8,10)));const delta=Math.round((parse(due)-parse(today()))/86400000);return delta===0?"Hoje":delta===-1?"Ontem":delta===1?"Amanhã":delta<0&&delta>=-6?"Há "+Math.abs(delta)+" dias":delta>1&&delta<=6?"Em "+delta+" dias":formatted(due);};
 const isOpen=(t:ExecutionItem)=>t.status!=="completed"&&t.status!=="cancelled";
-const buttonClass="inline-flex min-h-9 items-center gap-2 rounded-lg border border-[#E3E6ED] bg-white px-3 py-2 text-xs font-semibold text-[#485368] transition-colors hover:border-[#D8D2FF] hover:bg-[#F1EEFF]";
+const buttonClass="rv-ds-control inline-flex min-h-9 items-center gap-2 rounded-lg border border-[#E3E6ED] bg-white px-3 py-2 text-xs font-semibold text-[#485368] transition-colors hover:border-[#D8D2FF] hover:bg-[#F1EEFF]";
 type Item={task:ExecutionItem;project:TaskProject;client:Client|null;assignments?:ProjectAssignment[];originalTask?:ExecutionItem;approval?:ApprovalCenterRow};
 function ProjectPicker({projects,value,onChange,allowAll=false,photos={}}:{projects:TaskProject[];value:string;onChange:(v:string)=>void;allowAll?:boolean;photos?:Record<string,string>}){
  const [open,setOpen]=useState(false),[query,setQuery]=useState("");
@@ -590,7 +590,7 @@ function TaskCenter({projects,onChanged,onOpenContent,onOpenAssignedContent,noti
       <section aria-label="Histórico da atividade" className="mt-6"><h4 className="text-xs font-semibold uppercase tracking-wide text-[#697386]">Histórico da atividade</h4><ol className="mt-3 space-y-3">{(selected.task.activityLog??[]).slice(-30).reverse().map((event,i)=><li key={i} className="border-l-2 border-[#D8D2FF] pl-3 text-xs text-[#525B70]"><time dateTime={event.at} className="block text-[11px] text-[#697386]">{new Date(event.at).toLocaleString("pt-BR")}</time><span className="mt-1 block break-words leading-5">{event.summary}</span></li>)}{!(selected.task.activityLog?.length)&&<li className="text-xs text-[#697386]">Ainda não há eventos registrados nesta tarefa.</li>}</ol></section>
      </aside>
     </div>
-    <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-[#E3E7F0] bg-white px-4 py-3 sm:px-6"><button type="button" className={buttonClass} onClick={()=>{setDetailKey(null);setDetailDraft(null);}}>Cancelar</button><button type="button" disabled={!!working} onClick={()=>void saveDetails()} className="min-h-9 cursor-pointer rounded-lg bg-[#6D35F5] px-5 py-2 text-sm font-semibold text-white hover:bg-[#5A28D0] disabled:opacity-50">{working?"Salvando...":"Salvar alterações"}</button></footer>
+    <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-[#E3E7F0] bg-white px-4 py-3 sm:px-6"><button type="button" className={buttonClass} onClick={()=>{setDetailKey(null);setDetailDraft(null);}}>Cancelar</button><button type="button" disabled={!!working} onClick={()=>void saveDetails()} className="rv-ds-primary min-h-9 cursor-pointer rounded-lg bg-[#6D35F5] px-5 py-2 text-sm font-semibold text-white hover:bg-[#5A28D0] disabled:opacity-50">{working?"Salvando...":"Salvar alterações"}</button></footer>
    </section>
   </div>}
  </div>;

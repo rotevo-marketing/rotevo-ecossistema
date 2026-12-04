@@ -44,3 +44,14 @@
  .compact { min-height: 32px; }
 }
 @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+
+/* Light operational theme; preserve state colors and contrast algorithm. */
+:global(html:not([data-rotevo-appearance="dark"])) :global(.rv-ui3) .value { font-family: var(--font-operational-body),var(--font-body),Arial,sans-serif; font-weight: 500; }
+:global(html:not([data-rotevo-appearance="dark"])) :global(.rv-ui3) .value:focus-visible { outline-color: #0060B9; }
+:global(html:not([data-rotevo-appearance="dark"])) :global(.rv-ui3) .status:focus-visible { outline-color: currentColor; }
+:global(html:not([data-rotevo-appearance="dark"])) :global(.rv-ui3) .compact { border-radius: 4px; }
+:global(html:not([data-rotevo-appearance="dark"])) :global(.rv-ui3) .menu { border-color: #C3C6D4; border-radius: 8px; font-family: var(--font-operational-body),var(--font-body),Arial,sans-serif; }
+:global(html:not([data-rotevo-appearance="dark"])) :global(.rv-ui3) .menu button { border-radius: 4px; }
+:global(html:not([data-rotevo-appearance="dark"])) :global(.rv-ui3) .menu button:not(.statusOption):is(:hover,:focus-visible) { background: #CCE5FF; }
+:global(html:not([data-rotevo-appearance="dark"])) :global(.rv-ui3) .menu button:focus-visible { outline-color: #0060B9; }
+:global(html:not([data-rotevo-appearance="dark"])) :global(.rv-ui3) .menu button.statusOption:focus-visible { outline-color: currentColor; }

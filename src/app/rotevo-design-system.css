@@ -55,3 +55,40 @@ html:not([data-rotevo-appearance="dark"]) .rv-product .rv-ui3.rv-ui2:is(.admin-v
     overflow-wrap: anywhere;
   }
 }
+
+/* Increment 02: existing task centers and operational metrics only. */
+html:not([data-rotevo-appearance="dark"]) .rv-ui3 :is(.rv-ui2-tasks,.rv-ui3-client-task-center,.rv-ui3-daily-dashboard,.rv-ui3-client-daily-dashboard) {
+ font-family: var(--font-operational-body), var(--font-body), Arial, sans-serif;
+ --rv3-accent: var(--rv-ds-action,#0073EA);
+ --rv3-accent-soft: var(--rv-ds-selection,#CCE5FF);
+ --rv3-text: var(--rv-ds-text,#323338);
+ --rv3-muted: var(--rv-ds-muted,#676879);
+ --rv3-border: var(--rv-ds-divider,#D0D4E4);
+ --rv-ds-input-border: #858797;
+}
+html:not([data-rotevo-appearance="dark"]) .rv-ui3 :is(.rv41-team-table,.rv41-client-table) {
+ border-color: var(--rv-ds-divider,#D0D4E4); border-radius: 4px;
+}
+html:not([data-rotevo-appearance="dark"]) .rv-ui3 :is(.rv41-team-table,.rv41-client-table) thead {
+ background: var(--rv-ds-canvas,#F6F7FB); color: var(--rv-ds-muted,#676879);
+}
+html:not([data-rotevo-appearance="dark"]) .rv-ui3 :is(.rv41-team-table,.rv41-client-table) thead th {
+ border-bottom-color: var(--rv-ds-divider,#D0D4E4); font-size: 13px; font-weight: 500;
+}
+html:not([data-rotevo-appearance="dark"]) .rv-ui3 :is(.rv41-team-table,.rv41-client-table) .rv41-group {
+ background: #F6F7FB;
+}
+html:not([data-rotevo-appearance="dark"]) .rv-ui3 :is(.rv41-team-table,.rv41-client-table) .rv41-group button { border-left-color: var(--rv-ds-action,#0073EA); }
+html:not([data-rotevo-appearance="dark"]) .rv-ui3 :is(.rv41-team-table,.rv41-client-table) td[data-task-column="title"] button { color: var(--rv-ds-text,#323338); font-size: 14px; }
+html:not([data-rotevo-appearance="dark"]) .rv-ui3 :is(.rv41-team-table,.rv41-client-table) td[data-task-column="title"] button:hover { color: #0060B9; }
+html:not([data-rotevo-appearance="dark"]) .rv-ui3 :is(.rv-ui2-tasks,.rv-ui3-client-task-center) .rv-ds-control {
+ border-radius: 4px; border-color: var(--rv-ds-input-border,#858797); font-size: 13px;
+}
+html:not([data-rotevo-appearance="dark"]) .rv-ui3 :is(.rv-ui2-tasks,.rv-ui3-client-task-center) .rv-ds-control:not(:disabled):hover { background: #F6F7FB; border-color: #0060B9; }
+html:not([data-rotevo-appearance="dark"]) .rv-ui3 :is(.rv-ui2-tasks,.rv-ui3-client-task-center) .rv-ds-control[aria-pressed="true"] { background: #CCE5FF; color: #323338; border-color: #0060B9; }
+html:not([data-rotevo-appearance="dark"]) .rv-ui3 :is(.rv-ui2-tasks,.rv-ui3-client-task-center) .rv-ds-primary { background: #0073EA; color: white; border-radius: 4px; }
+html:not([data-rotevo-appearance="dark"]) .rv-ui3 :is(.rv-ui2-tasks,.rv-ui3-client-task-center) .rv-ds-primary:not(:disabled):hover { background: #0060B9; }
+html:not([data-rotevo-appearance="dark"]) .rv-ui3 :is(.rv-ui2-tasks,.rv-ui3-client-task-center) :is(.rv-ds-control,.rv-ds-primary,input,select,textarea):focus-visible { outline: 2px solid #0060B9; outline-offset: 2px; }
+html:not([data-rotevo-appearance="dark"]) .rv-ui3 .rv-ds-metric { border-radius: 6px; font-family: var(--font-operational-body),var(--font-body),Arial,sans-serif; }
+html:not([data-rotevo-appearance="dark"]) .rv-ui3 .rv-ds-metric:not([data-emphasized="true"]) { border-color: #D0D4E4 !important; }
+html:not([data-rotevo-appearance="dark"]) .rv-ui3 .rv-ds-metric:focus-visible { outline-color: #0060B9; }

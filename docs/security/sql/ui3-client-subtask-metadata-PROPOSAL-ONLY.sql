@@ -32,7 +32,11 @@ begin
   update rotevo_workflow.client_action_assignments set subtask_metadata=p_subtask where id=(result->>'id')::uuid;
  else
   select subtask_metadata into stored from rotevo_workflow.client_action_assignments where id=(result->>'id')::uuid;
-  if stored is distinct from p_subtask then raise exception 'Idempotency mismatch' using errcode='23505';end if;
+  -- Progress changes must not invalidate replay of an identical creation request.
+  if stored is null or (stored-'checklist') is distinct from (p_subtask-'checklist')
+   or (select coalesce(jsonb_agg(e.value-'done' order by e.ordinality),'[]'::jsonb) from jsonb_array_elements(stored->'checklist') with ordinality e(value,ordinality))
+    is distinct from (select coalesce(jsonb_agg(e.value-'done' order by e.ordinality),'[]'::jsonb) from jsonb_array_elements(p_subtask->'checklist') with ordinality e(value,ordinality))
+  then raise exception 'Idempotency mismatch' using errcode='23505';end if;
  end if;
  return result;
 end;

@@ -1,0 +1,85 @@
+name: Pacote 03 subtarefas (isolado, sem deployment)
+on:
+  push:
+    branches: [feat/rotevo-pacote-03-refinamento-operacional]
+    paths:
+      - 'src/**'
+      - 'scripts/security/ui3-subtask*'
+      - 'docs/security/sql/ui3-client-subtask*'
+      - '.github/workflows/rotevo-pacote-03-subtasks-validation.yml'
+permissions:
+  contents: read
+concurrency:
+  group: pacote-03-subtasks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Guard production and dependency baseline
+        run: |
+          git merge-base --is-ancestor 087462e8f2a878e823a5e2eceee965c28de840de HEAD
+          git diff --exit-code 087462e8f2a878e823a5e2eceee965c28de840de HEAD -- vercel.json package.json package-lock.json supabase
+          node -e 'require("node:assert/strict").equal(require("./vercel.json").git.deploymentEnabled,false)'
+      - run: npm ci --no-audit --no-fund
+      - name: Targeted contracts and TypeScript
+        run: |
+          node --test scripts/security/ui3-subtask-contract.test.mjs scripts/security/ui3-client-action-contract.test.mjs scripts/security/ui3-operational-parent.test.mjs
+          npx --no-install tsc --noEmit
+  persistence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.121.0
+      - name: Prepare unlinked disposable database
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/subtask-local"
+          cd "$RUNNER_TEMP/subtask-local"
+          supabase init --yes
+          cd "$GITHUB_WORKSPACE"
+          node scripts/security/ui3-portals-ci-prepare.mjs "$RUNNER_TEMP/subtask-local" --responsibility-journey
+          cp docs/security/sql/ui3-client-subtask-metadata-PROPOSAL-ONLY.sql "$RUNNER_TEMP/subtask-local/supabase/migrations/20261204190000_subtasks_lab.sql"
+      - name: Start local database and validate persistence
+        run: |
+          set -euo pipefail
+          unset SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD
+          cd "$RUNNER_TEMP/subtask-local"
+          test ! -f supabase/.temp/project-ref
+          supabase start --exclude studio,mailpit,imgproxy,realtime,postgres-meta,edge-runtime,logflare,vector,supavisor
+          supabase status -o env > "$RUNNER_TEMP/subtask-local.env"
+          set +x
+          set -a
+          . "$RUNNER_TEMP/subtask-local.env"
+          set +a
+          test "$API_URL" = 'http://127.0.0.1:54321'
+          test ! -f supabase/.temp/project-ref
+          cd "$GITHUB_WORKSPACE"
+          node scripts/security/ui3-subtask-persistence-isolated.mjs
+      - name: Stop disposable services
+        if: always()
+        run: |
+          if [ -d "$RUNNER_TEMP/subtask-local/supabase" ]; then
+            cd "$RUNNER_TEMP/subtask-local"
+            supabase stop --no-backup || true
+          fi

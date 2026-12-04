@@ -37,3 +37,6 @@ Auditoria privada proposta por etapa, autor, instante e transição anterior/nov
 
 ## P03-01A.2 — campos comuns de criação
 Componente SubtaskCommonFields com estado compartilhado via provider para criação em detalhes de tarefa e conteúdo; título, início, prazo, prioridade, instruções, referência e checklist permanecem durante alternância do tipo de responsável. Persistência interna inclui início e checklist; adaptadores antigos de gravação mantidos. Comparação de rascunhos editoriais estruturados corrigida. Criação de tarefa ainda guarda rascunho do cliente pelo contrato legado; ausência de migração executada. Homologação pendente.
+
+## P03-01A.2 — homologação isolada
+Workflow exclusivo da branch do Pacote 03 com testes direcionados e TypeScript, banco local descartável sem credenciais hospedadas e teste de persistência por RPC para origens tarefa/conteúdo, legado, isolamento, checklist, auditoria e replay. Corrigida comparação de replay da criação para ignorar progresso posterior do checklist. Resultados pendentes de execução; sem deployments ou SQL em produção.

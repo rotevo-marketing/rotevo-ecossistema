@@ -31,3 +31,6 @@ Título, início e checklist inicial estruturados e opcionais no contrato legado
 
 ## P03-01A.2 — ambiente individual e checklist
 Detalhes de atribuições acessíveis pela lista administrativa unificada; campos de início e checklist compartilhados nos diálogos de ambos os portais. Cliente titular pode alternar etapa existente apenas em estados de execução; RPC proposta usa autorização existente, bloqueio de linha e comparação do estado esperado. Checklist não conclui entrega nem altera validação. Histórico e conversas existentes preservados; eventos específicos de checklist e formulário integralmente comum ainda pendentes. SQL não executado; homologação integrada obrigatória antes de publicar.
+
+## P03-01A.2 — histórico de checklist
+Auditoria privada proposta por etapa, autor, instante e transição anterior/nova; gravação atômica com atualização da etapa, sem eventos duplicados em replay. Projeção no histórico após a autorização original de detalhes; ambos os portais reutilizam o componente de histórico. SQL não executado. Formulário integralmente unificado e homologação isolada continuam pendentes.

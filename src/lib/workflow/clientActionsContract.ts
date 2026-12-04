@@ -137,7 +137,7 @@ export type ClientActionDetails={
  subtask?:SubtaskMetadata|null;
  status:string;
  priority?:TaskPriority|null;
- history:{kind:string;at:string;author:string;previousPriority?:TaskPriority|null;priority?:TaskPriority|null}[];
+ history:{kind:string;at:string;author:string;stepId?:string;stepText?:string;previousDone?:boolean;done?:boolean;previousPriority?:TaskPriority|null;priority?:TaskPriority|null}[];
  deliveries:{id:string;url:string|null;note:string;attempt:number;createdAt:string;reviewedAt:string|null;feedback:string|null;status:string}[];
 };
 

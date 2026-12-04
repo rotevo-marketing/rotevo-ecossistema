@@ -62,14 +62,35 @@ revoke all on function public.rotevo_project_client_subtasks(uuid) from public,a
 revoke all on function public.rotevo_client_subtask_list(uuid) from public,anon;
 grant execute on function public.rotevo_project_client_subtasks(uuid) to authenticated;
 grant execute on function public.rotevo_client_subtask_list(uuid) to authenticated;
+-- Private audit log; no direct access by API roles.
+create table if not exists rotevo_workflow.client_subtask_checklist_events (
+ id bigint generated always as identity primary key,
+ assignment_id uuid not null references rotevo_workflow.client_action_assignments(id) on delete restrict,
+ actor_user_id uuid not null, step_id uuid not null, step_text text not null,
+ previous_done boolean not null, done boolean not null,
+ created_at timestamptz not null default clock_timestamp(),
+ check(previous_done <> done)
+);
+create index if not exists client_subtask_checklist_events_assignment on rotevo_workflow.client_subtask_checklist_events(assignment_id,created_at desc);
+alter table rotevo_workflow.client_subtask_checklist_events enable row level security;
+revoke all on rotevo_workflow.client_subtask_checklist_events from public,anon,authenticated;
 -- Details inherit the existing authorization and history projection.
 create or replace function public.rotevo_client_subtask_details(p_assignment_id uuid,p_project_id uuid)
 returns jsonb language plpgsql security definer set search_path='' as $fn$
-declare result jsonb; metadata jsonb;
+declare result jsonb; metadata jsonb; merged_history jsonb;
 begin
  result:=public.rotevo_client_action_details(p_assignment_id,p_project_id);
  select subtask_metadata into metadata from rotevo_workflow.client_action_assignments where id=p_assignment_id and project_id=p_project_id;
- return result||jsonb_build_object('subtask',metadata);
+ select coalesce(jsonb_agg(event order by (event->>'at')::timestamptz desc),'[]'::jsonb) into merged_history
+ from (
+  select value as event from jsonb_array_elements(result->'history')
+  union all
+  select jsonb_build_object('kind','checklist_changed','at',e.created_at,'author',coalesce(nullif(btrim(p.full_name),''),'Cliente'),
+   'stepId',e.step_id,'stepText',e.step_text,'previousDone',e.previous_done,'done',e.done)
+  from rotevo_workflow.client_subtask_checklist_events e
+  left join public.profiles p on p.id=e.actor_user_id where e.assignment_id=p_assignment_id
+ ) events;
+ return result||jsonb_build_object('subtask',metadata,'history',merged_history);
 end;$fn$;
 -- Only the actual assignee may toggle an existing step while execution is open.
 -- Lock assignment first, compare expected state; never change delivery or approval status.
@@ -89,6 +110,8 @@ begin
  if old_done is distinct from p_expected_done then raise exception 'Checklist changed' using errcode='40001';end if;
  result:=jsonb_set(a.subtask_metadata,array['checklist',idx::text,'done'],to_jsonb(p_done),false);
  update rotevo_workflow.client_action_assignments set subtask_metadata=result,updated_at=clock_timestamp() where id=a.id;
+ insert into rotevo_workflow.client_subtask_checklist_events(assignment_id,actor_user_id,step_id,step_text,previous_done,done)
+ values(a.id,auth.uid(),p_step_id,a.subtask_metadata->'checklist'->idx->>'text',old_done,p_done);
  return result;
 end;$fn$;
 revoke all on function public.rotevo_client_subtask_details(uuid,uuid) from public,anon;

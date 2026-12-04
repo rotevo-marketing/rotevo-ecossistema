@@ -13,6 +13,8 @@ html:not([data-rotevo-appearance="dark"]) .rv-ui3:is(.admin-v2,.client-portal-v2
   --rv-ds-success: #00854D;
   --rv-ds-error: #D83A52;
   --rv-ds-warning: #FFCB00;
+  --rv-ds-orange: #FDAB3D;
+  --rv-ds-orange-ink: #323338;
   --rv-ds-control-radius: 4px;
   --rv-ds-control-height: 32px;
   --rv-ds-select-height: 40px;
@@ -321,3 +323,6 @@ html:not([data-rotevo-appearance="dark"]) .client-portal-v2.rv-ui3 :is(.rv-ds-cl
 @media(max-width:480px){
  .client-portal-v2.rv-ui3 :is(select,input).rv-ds-client-field {margin-inline-start:0;max-width:100%;}
 }
+
+/* Keep the approved orange visible while retaining a dark icon boundary on white. */
+.rv-ui3 :is(span[style*="color: rgb(253, 171, 61)"],span[style*="color:#FDAB3D"]) > svg { fill: var(--rv-ds-orange); stroke: #875400; }

@@ -56,3 +56,12 @@ Central de tarefas administrativa: coluna Projeto somente avatar do cliente, fot
 
 ## P03-01E — formato no calendário editorial
 Calendário mensal compartilhado e calendário resumido do cliente exibem formato existente em segunda linha, preservando título, ícone e tom de canal. Tooltip e nome acessível incluem o formato integral; ausência de valor identificada sem alterar dados. Popover diário já exibe formato e foi preservado. Workflow 47428909596: contratos sem falhas; TypeScript TS1005 por três fechamentos de expressões JSX ausentes na lista editorial do bloco D, corrigidos neste incremento. Persistência em execução na consulta; novo candidato requer confirmação do TypeScript e conferência visual. Sem deployment ou alteração de banco.
+
+## Consolidação Pacote 03 — 04/12/2026
+Workflow 47429195480, SHA babba4cd6e96fd13d8ecb2e5c094f9cb063a9f5a: completed / success, confirmado diretamente no GitHub. Cinco blocos implementados; aceite automatizado não equivale a aceite visual. Novo laranja aprovado #FDAB3D, preservando associações existentes; contraste escuro em superfícies, contorno escuro em bandeiras. Validação do incremento cromático e conferência visual integrada, rascunhos e controles legados ainda pendentes; SQL de subtarefas não aplicado em produção.
+
+## Pacote 04 — Comunicação Operacional e Experiência Global (planejado, não implementado)
+- P04-01: cabeçalho com avatar circular, nome e menu compacto por perfil/permissões nos dois portais.
+- P04-02 / MEL-19: indicador de comentários não lidos por usuário nas tarefas, subtarefas e conteúdos, contador e abertura direta da conversa; atualizar após leitura.
+- P04-03: central de notificações sobreposta ao contexto atual, abas Todas, Com menção, Atribuídas a mim, pesquisa, filtro de não lidas e marcação de leitura.
+- P04-04: menções e navegação ao registro de origem, reaproveitando notificações e conversas existentes, respeitando isolamento e permissões. Sem implementação antecipada, sem deployment ou alterações em produção.

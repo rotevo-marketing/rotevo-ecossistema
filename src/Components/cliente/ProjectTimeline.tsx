@@ -1,4 +1,5 @@
 "use client";
+import {operationalOrange} from "@/lib/operations/taskPriority";
 import {Fragment,useEffect,useMemo,useRef,useState} from "react";
 import {RotevoTablerIcon} from "@/Components/RotevoTablerIcon";
 import {TaskAvatar,TaskOwnerAvatar} from "@/Components/admin/TaskGridCells";
@@ -65,7 +66,7 @@ const statuses:{id:Status;name:string;color:string}[]=[
 {id:"completed",name:"Concluída",color:clientActionColor("validated")},
 {id:"cancelled",name:"Cancelada",color:"#A6ADBA"}];
 const priorities:{id:Priority;name:string;color:string}[]=[
-{id:"urgent",name:"Urgente",color:"#D83A52"},{id:"high",name:"Alta",color:"#9A6500"},
+{id:"urgent",name:"Urgente",color:"#D83A52"},{id:"high",name:"Alta",color:operationalOrange},
 {id:"normal",name:"Normal",color:"#0073EA"},{id:"low",name:"Baixa",color:"#676879"}];
 const today=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
 const prettyDate=(v?:string)=>v&&/^\d{4}-\d{2}-\d{2}$/.test(v)?v.slice(8,10)+"/"+v.slice(5,7)+"/"+v.slice(0,4):"Sem prazo";

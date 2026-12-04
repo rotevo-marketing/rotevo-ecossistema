@@ -24,7 +24,7 @@ export async function GET(req:NextRequest){
  if(authError||!identity.user)return reply(401,"Sessão expirada.");
  if(identity.user.app_metadata?.rotevo_password_reset_required===true)return reply(403,"Atualize sua senha inicial.");
  if(identity.user.id!==args.expectedAuthorUserId)return reply(409,"A sessão mudou. Reabra o painel.");
- const {data,error}=await client.rpc("rotevo_project_client_assignments",{p_project_id:args.projectId});
+ const {data,error}=await client.rpc("rotevo_project_client_subtasks",{p_project_id:args.projectId});
  if(error){
   if(error.code==="42501")return reply(403,"Acesso às atribuições não autorizado.");
   if(error.code==="40001")return reply(409,"O projeto foi alterado. Atualize a página.");

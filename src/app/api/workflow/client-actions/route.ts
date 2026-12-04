@@ -42,7 +42,7 @@ export async function GET(req:NextRequest){
   if(error)return rpcError(error.code);
   return NextResponse.json({details:data},{headers:{"Cache-Control":"no-store"}});
  }
- const {data,error}=await access.client.rpc("rotevo_client_action_list",{p_project_id:params.projectId});
+ const {data,error}=await access.client.rpc("rotevo_client_subtask_list",{p_project_id:params.projectId});
  if(error)return rpcError(error.code);
  return NextResponse.json({assignments:data??[]},{headers:{"Cache-Control":"no-store"}});
 }
@@ -83,7 +83,7 @@ export async function POST(req:NextRequest){
  if("error" in access)return access.error;
  // The existing team RPC applies G2 and only returns released, eligible assignments.
  if(params.requestKey.startsWith("client-action:")){
-  const {data:assignments,error:lookupError}=await access.client.rpc("rotevo_project_client_assignments",{p_project_id:params.projectId});
+  const {data:assignments,error:lookupError}=await access.client.rpc("rotevo_project_client_subtasks",{p_project_id:params.projectId});
   if(lookupError)return rpcError(lookupError.code);
   const existing=matchingClientAction(assignments,params);
   if(existing)return NextResponse.json({assignment:{id:existing.id,status:existing.status,replayed:true}},{headers:{"Cache-Control":"no-store"}});
@@ -95,7 +95,8 @@ export async function POST(req:NextRequest){
   p_instructions:params.instructions,p_due_date:params.dueDate,
   p_request_key:params.requestKey
  };
- const {data,error}=params.priority?
+ const {data,error}=params.subtask?
+  await access.client.rpc("rotevo_client_subtask_create",{...args,p_priority:params.priority??"normal",p_subtask:params.subtask}):params.priority?
   await access.client.rpc("rotevo_client_action_create_with_priority",{...args,p_priority:params.priority}):
   await access.client.rpc("rotevo_client_action_create",args);
  if(error)return rpcError(error.code);

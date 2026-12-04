@@ -8,7 +8,7 @@ import {announceOperationalChange} from "@/hooks/usePortalRefresh";
 import {assignmentLabels,assignmentStatusLabels} from "@/Components/cliente/ClientActionDeliveryPanel";
 import {
  clientActionIdentity,formatClientActionInstructions,matchingClientAction,safeClientActionSupportUrl,
- splitClientActionInstructions,validClientActionDate,type ClientActionType,type ClientResourceType,type PreparedClientAction,
+ splitClientActionInstructions,validClientActionDate,type ClientActionType,type ClientResourceType,type PreparedClientAction,type SubtaskMetadata,
 } from "@/lib/workflow/clientActionsContract";
 
 type Recipient={id:string;full_name:string|null;email:string|null};
@@ -47,6 +47,10 @@ export default function ClientActionCreate({clientId,projectId,resourceId,resour
  const [reference,setReference]=useState(initialNote.reference);
  const [script,setScript]=useState(initialNote.script);
  const [date,setDate]=useState(initial?.dueDate??"");
+ const [title,setTitle]=useState(initial?.subtask?.title??"");
+ const [startDate,setStartDate]=useState(initial?.subtask?.startDate??"");
+ const [checklist,setChecklist]=useState<SubtaskMetadata["checklist"]>(initial?.subtask?.checklist??[]);
+ const subtask:SubtaskMetadata={title:title.trim(),startDate:startDate||null,checklist};
  const [loading,setLoading]=useState(false);
  const [phase,setPhase]=useState<"draft"|"source"|"assign"|null>(null);
  const saving=phase!==null;
@@ -99,16 +103,16 @@ export default function ClientActionCreate({clientId,projectId,resourceId,resour
   return()=>{current=false;};
  },[projectId,resourceId,resourceKey,initial]);
 
- const isValid=!!actor&&accounts.some(account=>account.id===recipient)&&!!date&&instructions.trim().length>=3;
+ const isValid=!!actor&&accounts.some(account=>account.id===recipient)&&!!date&&instructions.trim().length>=3&&title.trim().length>=3;
  const note=formatClientActionInstructions({instructions,reference:reference.trim(),script:script.trim()});
- const target=(resource:SavedResource,note:string,userId=recipient,actionType=action,dueDate=date)=>({
+ const target=(resource:SavedResource,note:string,userId=recipient,actionType=action,dueDate=date,metadata:SubtaskMetadata|undefined=subtask)=>({
   projectId,resourceType,resourceId:resource.id,resourceVersion:resource.version??null,
-  clientUserId:userId,actionType,instructions:note,dueDate,
+  clientUserId:userId,actionType,instructions:note,dueDate,subtask:metadata,
  });
  const currentTarget=resourceId?target({id:resourceId,version:resourceVersion},note):undefined;
  const existingItems=existing?.resource===resourceKey?existing.items:undefined;
  const assigned=currentTarget?(receipt?.identity===clientActionIdentity(currentTarget)?receipt.assignment:matchingClientAction(existingItems,currentTarget)):undefined;
- const savedTarget=resourceId&&initial?target({id:resourceId,version:resourceVersion},initial.instructions,initial.clientUserId,initial.actionType,initial.dueDate):undefined;
+ const savedTarget=resourceId&&initial?target({id:resourceId,version:resourceVersion},initial.instructions,initial.clientUserId,initial.actionType,initial.dueDate,initial.subtask??undefined):undefined;
  const savedAssignment=savedTarget?(receipt?.identity===clientActionIdentity(savedTarget)?receipt.assignment:matchingClientAction(existingItems,savedTarget)):undefined;
 
  async function submit(event:FormEvent<HTMLFormElement>){
@@ -119,9 +123,11 @@ export default function ClientActionCreate({clientId,projectId,resourceId,resour
   if([reference.trim(),script.trim()].some(url=>url&&!safeClientActionSupportUrl(url))){
    setError("Informe endereços HTTPS válidos para a referência e o roteiro.");return;
   }
+  if(startDate&&(!validClientActionDate(startDate)||startDate>date)){setError("A data de início deve ser anterior ou igual ao prazo.");return;}
+  if(checklist.some(step=>!step.text.trim())){setError("Preencha todas as etapas do checklist.");return;}
   if(!validClientActionDate(date)){setError("Informe um prazo válido.");return;}
   if(note.length>4000){setError("Use até 4.000 caracteres somando instruções e links.");return;}
-  const draft:PreparedClientAction={projectId,clientUserId:recipient,actionType:action,instructions:note,dueDate:date,requestKey:initial?.requestKey??crypto.randomUUID(),...(priority?{priority}:{})};
+  const draft:PreparedClientAction={projectId,clientUserId:recipient,actionType:action,instructions:note,dueDate:date,requestKey:initial?.requestKey??crypto.randomUUID(),subtask,...(priority?{priority}:{})};
   setError("");setNotice("");
   if(onPrepare){onPrepare(draft);setOpened(false);onCloseCreation?.();return;}
   inFlight.current=true;setPhase(draftOnly?"draft":onSaveDraft&&sourceNeedsSave?"source":"assign");onBusyChange?.(true);
@@ -175,6 +181,8 @@ export default function ClientActionCreate({clientId,projectId,resourceId,resour
    <form className="mt-3 space-y-3" onSubmit={submit}>
     {actor&&accounts.length===0&&<p className="text-sm">Nenhuma conta de cliente elegível para este projeto.</p>}
     {accounts.length>0&&<fieldset disabled={saving||busy} className="space-y-3">
+     <label className="block text-xs font-medium">Nome da subtarefa<input required minLength={3} maxLength={140} className={field} value={title} onChange={e=>setTitle(e.target.value)}/></label>
+     <label className="block text-xs font-medium">Data de início<input type="date" className={field} value={startDate} onChange={e=>setStartDate(e.target.value)}/></label>
      <label className="block text-xs font-medium">Conta do cliente<select aria-label="Conta do cliente" required className={field}
       value={recipient} onChange={e=>setRecipient(e.target.value)}>
       <option value="">Selecione a conta</option>
@@ -198,6 +206,7 @@ export default function ClientActionCreate({clientId,projectId,resourceId,resour
        {Object.entries(taskPriorityFlags).map(([value,flag])=><option key={value} value={value}>{flag.name}</option>)}
       </select>
      </label>
+     <div className="space-y-2"><p className="text-xs font-medium">Checklist</p>{checklist.map(step=><div key={step.id} className="flex gap-2"><input aria-label="Etapa do checklist" className={field} maxLength={240} required value={step.text} onChange={e=>setChecklist(old=>old.map(x=>x.id===step.id?{...x,text:e.target.value}:x))}/><button type="button" onClick={()=>setChecklist(old=>old.filter(x=>x.id!==step.id))}>Remover</button></div>)}<button type="button" disabled={checklist.length>=50} onClick={()=>setChecklist(old=>[...old,{id:crypto.randomUUID(),text:"",done:false}])}>Adicionar etapa</button></div>
      {!eligible&&eligibilityReason&&<p className="text-xs">{eligibilityReason}</p>}
      {!onPrepare&&eligible&&sourceNeedsSave&&<p className="text-xs">O conteúdo será salvo antes de registrar a atribuição.</p>}
      <div className="flex flex-wrap gap-2">

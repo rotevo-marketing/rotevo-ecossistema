@@ -5,16 +5,26 @@ import { taskPriorityFlag, type TaskPriority } from "../operations/taskPriority.
 
 export const clientActionTypes=["record_video","send_material","provide_information","review_material","custom"] as const;
 export type ClientActionType=typeof clientActionTypes[number];
+export type SubtaskMetadata={title:string;startDate:string|null;checklist:{id:string;text:string;done:boolean}[]};
+export function validSubtaskMetadata(raw:unknown,dueDate:string|null):raw is SubtaskMetadata{
+ if(!raw||typeof raw!=="object"||Array.isArray(raw))return false;
+ const x=raw as Record<string,unknown>;
+ if(Object.keys(x).some(k=>!["title","startDate","checklist"].includes(k))||typeof x.title!=="string"||x.title!==x.title.trim()||x.title.length<3||x.title.length>140)return false;
+ if(x.startDate!==null&&(typeof x.startDate!=="string"||!validClientActionDate(x.startDate)||(dueDate!==null&&x.startDate>dueDate)))return false;
+ if(!Array.isArray(x.checklist)||x.checklist.length>50)return false;
+ const ids=new Set<string>();
+ return x.checklist.every(step=>{if(!step||typeof step!=="object"||Object.keys(step).some(k=>!["id","text","done"].includes(k))||!isClientActionId(step.id)||ids.has(step.id)||typeof step.text!=="string"||step.text.trim().length<1||step.text.length>240||typeof step.done!=="boolean")return false;ids.add(step.id);return true;});
+}
 export type PreparedClientAction={
  projectId:string;clientUserId:string;actionType:ClientActionType;
- instructions:string;dueDate:string;requestKey:string;priority?:TaskPriority;
+ instructions:string;dueDate:string;requestKey:string;priority?:TaskPriority;subtask?:SubtaskMetadata;
 };
 export type ClientResourceType="content"|"task";
 export type CreateClientAction={
  projectId:string;resourceType:ClientResourceType;resourceId:string;
  resourceVersion:string|null;clientUserId:string;actionType:ClientActionType;
  instructions:string;dueDate:string|null;requestKey:string;
- expectedAuthorUserId:string;priority?:TaskPriority;
+ expectedAuthorUserId:string;priority?:TaskPriority;subtask?:SubtaskMetadata;
 };
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isClientActionId=(value:unknown):value is string=>typeof value==="string"&&uuid.test(value);
@@ -28,18 +38,19 @@ export function validClientActionDate(x:string):boolean{
 export function validPreparedClientAction(raw:unknown):raw is PreparedClientAction{
  if(!raw||typeof raw!=="object"||Array.isArray(raw))return false;
  const x=raw as Record<string,unknown>;
- return Object.keys(x).every(key=>["projectId","clientUserId","actionType","instructions","dueDate","requestKey","priority"].includes(key))
+ return Object.keys(x).every(key=>["projectId","clientUserId","actionType","instructions","dueDate","requestKey","priority","subtask"].includes(key))
   &&(x.priority===undefined||!!taskPriorityFlag(x.priority))&&typeof x.projectId==="string"&&uuid.test(x.projectId)
   &&typeof x.clientUserId==="string"&&uuid.test(x.clientUserId)
   &&clientActionTypes.some(action=>action===x.actionType)
   &&typeof x.instructions==="string"&&x.instructions.trim().length>=3&&x.instructions.length<=4000
   &&typeof x.dueDate==="string"&&validClientActionDate(x.dueDate)
-  &&typeof x.requestKey==="string"&&uuid.test(x.requestKey);
+  &&typeof x.requestKey==="string"&&uuid.test(x.requestKey)
+  &&(x.subtask===undefined||validSubtaskMetadata(x.subtask,x.dueDate));
 }
 export function parseClientActionCreate(raw:unknown):CreateClientAction|null{
  if(!raw||typeof raw!=="object"||Array.isArray(raw))return null;
  const x=raw as Record<string,unknown>;
- const expectedKeys=["projectId","resourceType","resourceId","resourceVersion","clientUserId","actionType","instructions","dueDate","requestKey","expectedAuthorUserId","priority"];
+ const expectedKeys=["projectId","resourceType","resourceId","resourceVersion","clientUserId","actionType","instructions","dueDate","requestKey","expectedAuthorUserId","priority","subtask"];
  if(Object.keys(x).some(k=>!expectedKeys.includes(k)))return null;
  const projectId=x.projectId,clientUserId=x.clientUserId,expectedAuthorUserId=x.expectedAuthorUserId;
  if(typeof projectId!=="string"||!uuid.test(projectId)||typeof clientUserId!=="string"||!uuid.test(clientUserId)||typeof expectedAuthorUserId!=="string"||!uuid.test(expectedAuthorUserId))return null;
@@ -58,10 +69,11 @@ export function parseClientActionCreate(raw:unknown):CreateClientAction|null{
  const requestKey=x.requestKey;
  if(typeof requestKey!=="string"||!/^[a-zA-Z0-9:_-]{8,250}$/.test(requestKey))return null;
  if(x.priority!==undefined&&!taskPriorityFlag(x.priority))return null;
+ if(x.subtask!==undefined&&(!validSubtaskMetadata(x.subtask,typeof dueDate==="string"?dueDate:null)||x.subtask.checklist.some(step=>step.done)))return null;
  return {projectId,resourceType,resourceId,resourceVersion:typeof version==="string"?version.trim():null,
   clientUserId,actionType:actionType as ClientActionType,instructions:x.instructions.trim(),
   dueDate:typeof dueDate==="string"?dueDate:null,requestKey,expectedAuthorUserId,
-  ...(x.priority!==undefined?{priority:x.priority as TaskPriority}:{})};
+  ...(x.priority!==undefined?{priority:x.priority as TaskPriority}:{}),...(x.subtask!==undefined?{subtask:x.subtask as SubtaskMetadata}:{})};
 }
 export function parseClientActionList(raw:unknown):{projectId:string;expectedAuthorUserId:string}|null{
  if(!raw||typeof raw!=="object"||Array.isArray(raw))return null;
@@ -193,11 +205,12 @@ export function formatClientActionInstructions({instructions,reference,script}:C
  return [instructions.trim(),...(reference?["Referência: "+reference]:[]),...(script?["Roteiro: "+script]:[])].join("\n");
 }
 
-type AssignmentIdentity=Pick<CreateClientAction,"projectId"|"resourceType"|"resourceId"|"resourceVersion"|"clientUserId"|"actionType"|"instructions"|"dueDate">;
+type AssignmentIdentity=Pick<CreateClientAction,"projectId"|"resourceType"|"resourceId"|"resourceVersion"|"clientUserId"|"actionType"|"instructions"|"dueDate"|"subtask">;
 export function clientActionIdentity(action:AssignmentIdentity):string{
  const {instructions,reference,script}=splitClientActionInstructions(action.instructions);
- return JSON.stringify([action.projectId,action.resourceType,action.resourceId,action.resourceVersion??null,
-  action.clientUserId,action.actionType,instructions,reference,script,action.dueDate??null]);
+ const base=[action.projectId,action.resourceType,action.resourceId,action.resourceVersion??null,
+  action.clientUserId,action.actionType,instructions,reference,script,action.dueDate??null];
+ return JSON.stringify(action.subtask?[...base,action.subtask.title,action.subtask.startDate,action.subtask.checklist.map(step=>[step.id,step.text])]:base);
 }
 
 export function matchingClientAction(items:unknown,action:AssignmentIdentity):{id:string;status:string}|undefined{

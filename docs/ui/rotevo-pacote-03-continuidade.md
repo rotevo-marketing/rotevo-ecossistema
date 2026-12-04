@@ -25,3 +25,6 @@ Comando único Adicionar subtarefa em detalhes administrativos de tarefas e cont
 
 ## P03-01A.2 — projeção consolidada
 Lista administrativa única de subtarefas internas e atribuições autorizadas, filtrada por projeto, origem e versão editorial. Progresso conta conclusão interna e validação do cliente; canceladas excluídas; leitura incompleta explicitada. Não altera persistência. Títulos personalizados, início, checklist do cliente e abertura individual das atribuições ainda pendentes. Validação integrada pendente.
+
+## P03-01A.2 — contrato de metadados de subtarefa (candidato)
+Título, início e checklist inicial estruturados e opcionais no contrato legado, com validação de limites e datas. RPCs propostas preservam a criação e as consultas autorizadas antigas; migração não executada. Novo código depende da instalação das RPCs propostas antes da publicação. Checklist ainda não editável pelo cliente após criação; aceite SQL e integrado pendentes. Nenhum deployment.

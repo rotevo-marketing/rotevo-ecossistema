@@ -166,7 +166,7 @@ function TaskTimeline({projects,clientName,focusTask,initialStatus,assignmentUse
    const editorial=assignment.resourceType==="content"?content.get(assignment.resourceId):undefined;
    if(task?.deletedAt||task?.archivedAt||task?.status==="cancelled"||editorial?.deletedAt||editorial?.archivedAt)continue;
    if(assignment.status==="cancelled")continue;
-   const action=assignmentLabels[assignment.actionType]??assignmentLabels.custom;
+   const action=assignment.subtask?.title??assignmentLabels[assignment.actionType]??assignmentLabels.custom;
    // Origins come from the authorized client projection. The responsibility keeps its own identity, deadline and status.
    const sharedOrigin=task&&task.visibleToClient===true&&task.sharedResponsibilityOrigin===true?task:undefined;
    const id="client-action:"+assignment.id;

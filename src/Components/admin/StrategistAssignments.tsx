@@ -18,7 +18,7 @@ type Delivery={id:string;driveUrl:string;note:string;attempt:number;status:strin
 export type ProjectAssignment={
  id:string;projectId:string;resourceId:string;resourceType:"content"|"task";resourceVersion:string|null;
  clientUserId:string;responsible:string|null;actionType:string;instructions:string;dueDate:string|null;
- status:string;completedAt:string|null;deliveries:Delivery[];priority?:TaskPriority|null;
+ status:string;completedAt:string|null;deliveries:Delivery[];priority?:TaskPriority|null;subtask?:import("@/lib/workflow/clientActionsContract").SubtaskMetadata|null;
 };
 export async function setAssignmentPriority(item:ProjectAssignment,priority:TaskPriority,userId:string){
  const result=await request<{assignment:{id:string;priority:TaskPriority}}>("/api/workflow/client-actions","PATCH",{
@@ -110,7 +110,7 @@ export function StrategistAssignmentDetails({items,project,client,title,onClose,
    <header className="shrink-0 border-b border-[#E3E7F0] p-4 sm:px-6">
     <div className="flex justify-between gap-3">
      <div className="min-w-0">
-      <h2 className="break-words text-xl font-semibold">{assignmentLabels[item.actionType]??"Responsabilidade"}</h2>
+      <h2 className="break-words text-xl font-semibold">{item.subtask?.title??assignmentLabels[item.actionType]??"Subtarefa"}</h2>
       {title&&title!==assignmentLabels[item.actionType]&&<p className="mt-1 break-words text-sm text-[#525B70]">{title}</p>}
      </div>
      <button type="button" onClick={onClose} className="self-start rounded-lg border px-3 py-2 text-sm">Fechar</button>
@@ -121,7 +121,7 @@ export function StrategistAssignmentDetails({items,project,client,title,onClose,
     </div>
     {items.length>1&&<label className="mt-2 block text-xs font-semibold">Responsabilidade
      <select className="ml-2 max-w-full rounded border p-1" value={item.id} onChange={event=>setActive(event.target.value)}>
-      {items.map(row=><option key={row.id} value={row.id}>{assignmentLabels[row.actionType]} · {row.responsible??"Cliente"} · {assignmentStatusLabels[row.status]}</option>)}
+      {items.map(row=><option key={row.id} value={row.id}>{row.subtask?.title??assignmentLabels[row.actionType]} · {row.responsible??"Cliente"} · {assignmentStatusLabels[row.status]}</option>)}
      </select>
     </label>}
    </header>

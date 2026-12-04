@@ -153,6 +153,7 @@ export function DailyTaskCenters({day,userId,onOpenTasks,approvals,onOpenApprova
 
 function TaskCenter({projects,onChanged,onOpenContent,onOpenAssignedContent,notificationTask,scope,sources,approvals,onOpenApprovals,approvalsSource}:Props&{approvals?:ApprovalCenterRow[];onOpenApprovals?:()=>void;approvalsSource?:"loading"|"ready"|"unavailable"|"forbidden";scope?:Scope;sources:ReturnType<typeof useTaskCenterSources>}) {
  const id=useId();
+ const [internalReviewCount,setInternalReviewCount]=useState<number|"—">("—");
  const embedded=!!scope||!!approvals;
  const title=scope?.title??(approvals?"Aprovações com o cliente":"Central de tarefas");
  const {members,clientPhotos,teamReady,currentUserId,assignmentSource}=sources;
@@ -431,7 +432,7 @@ function TaskCenter({projects,onChanged,onOpenContent,onOpenAssignedContent,noti
     <span data-rv-tone="violet" className="inline-flex items-center gap-2 rounded-lg bg-[#F5F3FF] px-3 py-2 text-xs font-semibold text-[#0060B9]"><RotevoTablerIcon name="calendar-week" size={16} stroke={1.9}/> Reuniões hoje: {todayAppointments.length}</span>
    </div>
   </section>
-  {process.env.NEXT_PUBLIC_ROTEVO_CLIENT_ACTIONS_ENABLED==="true"&&<ClientActionReviewPanel projects={projects.map(p=>({id:p.id,title:p.title}))} onReviewed={assignmentSource.refresh}/>}
+  {process.env.NEXT_PUBLIC_ROTEVO_CLIENT_ACTIONS_ENABLED==="true"&&<OperationalSection title={"Entregas para validar"+(typeof internalReviewCount==="number"?" · "+internalReviewCount:"")}><ClientActionReviewPanel projects={projects.map(p=>({id:p.id,title:p.title}))} onReviewed={assignmentSource.refresh} onCount={setInternalReviewCount}/></OperationalSection>}
   {todayAppointments.length>0&&<section className="rounded-xl border bg-white p-4"><h3 className="text-sm font-semibold">Agenda de hoje</h3><div className="mt-2 flex flex-wrap gap-2">{todayAppointments.map(({appointment,project})=><Link key={project.id+":"+appointment.id} href={projectLink(project)} className="rounded-lg bg-[#F6F7FB] px-3 py-2 text-xs">{appointment.time??"Sem horário"} · {appointment.title} · {project.title}</Link>)}</div></section>}
   </>}
   <section data-ui2-surface id={scope?.anchor} tabIndex={embedded?-1:undefined} data-overview-panel={embedded||undefined} aria-label={title} className="relative min-w-0 scroll-mt-4 rounded-xl border border-[#E3E7F0] bg-white p-3 sm:p-4">

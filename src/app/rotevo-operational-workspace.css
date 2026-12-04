@@ -125,3 +125,17 @@ html[data-rotevo-appearance="dark"] :is(.rv-workspace,.rv-work-dialog,.rv-work-c
 @media(max-width:480px) {
  .rv-work-related-form {grid-template-columns:minmax(0,1fr);}
 }
+
+.rv-work-decision {margin-top:12px;padding-top:10px;border-top:1px solid var(--work-divider);}
+.rv-work-decision h4 {margin-bottom:6px;color:var(--work-text);font-size:13px;font-weight:600;}
+
+.rv-workspace .rv-work-toolbar button[aria-expanded="true"],
+.rv-workspace [aria-label="Filtrar conteúdos por canal"] button[aria-pressed="true"] {
+ background:var(--work-selected);color:var(--work-text);
+}
+.rv-workspace [aria-label="Filtrar conteúdos por canal"] button {
+ min-height:32px;padding-block:4px;border-radius:4px;white-space:nowrap;
+}
+.rv-workspace :is(button[aria-label="Mês anterior"],button[aria-label="Próximo mês"]) {
+ min-width:32px;min-height:32px;padding:4px 7px;border-color:var(--work-border);border-radius:4px;color:var(--work-blue);
+}

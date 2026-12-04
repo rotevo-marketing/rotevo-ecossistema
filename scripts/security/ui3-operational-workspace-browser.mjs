@@ -130,11 +130,13 @@ async function openList(page){
 }
 const linkedTask="Revisar notas da campanha";
 const linkedContent="Preparar roteiro de produção";
+const message="Mensagem sintética de produção.";
 try{
  for(const [version,address] of [["antes",baseline],["depois",candidate]]){
   for(const [portal,actor,route] of [["estrategista",team,"admin"],["cliente",client,"cliente"]]){
    const {context,page}=await login(actor,address,route);
    try{
+    await page.getByRole("main",{name:portal==="cliente"?"Visão geral do cliente":"Meu dia na Rotevo"}).waitFor();
     await openArea(page,"Tarefas");
     const table=page.getByRole("region",{name:"Central de tarefas",exact:true});
     await table.getByRole("table").first().waitFor();
@@ -154,12 +156,18 @@ try{
      const detail=page.getByRole("dialog",{name:"Detalhes do conteúdo"});
      await detail.getByRole("button",{name:"Editar conteúdo e situação",exact:true}).click();
      const editor=page.getByRole("dialog",{name:"Editor de conteúdo"});
+     const conversation=editor.getByRole("region",{name:"Conversa sobre este item"});
+     await conversation.getByLabel("Nova mensagem").fill(message);
+     await conversation.getByRole("button",{name:"Enviar mensagem"}).click();
+     await conversation.getByText(message,{exact:true}).waitFor();
+     await conversation.locator(".rv-work-message-day").waitFor();
      await editor.locator("summary").filter({hasText:"Atividades de produção"}).click();
      await editor.getByRole("button",{name:"Adicionar atividade interna"}).click();
      await editor.getByLabel("Nome da atividade").fill(linkedContent);
      await editor.getByLabel("Prazo da atividade").fill(today);
      await editor.getByRole("button",{name:"Criar atividade"}).click();
      await editor.getByRole("button",{name:linkedContent,exact:true}).waitFor();
+     await capture(page,"depois-estrategista-editorial-interno");
      await editor.getByRole("button",{name:"Fechar",exact:true}).click();
      await openArea(page,"Tarefas");
      await page.getByRole("button",{name:tasks[1].title,exact:true}).waitFor();
@@ -187,7 +195,9 @@ try{
      await calendar.getByRole("button",{name:new RegExp(approvalTitle)}).first().tap();
      const detail=page.getByRole("dialog",{name:"Detalhes do conteúdo"});
      await detail.waitFor();
+     await detail.getByText(message,{exact:true}).waitFor();
      assert.equal(await detail.getByText(linkedContent,{exact:true}).count(),0);
+     await capture(page,"depois-cliente-editorial-interno");
      await page.keyboard.press("Escape");
      await detail.waitFor({state:"hidden"});
     }

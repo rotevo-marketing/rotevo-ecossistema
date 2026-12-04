@@ -102,7 +102,7 @@ function ConversationPanel({projectId,resourceType,resourceId,readOnly=false,app
   {!contentDetails&&<><h3 className="text-sm font-bold">Conversa sobre este item</h3>
   <p className="mt-1 text-xs text-[#697386]">Mensagens separadas das decisões de aprovação.</p></>}
   {loading?<p role="status" className="mt-3 text-sm">Carregando mensagens...</p>:
-   <div className="mt-3">{nextCursor&&<button type="button" disabled={olderLoading} onClick={()=>void loadOlder()} className="mb-3 rounded-lg border border-[#CFD4DF] px-3 py-2 text-xs font-semibold disabled:opacity-50">{olderLoading?"Carregando...":"Carregar mensagens anteriores"}</button>}<ol aria-live="polite" className="max-h-64 space-y-3 overflow-y-auto">
+   <div className="mt-3">{messages.length>0&&<p className="rv-work-muted mb-1">{messages.length} {messages.length===1?"mensagem exibida":"mensagens exibidas"}</p>}{nextCursor&&<button type="button" disabled={olderLoading} onClick={()=>void loadOlder()} className="mb-3 rounded-lg border border-[#CFD4DF] px-3 py-2 text-xs font-semibold disabled:opacity-50">{olderLoading?"Carregando...":"Carregar mensagens anteriores"}</button>}<ol aria-live="polite" className="max-h-64 space-y-3 overflow-y-auto">
     {messages.map((message,index)=>{
      const day=messageDay.format(new Date(message.created_at));
      const previous=messages[index-1];
@@ -129,6 +129,12 @@ function ConversationPanel({projectId,resourceType,resourceId,readOnly=false,app
    <div className="flex flex-wrap justify-end gap-2">
     <button type="submit" disabled={saving||legacyBusy||!body.trim()||loading}
      className="rounded-lg border border-[#D8DCE5] bg-white px-4 py-2 text-xs font-semibold text-[#344056] disabled:opacity-50">Enviar mensagem</button>
+
+   </div>
+  </form>}
+  {!readOnly&&((approval&&!approvalDone)||renderLegacyActions)&&<section className="rv-work-decision" aria-label="Decisão editorial">
+   <h4>Decisão editorial</h4>
+   <div className="flex flex-wrap gap-2">
     {!contentDetails&&approval&&!approvalDone&&<button type="button" disabled={saving||loading||body.trim().length<3} onClick={()=>void decide("changes_requested")}
      className="rounded-lg border border-[#D8DCE5] bg-white px-3 py-2 text-xs font-semibold text-[#344056] disabled:opacity-50">Solicitar ajuste</button>}
     {approval&&!approvalDone&&<button type="button" disabled={saving||loading} onClick={()=>void decide("approved")}
@@ -137,7 +143,7 @@ function ConversationPanel({projectId,resourceType,resourceId,readOnly=false,app
     </button>}
     {renderLegacyActions?.({body,disabled:saving||loading,onBusy:setLegacyBusy,clear:()=>setBody("")})}
    </div>
-  </form>}
+  </section>}
   {approvalDone&&<p role="status" className="text-xs text-[#126837]">{approvalDone==="changes_requested"?"Solicitação de ajustes registrada.":"Aprovação registrada."}</p>}
  </section>;
 }

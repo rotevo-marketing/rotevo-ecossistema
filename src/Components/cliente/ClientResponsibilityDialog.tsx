@@ -26,9 +26,9 @@ export default function ClientResponsibilityDialog({item,title,owner,avatar,user
  };
  return <div className="fixed inset-0 z-[130] flex items-center justify-center p-2 sm:p-5">
   <button type="button" aria-label="Fechar detalhes" tabIndex={-1} className="absolute inset-0 bg-[#090D1C]/60" onClick={onClose}/>
-  <section role="dialog" aria-modal="true" aria-label={"Detalhes da tarefa "+title} className="rv-ds-dialog relative flex h-[min(94dvh,880px)] w-full max-w-[1260px] min-w-0 flex-col overflow-hidden rounded-2xl border border-[#E3E6ED] bg-white text-[#293144] shadow-2xl">
+  <section role="dialog" aria-modal="true" aria-label={"Detalhes da tarefa "+title} className="rv-ds-dialog rv-work-dialog rv-work-responsibility relative flex h-[min(94dvh,880px)] w-full max-w-[1260px] min-w-0 flex-col overflow-hidden rounded-2xl border border-[#E3E6ED] bg-white text-[#293144] shadow-2xl">
    <DialogFocus onClose={onClose}/>
-   <header className="shrink-0 border-b border-[#E3E7F0] p-4 sm:px-6">
+   <header className="rv-work-responsibility-heading shrink-0 border-b border-[#E3E7F0] p-4 sm:px-6">
     <div className="flex items-start justify-between gap-3">
      <div className="min-w-0">
       <h2 className="break-words text-xl font-semibold leading-tight sm:text-2xl">{title}</h2>

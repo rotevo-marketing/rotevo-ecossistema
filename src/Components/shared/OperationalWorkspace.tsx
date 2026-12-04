@@ -1,5 +1,5 @@
 "use client";
-import {useRef,useState,type FormEvent,type ReactNode} from "react";
+import {useId,useRef,useState,type FormEvent,type ReactNode} from "react";
 import {RotevoTablerIcon} from "@/Components/RotevoTablerIcon";
 import type {ExecutionItem} from "@/Components/cliente/ProjectTimeline";
 import type {OperationalParent} from "@/lib/security/operationalParent";
@@ -14,6 +14,35 @@ export function OperationalSection({title,children,expanded=false}:{
   <summary>{title}<RotevoTablerIcon name="chevron-down" size={16}/></summary>
   <div className="rv-work-section-body">{children}</div>
  </details>;
+}
+
+export function OperationalRecordLayout({children,conversation,activity}:{
+ children:ReactNode;
+ conversation?:ReactNode;
+ activity?:{label:string;content:ReactNode};
+}){
+ const id=useId();
+ const [primary,setPrimary]=useState(true);
+ const [showActivity,setShowActivity]=useState(false);
+ if(!conversation&&!activity)return <div className="rv-record-primary rv-record-single">{children}</div>;
+
+ return <div className="rv-record-layout" data-primary={primary}>
+  <nav className="rv-record-mobile-navigation" aria-label="Navegação do registro">
+   <button type="button" aria-controls={id+"-details"} aria-pressed={primary} onClick={()=>setPrimary(true)}>Detalhes</button>
+   <button type="button" aria-controls={id+"-collaboration"} aria-pressed={!primary} onClick={()=>setPrimary(false)}>{conversation?"Colaboração":activity?.label}</button>
+  </nav>
+  <div id={id+"-details"} className="rv-record-primary">{children}</div>
+  <aside id={id+"-collaboration"} className="rv-record-collaboration" aria-label="Colaboração do registro">
+   <div className="rv-record-collaboration-header" role="group" aria-label="Visualização da colaboração">
+    {conversation&&(activity?<button type="button" aria-controls={id+"-conversation"} aria-pressed={!showActivity} onClick={()=>setShowActivity(false)}><RotevoTablerIcon name="message-circle" size={17}/> Conversa</button>:<h3><RotevoTablerIcon name="message-circle" size={17}/> Conversa</h3>)}
+    {activity&&(conversation?<button type="button" aria-controls={id+"-activity"} aria-pressed={showActivity} onClick={()=>setShowActivity(true)}>{activity.label}</button>:<h3>{activity.label}</h3>)}
+   </div>
+   <div className="rv-record-collaboration-content">
+    {conversation&&<div className="rv-record-conversation" id={id+"-conversation"} hidden={!!activity&&showActivity}>{conversation}</div>}
+    {activity&&<div id={id+"-activity"} hidden={!!conversation&&!showActivity}>{activity.content}</div>}
+   </div>
+  </aside>
+ </div>;
 }
 
 type Member={user_id:string;display_name:string};
@@ -85,8 +114,8 @@ export function OperationalActivities<T extends Project>({project,parent,members
 }
 
 export function OperationalBoardColumn({name,count,color,children}:{name:string;count:number;color:string;children:ReactNode}){
- return <section className="rv-work-board-column" aria-label={name+" · "+count}>
-  <header style={{borderTopColor:color}}><h3>{name}</h3><span>{count}</span></header>
+ return <section className="rv-work-board-column" aria-label={name+" · "+count} style={{"--work-lane":color} as React.CSSProperties}>
+  <header><h3>{name}</h3><span>{count}</span></header>
   <div className="rv-work-board-items">{children}</div>
  </section>;
 }

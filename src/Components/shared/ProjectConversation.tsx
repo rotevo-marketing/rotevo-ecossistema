@@ -102,7 +102,7 @@ function ConversationPanel({projectId,resourceType,resourceId,readOnly=false,app
   {!contentDetails&&<><h3 className="text-sm font-bold">Conversa sobre este item</h3>
   <p className="mt-1 text-xs text-[#697386]">Mensagens separadas das decisões de aprovação.</p></>}
   {loading?<p role="status" className="mt-3 text-sm">Carregando mensagens...</p>:
-   <div className="mt-3">{messages.length>0&&<p className="rv-work-muted mb-1">{messages.length} {messages.length===1?"mensagem exibida":"mensagens exibidas"}</p>}{nextCursor&&<button type="button" disabled={olderLoading} onClick={()=>void loadOlder()} className="mb-3 rounded-lg border border-[#CFD4DF] px-3 py-2 text-xs font-semibold disabled:opacity-50">{olderLoading?"Carregando...":"Carregar mensagens anteriores"}</button>}<ol aria-live="polite" className="max-h-64 space-y-3 overflow-y-auto">
+   <div className="rv-work-message-feed mt-3">{messages.length>0&&<p className="rv-work-muted mb-1">{messages.length} {messages.length===1?"mensagem exibida":"mensagens exibidas"}</p>}{nextCursor&&<button type="button" disabled={olderLoading} onClick={()=>void loadOlder()} className="mb-3 rounded-lg border border-[#CFD4DF] px-3 py-2 text-xs font-semibold disabled:opacity-50">{olderLoading?"Carregando...":"Carregar mensagens anteriores"}</button>}<ol aria-live="polite" className="max-h-64 space-y-3 overflow-y-auto">
     {messages.map((message,index)=>{
      const day=messageDay.format(new Date(message.created_at));
      const previous=messages[index-1];
@@ -122,7 +122,7 @@ function ConversationPanel({projectId,resourceType,resourceId,readOnly=false,app
     {!messages.length&&<li className="text-xs text-[#697386]">Nenhuma mensagem registrada.</li>}
    </ol></div>}
   {error&&<div className="mt-3 flex flex-wrap items-center justify-between gap-2"><p role="alert" className="text-xs text-red-700">{error}</p><button type="button" onClick={()=>{setLoading(true);void reload();}} className="rounded-lg border border-[#CFD4DF] px-3 py-2 text-xs font-semibold">Tentar novamente</button></div>}
-  {!readOnly&&<form className="mt-4 space-y-2" onSubmit={send}>
+  {!readOnly&&<form className="rv-work-message-composer mt-4 space-y-2" onSubmit={send}>
    <label htmlFor={messageId} className="block text-xs font-semibold">Nova mensagem</label>
    <textarea id={messageId} value={body} maxLength={3000} rows={3} disabled={saving||legacyBusy} onChange={event=>setBody(event.target.value)}
     className="w-full rounded-lg border border-[#CFD4DF] p-3 text-sm focus-visible:outline-2 focus-visible:outline-[#0073EA]" />

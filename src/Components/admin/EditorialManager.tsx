@@ -13,7 +13,7 @@ import {EditorialChannelIcon} from "@/Components/cliente/EditorialChannelIdentit
 import ClientActionCreate from "@/Components/admin/ClientActionCreate";
 import EditorialApprovalsPanel from "@/Components/admin/EditorialApprovalsPanel";
 import type {ExecutionItem} from "@/Components/cliente/ProjectTimeline";
-import {OperationalActivities,OperationalSection} from "@/Components/shared/OperationalWorkspace";
+import {OperationalRecordLayout,OperationalActivities,OperationalSection} from "@/Components/shared/OperationalWorkspace";
 import ProjectConversation from "@/Components/shared/ProjectConversation";
 import EditorialCalendar,{type EditorialItem,type EditorialProject,editorialStatuses} from "@/Components/cliente/EditorialCalendar";
 type Client={id:string;name:string;slug:string;cover_image_url?:string|null};
@@ -188,8 +188,8 @@ export default function EditorialManager({projects,onChanged,notificationTarget,
   </details>}
   {project&&editing&&<div className="fixed inset-0 z-[120] flex items-center justify-center p-2 sm:p-5"><button type="button" aria-label="Fechar editor de conteúdo" onClick={close} className="absolute inset-0 bg-[#090D1C]/55"/><section role="dialog" aria-modal="true" aria-label="Editor de conteúdo" className="rv-ds-dialog rv-work-dialog relative z-10 flex h-[min(94dvh,940px)] w-full max-w-[1260px] flex-col overflow-hidden rounded-2xl border border-[#E3E6ED] bg-white shadow-2xl"><DialogFocus onClose={close}/>
     <header className="rv-work-dialog-header"><h3>{editing.id?"Editar conteúdo":"Novo conteúdo"}</h3><button type="button" className="rv-work-button" onClick={close}>Fechar</button></header>
-    <div className="rv-work-editor-split" data-conversation={process.env.NEXT_PUBLIC_ROTEVO_COLLABORATION_ENABLED==="true"&&baseline?.visibleToClient===true||undefined}>
-     <div className="rv-work-dialog-body">{dirty&&!error&&<p role="status" className="rv-unsaved">Alterações não salvas no conteúdo</p>}
+    <OperationalRecordLayout key={editing.id||"new"} conversation={process.env.NEXT_PUBLIC_ROTEVO_COLLABORATION_ENABLED==="true"&&editing.id&&items.some(item=>item.id===editing.id&&item.visibleToClient===true)?<ProjectConversation key={project.id+":"+editing.id} projectId={project.id} resourceType="content" resourceId={editing.id}/>:undefined}>
+ {dirty&&!error&&<p role="status" className="rv-unsaved">Alterações não salvas no conteúdo</p>}
     {!editing.id&&<label className="mt-4 block text-xs font-medium">Projeto<select disabled={saving||assignmentSaving} value={projectId} onChange={e=>{if(e.target.value===projectId)return;setProjectId(e.target.value);setEditing({...editing,preparedClientAction:undefined,relatedTaskId:undefined});setError("");}} className="mt-1 block w-full rounded-lg border border-[#E3E7F0] px-3 py-2.5 text-sm">{projects.map(p=><option key={p.id} value={p.id}>{client(p)?.name??"Cliente"} · {p.title}</option>)}</select></label>}
     {error&&<p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
     {approvalError&&<p className="mt-3 text-xs text-[#916000]">A sincronização de aprovações depende da configuração do banco.</p>}
@@ -233,8 +233,7 @@ export default function EditorialManager({projects,onChanged,notificationTarget,
      resourceVersion={editing.version} prepared={editing.preparedClientAction} busy={saving} onBusyChange={setAssignmentSaving}
      eligible={!assignmentBlock&&!editing.archivedAt&&!editing.deletedAt}
      eligibilityReason={assignmentBlock} sourceNeedsSave={assignmentSourceNeedsSave(editing,baseline)}
-     sharingControl={sharingControl} onSaveDraft={saveParticipation}/>:sharingControl}</OperationalSection></div>
-    {process.env.NEXT_PUBLIC_ROTEVO_COLLABORATION_ENABLED==="true"&&editing.id&&items.some(item=>item.id===editing.id&&item.visibleToClient===true)&&<aside className="rv-work-dialog-body rv-work-editor-conversation" aria-label="Conversa do conteúdo"><ProjectConversation key={project.id+":"+editing.id} projectId={project.id} resourceType="content" resourceId={editing.id}/></aside>}
-    </div><footer className="flex shrink-0 justify-end gap-2 border-t border-[#E3E6ED] bg-white px-4 py-3 sm:px-7"><button type="button" onClick={close} disabled={saving||assignmentSaving} className="cursor-pointer rounded-lg border px-4 py-2.5 text-sm">Cancelar</button><button type="button" disabled={saving||assignmentSaving} onClick={()=>void save()} className="rv-ds-action cursor-pointer rounded-lg bg-[#0073EA] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0060B9] disabled:opacity-40">{saving?"Salvando conteúdo…":"Salvar conteúdo"}</button></footer></section></div>}
+     sharingControl={sharingControl} onSaveDraft={saveParticipation}/>:sharingControl}</OperationalSection>
+ </OperationalRecordLayout><footer className="flex shrink-0 justify-end gap-2 border-t border-[#E3E6ED] bg-white px-4 py-3 sm:px-7"><button type="button" onClick={close} disabled={saving||assignmentSaving} className="cursor-pointer rounded-lg border px-4 py-2.5 text-sm">Cancelar</button><button type="button" disabled={saving||assignmentSaving} onClick={()=>void save()} className="rv-ds-action cursor-pointer rounded-lg bg-[#0073EA] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0060B9] disabled:opacity-40">{saving?"Salvando conteúdo…":"Salvar conteúdo"}</button></footer></section></div>}
  </div>;
 }

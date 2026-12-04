@@ -97,13 +97,13 @@ jobs:
           npm run build > "$RUNNER_TEMP/portal-build.log" 2>&1 || { tail -n 80 "$RUNNER_TEMP/portal-build.log"; exit 1; }
           echo "Build do candidato aprovado."
           baseline="$RUNNER_TEMP/overview-baseline"
-          git worktree add --detach "$baseline" ae784cc55d09df90c6a486265b197d6ad05900c3
+          git worktree add --detach "$baseline" e0e94c70554a0c2c2cbf9b9932e06aaf06c20d65
           (
             cd "$baseline"
             npm ci --no-audit --no-fund
             npm run build
           ) > "$RUNNER_TEMP/overview-baseline-build.log" 2>&1 || { tail -n 80 "$RUNNER_TEMP/overview-baseline-build.log"; exit 1; }
-          echo "Build da base publicada aprovado."
+          echo "Build do candidato anterior aprovado."
           node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3000 > "$RUNNER_TEMP/portal-next.log" 2>&1 &
           next_pid=$!
           node "$baseline/node_modules/next/dist/bin/next" start "$baseline" --hostname 127.0.0.1 --port 3001 > "$RUNNER_TEMP/overview-baseline-next.log" 2>&1 &
@@ -130,7 +130,7 @@ jobs:
           node --input-type=module <<'JS'
           import {existsSync,readFileSync} from "node:fs";
           import {join} from "node:path";
-          for(const version of ["antes","depois"])for(const portal of ["estrategista","cliente"])for(const area of ["tarefas","conteudo"]){
+          for(const version of ["antes","depois"])for(const portal of ["estrategista","cliente"])for(const area of ["tarefas","kanban","tarefa-interna","conteudo","calendario","conteudo-interno"]){
             const name=version+"-"+portal+"-"+area;
             const path=join(process.env.RUNNER_TEMP,"workspace-evidence",name+"-revisao.jpg");
             if(!existsSync(path))continue;

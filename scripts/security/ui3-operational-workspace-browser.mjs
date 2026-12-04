@@ -114,10 +114,34 @@ async function capture(page,name){
   await page.evaluate(()=>window.scrollTo(0,0));
   const widthActual=await page.evaluate(()=>document.documentElement.scrollWidth);
   if(name.startsWith("depois"))assert.ok(widthActual<=width+1,name+" "+width+" não deve transbordar a página");
-  checks.push({name,width,widthActual});
+  const metrics=await page.evaluate(()=>{
+   const element=document.querySelector(".rv-record-layout,.rv-workspace");
+   const heading=element?.querySelector("h2,h3");
+   const list=element?.querySelector(".rv-work-grid tbody tr");
+   return {
+    font:element?getComputedStyle(element).fontFamily:null,
+    headingSize:heading?getComputedStyle(heading).fontSize:null,
+    rowHeight:list?list.getBoundingClientRect().height:null,
+    recordColumns:element?.matches(".rv-record-layout")?getComputedStyle(element).gridTemplateColumns:null
+   };
+  });
+  checks.push({name,width,widthActual,...metrics});
   await page.screenshot({path:join(evidence,name+"-"+width+".png"),fullPage:true,animations:"disabled"});
   if(width===1440)await page.screenshot({path:join(evidence,name+"-revisao.jpg"),type:"jpeg",quality:59,animations:"disabled"});
  }
+ await page.setViewportSize({width:1440,height:1000});
+}
+async function checkMobileCollaboration(page,dialog){
+ await page.setViewportSize({width:390,height:844});
+ const navigation=dialog.getByRole("navigation",{name:"Navegação do registro"});
+ const collaboration=navigation.getByRole("button",{name:"Colaboração",exact:true});
+ await collaboration.focus();
+ await page.keyboard.press("Enter");
+ assert.equal(await collaboration.getAttribute("aria-pressed"),"true");
+ await dialog.getByRole("complementary",{name:"Colaboração do registro"}).waitFor();
+ const details=navigation.getByRole("button",{name:"Detalhes",exact:true});
+ await details.tap();
+ assert.equal(await details.getAttribute("aria-pressed"),"true");
  await page.setViewportSize({width:1440,height:1000});
 }
 async function openArea(page,area){
@@ -142,15 +166,50 @@ try{
     await table.getByRole("table").first().waitFor();
     if(portal==="cliente")assert.equal(await table.getByText(tasks[1].title,{exact:true}).count(),0);
     await capture(page,version+"-"+portal+"-tarefas");
+    const taskRow=portal==="cliente"
+     ?table.getByRole("button",{name:/Fornecer informações/}).first()
+     :table.getByRole("button",{name:tasks[1].title,exact:true});
+    await taskRow.click();
+    const taskDetail=page.getByRole("dialog",{name:/^Detalhes da tarefa/});
+    await taskDetail.waitFor();
+    await capture(page,version+"-"+portal+"-tarefa-interna");
+    if(version==="depois"&&portal==="cliente"){
+     await page.setViewportSize({width:390,height:844});
+     const sections=taskDetail.getByRole("navigation",{name:"Seções da responsabilidade"});
+     const conversation=sections.getByRole("button",{name:"Conversa",exact:true});
+     await conversation.focus();
+     await page.keyboard.press("Enter");
+     assert.equal(await conversation.getAttribute("aria-pressed"),"true");
+     await sections.getByRole("button",{name:"Atividade",exact:true}).tap();
+     await taskDetail.getByRole("list",{name:"Histórico de atividades"}).waitFor();
+     await page.setViewportSize({width:1440,height:1000});
+    }
+    if(version==="depois"&&portal==="estrategista"){
+     await checkMobileCollaboration(page,taskDetail);
+     await taskDetail.getByRole("button",{name:"Atividade",exact:true}).click();
+     await taskDetail.getByRole("region",{name:"Histórico da atividade"}).waitFor();
+    }
+    await page.keyboard.press("Escape");
+    await taskDetail.waitFor({state:"hidden"});
     await table.getByRole("button",{name:"Kanban",exact:true}).click();
     await page.getByLabel("Quadro Kanban",{exact:true}).waitFor();
     if(version==="depois")assert.ok(await page.locator(".rv-work-board-column").count()>0);
     await capture(page,version+"-"+portal+"-kanban");
     await openArea(page,"Conteúdo");
-    await openList(page);
     const calendar=page.locator(".rv-ui3-editorial-calendar");
+    await calendar.getByRole("button",{name:"Mês",exact:true}).click();
+    await calendar.getByRole("button",{name:"Próximo mês",exact:true}).waitFor();
+    await capture(page,version+"-"+portal+"-calendario");
+    await openList(page);
     await calendar.getByRole("button",{name:new RegExp(approvalTitle)}).first().waitFor();
     await capture(page,version+"-"+portal+"-conteudo");
+    await calendar.getByRole("button",{name:new RegExp(approvalTitle)}).first().click();
+    const contentDetail=page.getByRole("dialog",{name:"Detalhes do conteúdo"});
+    await contentDetail.waitFor();
+    await capture(page,version+"-"+portal+"-conteudo-interno");
+    if(version==="depois")await checkMobileCollaboration(page,contentDetail);
+    await page.keyboard.press("Escape");
+    await contentDetail.waitFor({state:"hidden"});
     if(version==="depois"&&portal==="estrategista"){
      await calendar.getByRole("button",{name:new RegExp(approvalTitle)}).first().click();
      const detail=page.getByRole("dialog",{name:"Detalhes do conteúdo"});

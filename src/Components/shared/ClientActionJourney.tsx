@@ -83,9 +83,9 @@ export function ClientActionJourney({projectId,assignmentId,status,children,acti
    <button type="button" className={btn(mobile==="activity")} aria-pressed={mobile==="activity"} onClick={()=>open("activity")}><RotevoTablerIcon name="history" size={16}/>Atividade</button>
   </nav>
   <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-   <div className={(mobile==="details"?"block":"hidden")+" min-h-0 min-w-0 space-y-5 overflow-y-auto p-4 sm:p-5 lg:block"}>{children}</div>
-   <aside className={(mobile==="details"?"hidden":"block")+" min-h-0 min-w-0 overflow-y-auto p-4 lg:block lg:border-l lg:border-[#E3E7F0]"}>
-    <nav aria-label="Conversa e histórico" className="mb-3 hidden gap-1 lg:flex">
+   <div className={(mobile==="details"?"block":"hidden")+" rv-journey-details min-h-0 min-w-0 space-y-5 overflow-y-auto p-4 sm:p-5 lg:block"}>{children}</div>
+   <aside className={(mobile==="details"?"hidden":"block")+" rv-journey-collaboration min-h-0 min-w-0 overflow-y-auto p-4 lg:block lg:border-l lg:border-[#E3E7F0]"}>
+    <nav aria-label="Conversa e histórico" className="rv-journey-views mb-3 hidden gap-1 lg:flex">
      <button type="button" className={btn(side==="conversation")} aria-pressed={side==="conversation"} onClick={()=>setSide("conversation")}><RotevoTablerIcon name="messages" size={16}/>Conversa</button>
      <button type="button" className={btn(side==="activity")} aria-pressed={side==="activity"} onClick={()=>setSide("activity")}><RotevoTablerIcon name="history" size={16}/>Atividade</button>
     </nav>

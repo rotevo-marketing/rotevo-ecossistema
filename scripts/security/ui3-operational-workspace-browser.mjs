@@ -208,6 +208,7 @@ try{
     await contentDetail.waitFor();
     await capture(page,version+"-"+portal+"-conteudo-interno");
     if(version==="depois")await checkMobileCollaboration(page,contentDetail);
+    await contentDetail.getByRole("button",{name:"Fechar",exact:true}).focus();
     await page.keyboard.press("Escape");
     await contentDetail.waitFor({state:"hidden"});
     if(version==="depois"&&portal==="estrategista"){

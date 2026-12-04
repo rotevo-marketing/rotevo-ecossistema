@@ -1,0 +1,18 @@
+# Rotevo UI 3.0 | Pacote 03 — refinamento da experiência operacional
+
+## Estado operacional confirmado — 04/12/2026
+Produção READY: 087462e8f2a878e823a5e2eceee965c28de840de; deployment dpl_7DMrEG3ZAbJKccJTetaw24jnwzr4; rollback dpl_C1FYtmJwxWxg7uMsVPjxkyF5ib9V. Domínios confirmados na publicação: app.rotevo.com.br, app.metodoepc.com.br, metodo-epc.vercel.app. CI 47415606097 SUCCESS; artefato 15885421440; aceite visual anterior com ressalvas de densidade, títulos editoriais mobile e espaço de colaboração. Um único deployment de Production no pacote 02, nenhuma migração. main não alterada na publicação. Base exata do pacote 03: SHA publicado. git.deploymentEnabled=false.
+
+## Backlog proposto, ordenado por impacto operacional
+| ID | Prioridade | Módulo | Escopo / aceite |
+|---|---|---|---|
+| P03-01 | P0 | Central de tarefas e conteúdo, ambos os portais | Corrigir densidade excessiva, truncamento com acesso ao título integral, alinhamento e rolagem interna; preservar filtros, edição inline e estados. 36 px é referência para linhas simples, não obrigação para conteúdo multilinha. |
+| P03-02 | P0 | Detalhes de tarefa, conteúdo e responsabilidade | Melhorar espaço de trabalho e colaboração, navegação entre registros e ações de entrega/revisão; preservar rascunhos e projeções. |
+| P03-03 | P1 | Visões gerais | Hierarquia e consistência dos indicadores e listas, sem mudar critérios de contagem. |
+| P03-04 | P1 | Calendários, campanhas e reuniões | Densidade, filtros, navegação e links existentes; preservar identidade editorial e datas. |
+| P03-05 | P1 | Projetos, planejamento, materiais, contratos, financeiro, clientes, equipe e onboarding | Uniformizar controles e estados de carregamento/vazio/erro; preservar documentos V5 e regras específicas. |
+| P03-06 | P1 transversal | Desempenho | Investigar cota excedida e CPU por evidências de uso; medir após publicação, sem teste de carga em produção. Otimizações adicionais somente com dados. |
+| P03-07 | P2 separado | Colaboração avançada | Threads, comentários atribuídos, anexos privados, tarefa a partir de mensagem e histórico editorial por versão. Especificar autorização, idempotência, persistência e rollback antes de implementar; não bloqueia pacote 03. |
+
+## Regras de execução
+Preservar navegação Rotevo, Tabler, Poppins/Figtree, tokens aprovados, contratos de responsabilidade e aprovação editorial, isolamento e RLS. Referências: Monday 08/11/12 e ClickUp 07/08 conforme docs/ui/rotevo-pacote-02-realinhamento.md. Sem repetir benchmarking. Sem alteração de main, produção, secrets, RLS, migrações ou recursos pagos. Acumular commits; zero deployments durante desenvolvimento; validar somente contratos afetados, TypeScript/build integrado e fluxos essenciais com dados sintéticos. Capturas são evidência técnica; preferir avaliação interativa se necessária, apenas com autorização de Preview. Um deployment de Production por pacote autorizado; rollback reutiliza versão existente. Registrar resultados e ressalvas; não declarar aceites sem evidência. Prioridades são proposta de execução, não funcionalidades já implementadas. Documento Mestre e Estado Operacional canônicos não localizados nesta rodada; este registro versionado não os substitui.

@@ -16,3 +16,6 @@ A implementação usa o JSONB validado do projeto e os mecanismos existentes de 
 ## Homologação
 
 O workflow da branch utiliza Linux, Chromium, Supabase local desvinculado e perfis sintéticos. As capturas de página inteira e os comparativos usam a mesma massa de teste para a base e o candidato, com 1.440, 768 e 390 px. O workflow confere a ancestralidade e o guard `git.deploymentEnabled=false`. A produção permanece separada do fluxo de desenvolvimento.
+
+## Incremento 08 — integração de registros relacionados
+As atividades internas vinculadas apresentam prioridade persistida, progresso real do checklist e acesso à referência HTTPS já cadastrada. A seção de origem permanece inicialmente aberta quando há vínculo com o registro pai, inclusive sem filhos. Histórico de tarefas passa a formatar horários em America/Sao_Paulo, alinhado à jornada de responsabilidades. Nenhum novo registro, contrato, permissão ou migração. Recursos avançados de colaboração seguem pendentes; validação integrada do incremento pendente.

@@ -6,6 +6,7 @@ import type {OperationalParent} from "@/lib/security/operationalParent";
 import {validOperationalDate} from "@/lib/security/executionDependencyValidation";
 import {taskPriorityFlags,type TaskPriority} from "@/lib/operations/taskPriority";
 import {request} from "@/lib/operations/api";
+import {TaskPriorityCell} from "./TaskCenterCells";
 
 export function OperationalSection({title,children,expanded=false}:{
  title:string;children:ReactNode;expanded?:boolean;
@@ -92,12 +93,13 @@ export function OperationalActivities<T extends Project>({project,parent,members
   }catch(cause){setError(cause instanceof Error?cause.message:"Não foi possível salvar a atividade.");}
   finally{pending.current=false;setSaving(false);}
  }
- return <OperationalSection title={parent.type==="task"?"Subtarefas internas":"Atividades de produção"} expanded={children.length>0}>
+ return <OperationalSection title={parent.type==="task"?"Subtarefas internas":"Atividades de produção"} expanded={children.length>0||!!origin}>
   {origin&&<p className="rv-work-origin">Origem · {origin.open?<button type="button" onClick={origin.open}>{origin.label}</button>:origin.label}</p>}
   {!!children.length&&<><p className="rv-work-muted">{children.filter(row=>row.status==="completed").length} de {children.length} concluídas</p>
    <ul className="rv-work-related">{children.map(row=><li key={row.id}>
     {onOpen?<button type="button" onClick={()=>onOpen(row.id)}>{row.title}</button>:<strong>{row.title}</strong>}
     <span>{stage[row.status??"planned"]} · {row.owner||"Sem responsável"}{row.dueDate?" · "+row.dueDate.split("-").reverse().join("/"):""}</span>
+    <div className="flex flex-wrap items-center gap-2"><TaskPriorityCell value={row.priority} compact/>{!!row.checklist?.length&&<span>{row.checklist.filter(step=>step.done).length}/{row.checklist.length} etapas concluídas</span>}{row.referenceUrl&&/^https:\/\//i.test(row.referenceUrl)&&<a href={row.referenceUrl} target="_blank" rel="noopener noreferrer" className="text-xs underline">Abrir referência</a>}</div>
    </li>)}</ul></>}
   {!editing&&<button type="button" className="rv-work-button" disabled={busy} onClick={()=>setEditing(true)}><RotevoTablerIcon name="square-rounded-plus" size={16}/> Adicionar atividade interna</button>}
   {editing&&<form className="rv-work-related-form" onSubmit={save}>

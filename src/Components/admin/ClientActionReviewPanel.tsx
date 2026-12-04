@@ -121,7 +121,7 @@ export default function ClientActionReviewPanel({projects,assignmentId,onReviewe
    <div><h3 id={titleId} className="flex items-center gap-2 text-sm font-semibold text-[#263146]">
     <RotevoTablerIcon name="list-check" size={18}/>Entregas para validar</h3>
     <p className="mt-1 text-xs text-[#697386]">Somente solicitações atribuídas e aguardando revisão interna.</p></div>
-   <span className="text-xs tabular-nums text-[#697386]">{loading?"…":items.length}</span>
+   <span className="rv-overview-count text-xs tabular-nums text-[#697386]" aria-label={loading||error?"Total indisponível":undefined}>{loading||error?"—":items.length}</span>
   </div>
   {error&&<p role="alert" className="mt-3 rounded-md border border-[#F3CFCF] bg-[#FFF6F6] px-3 py-2 text-xs text-[#9C3340]">{error}</p>}
   {loading?<p role="status" className="mt-4 text-xs text-[#697386]">Consultando entregas…</p>

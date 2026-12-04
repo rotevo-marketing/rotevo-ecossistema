@@ -55,3 +55,10 @@
 :global(html:not([data-rotevo-appearance="dark"])) :global(.rv-ui3) .menu button:not(.statusOption):is(:hover,:focus-visible) { background: #CCE5FF; }
 :global(html:not([data-rotevo-appearance="dark"])) :global(.rv-ui3) .menu button:focus-visible { outline-color: #0060B9; }
 :global(html:not([data-rotevo-appearance="dark"])) :global(.rv-ui3) .menu button.statusOption:focus-visible { outline-color: currentColor; }
+
+@media (min-width: 768px) {
+ :global(.rv-overview) :global(td[data-task-column="status"],td[data-task-column="priority"]) > .cell > .value {
+  min-height: 35px;
+  padding: 2px 6px;
+ }
+}

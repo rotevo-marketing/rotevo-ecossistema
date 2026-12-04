@@ -45,7 +45,7 @@ export default function WorkflowFocusQueue({userId,onOpenContent,onOpenTask}:{
  },[userId]);
  if(status==="unavailable")return null;
  return <div className="mt-4 border-t border-[#EDF0F6] pt-3" aria-label="Notificações que exigem atenção">
-  <p className="text-xs font-semibold text-[#525B70]">Aprovações e mensagens pendentes</p>
+  <p className="text-xs font-semibold text-[#525B70]">Ajustes solicitados e mensagens não lidas</p>
   {status==="loading"&&<p role="status" className="mt-2 text-xs text-[#697386]">Consultando pendências...</p>}
   {status==="ready"&&!items.length&&<p className="mt-2 text-xs text-[#697386]">Nenhuma solicitação de ajuste ou mensagem não lida.</p>}
   {status==="ready"&&items.length>0&&<ul className="mt-2 divide-y divide-[#EDF0F6]">{items.map(n=><li key={n.notification_id}>

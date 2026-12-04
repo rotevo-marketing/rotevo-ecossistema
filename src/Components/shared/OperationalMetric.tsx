@@ -1,16 +1,27 @@
+import type {CSSProperties} from "react";
 import {RotevoTablerIcon,type RotevoIconName} from "@/Components/RotevoTablerIcon";
 
-export function OperationalMetric({title,icon,color,value,href,onClick,compact,emphasized}:{
- title:string;icon:RotevoIconName;color:string;value:number|"—";href?:string;onClick?:()=>void;compact?:boolean;emphasized?:boolean;
+const numberFormat=new Intl.NumberFormat("pt-BR");
+
+export function OperationalMetric({title,icon,color,value,href,onClick,compact,emphasized,hint}:{
+ title:string;icon:RotevoIconName;color:string;value:number|string;href?:string;onClick?:()=>void;
+ compact?:boolean;emphasized?:boolean;hint?:string;
 }){
- const className="rv-ds-metric flex min-w-0 items-center gap-3 rounded-xl border bg-white text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6846BD] "+
-  (compact?"min-h-[74px] px-3 py-2":"min-h-[98px] p-4")+" "+(href||onClick?"cursor-pointer hover:brightness-[.98]":"");
- const style={color:emphasized?"#fff":color,borderColor:emphasized?"#b91c1c":"#E3E7F0",backgroundColor:emphasized?"#c51f25":undefined};
- const content=<><span className={(compact?"size-8":"size-10")+" flex shrink-0 items-center justify-center rounded-lg"} style={{backgroundColor:emphasized?"#a81820":color+"17"}}>
-  <RotevoTablerIcon name={icon} size={compact?17:21} stroke={1.8}/>
- </span><span className="min-w-0"><span className="block text-xs font-semibold leading-4">{title}</span>
- <strong className={(compact?"text-xl":"text-[28px]")+" block font-semibold leading-tight tabular-nums"}>{value}</strong></span></>;
- if(href)return <a href={href} className={className} data-emphasized={emphasized?"true":undefined} style={style}>{content}</a>;
- if(onClick)return <button type="button" onClick={onClick} className={className} data-emphasized={emphasized?"true":undefined} style={style}>{content}</button>;
- return <div className={className} data-emphasized={emphasized?"true":undefined} style={style}>{content}</div>;
+ const unavailable=value==="-"||value==="—";
+ const props={
+  className:"rv-ds-metric "+(compact?"rv-overview-metric-compact":""),
+  "data-emphasized":emphasized&&!unavailable&&value!==0?"true":undefined,
+  style:{"--rv-metric-accent":color} as CSSProperties
+ };
+ const content=<>
+  <span className="rv-overview-metric-icon" aria-hidden="true"><RotevoTablerIcon name={icon} size={compact?17:21} stroke={1.8}/></span>
+  <span className="rv-overview-metric-copy">
+   <span className="rv-overview-metric-label">{title}</span>
+   <strong>{unavailable?<><span aria-hidden="true">—</span><span className="sr-only">Indisponível</span></>:typeof value==="number"?numberFormat.format(value):value}</strong>
+   {hint&&<span className="rv-overview-metric-hint">{hint}</span>}
+  </span>
+ </>;
+ if(href)return <a href={href} {...props}>{content}</a>;
+ if(onClick)return <button type="button" onClick={onClick} {...props}>{content}</button>;
+ return <div {...props}>{content}</div>;
 }

@@ -12,9 +12,19 @@ export function TaskAvatar({name,src,size=30}:{name:string;src?:string|null;size
   {safe?<img src={src!} alt="" referrerPolicy="no-referrer" onError={()=>setFailed(true)} className="h-full w-full object-cover"/>:initials}
  </span>;
 }
+export function TaskOwnerAvatar({name,src}:{name:string;src?:string|null}){
+ return <details className="rv-overview-owner" onBlur={event=>{
+  if(!event.currentTarget.contains(event.relatedTarget))event.currentTarget.open=false;
+ }} onKeyDown={event=>{
+  if(event.key==="Escape")event.currentTarget.open=false;
+ }}>
+  <summary aria-label={name} title={name}><TaskAvatar name={name} src={src} size={24}/></summary>
+  <span>{name}</span>
+ </details>;
+}
 type Option<T extends string>={value:T;label:string;color?:string;photo?:string|null};
-export function TaskDropdown<T extends string>({label,value,options,onChange,disabled=false,readOnly=false,kind="status",avatar,presentation="cell"}:{
- label:string;value:T;options:Option<T>[];onChange:(value:T)=>void;disabled?:boolean;readOnly?:boolean;kind?:"status"|"priority"|"people";avatar?:{name:string;src?:string|null};presentation?:"cell"|"detail"|"board";
+export function TaskDropdown<T extends string>({label,value,options,onChange,disabled=false,readOnly=false,kind="status",avatar,presentation="cell",compactOwner=false}:{
+ label:string;value:T;options:Option<T>[];onChange:(value:T)=>void;disabled?:boolean;readOnly?:boolean;kind?:"status"|"priority"|"people";avatar?:{name:string;src?:string|null};presentation?:"cell"|"detail"|"board";compactOwner?:boolean;
 }){
  const [open,setOpen]=useState(false),[position,setPosition]=useState({left:0,top:0,width:0});
  const anchor=useRef<HTMLButtonElement>(null);
@@ -25,9 +35,10 @@ export function TaskDropdown<T extends string>({label,value,options,onChange,dis
  useEffect(()=>{if(!open)return;const close=()=>setOpen(false);window.addEventListener("scroll",close,true);window.addEventListener("resize",close);return()=>{window.removeEventListener("scroll",close,true);window.removeEventListener("resize",close);};},[open]);
  function toggle(){if(disabled||readOnly)return;const r=anchor.current?.getBoundingClientRect();if(r){setPosition({left:Math.max(8,Math.min(r.left,window.innerWidth-224)),top:Math.min(r.bottom+5,window.innerHeight-270),width:r.width});setOpen(v=>!v);}}
  return <div className="min-w-0">
-  <button ref={anchor} type="button" aria-label={label} aria-haspopup={readOnly?undefined:"listbox"} aria-expanded={readOnly?undefined:open} aria-disabled={readOnly||undefined} disabled={disabled} onClick={toggle}
+  <button ref={anchor} type="button" aria-label={compactOwner?label+": "+(avatar?.name??selected?.label):label} aria-haspopup={readOnly?undefined:"listbox"} aria-expanded={readOnly?undefined:open} aria-disabled={readOnly||undefined} disabled={disabled} onClick={toggle}
    title={selected?.label??""}
    className={"group flex w-full cursor-pointer items-center text-xs font-semibold transition focus-visible:relative focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-[#0060B9] disabled:cursor-default disabled:opacity-60 "+(isBoard?"min-h-8 justify-between gap-1 rounded-md border border-transparent bg-transparent px-1.5 py-1 text-[#525B70] hover:border-[#E4E8F0] hover:bg-white":isDetail?"min-h-10 justify-between gap-2 rounded-lg border border-transparent bg-transparent px-2.5 py-2 text-[#323647] hover:border-[#E1E5EE] hover:bg-[#F7F8FB]":kind==="people"?"min-h-9 justify-center rounded-md bg-transparent px-1 py-1 text-[#344056] hover:bg-[#F8F7FF]":"min-h-9 justify-between gap-2 rounded-none px-3 py-2 text-white hover:brightness-95")}
+   data-overview-owner={compactOwner?(avatar?.name??selected?.label):undefined}
    data-ui3-color-cell={isColorCell&&!isDetail&&!isBoard ? kind : undefined}
    style={isColorCell&&!isDetail&&!isBoard?{"--rv3-cell-color":selected?.color??"#8994A7"} as React.CSSProperties:undefined}>
    <span className="rv-ui3-task-cell-label flex min-w-0 items-center justify-center gap-2">{kind==="people"?<><TaskAvatar name={avatar?.name??selected?.label??"Não atribuído"} src={avatar?.src} size={26}/>{isDetail&&<span className="truncate font-medium">{selected?.label??"Não atribuído"}</span>}</>:<>{kind==="priority"&&<span style={{color:selected?.color??"#8994A7"}}><RotevoTablerIcon name="flag" size={isBoard||isDetail?15:13} stroke={1.75}/></span>}{kind==="status"&&(isDetail||isBoard)&&<span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{backgroundColor:selected?.color??"#8994A7"}}/>}<span className="truncate">{selected?.label??"Selecionar"}</span></>}</span>

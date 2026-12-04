@@ -1,6 +1,6 @@
 "use client";
 import {useEffect,useState} from "react";
-import {RotevoTablerIcon} from "@/Components/RotevoTablerIcon";
+import {OverviewHeading} from "@/Components/shared/OverviewHeading";
 import {supabase} from "@/lib/supabase";
 import {todayInBrazil} from "@/lib/finance/model";
 import type {ClientWorkspace,PortalModule} from "@/lib/operations/model";
@@ -65,16 +65,11 @@ export default function ClientOverview({projects,workspace,onNavigate,clientName
  const fullDate=new Intl.DateTimeFormat("pt-BR",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"America/Sao_Paulo"}).format(new Date());
  const datedLabel=fullDate.charAt(0).toUpperCase()+fullDate.slice(1);
  const today=todayInBrazil();
- return <main aria-label="Visão geral do cliente" className="rv-ui3-client-daily-dashboard space-y-4 pb-6 text-[#323647] sm:space-y-5">
-  <header className="py-2">
-   <p className="flex items-center gap-2 text-xs font-medium text-[#697386]"><RotevoTablerIcon name="calendar-week" size={15} stroke={1.8}/> {datedLabel}</p>
-   <h2 className="mt-2 text-[clamp(23px,2.3vw,32px)] font-semibold tracking-tight text-[#17172A]">{greeting}{greetingName?", "+greetingName:""}.</h2>
-   <p className="mt-2 max-w-xl text-[13px] leading-5 text-[#646C80]">Suas tarefas e aprovações.</p>
-  </header>
+ return <main aria-label="Visão geral do cliente" className="rv-overview rv-ui3-client-daily-dashboard">
+  <OverviewHeading date={datedLabel} greeting={greeting+(greetingName?", "+greetingName:"")+"."}/>
   <DailyClientTaskCenters day={today} projects={projects} clientName={clientName} assigneeName={personName} assigneeAvatarUrl={personAvatarUrl}
    assignmentUserId={assignmentUserId} showTasks={allowed("execution")||!!assignmentUserId} openModule={()=>onNavigate("execution")}
-   openFilter={openTaskFilter} approvals={contentAllowed?approvals:undefined} approvalsUnknown={approvalsLoading||approvalsFailed||eligibilityUnknown}/>
+   openFilter={openTaskFilter} approvals={contentAllowed?approvals:undefined} approvalsUnknown={approvalsLoading||approvalsFailed} approvalsLoading={approvalsLoading}/>
   {eligibilityUnknown&&<p className="text-xs text-[#525B70]">Consulte as aprovações disponíveis no módulo <button type="button" onClick={()=>onNavigate("content")} className="font-semibold underline">Conteúdo</button>.</p>}
-  {(approvalsLoading||approvalsFailed)&&<p className="text-xs" role="status">{approvalsLoading?"Consultando aprovações.":"Não foi possível consultar as aprovações."}</p>}
  </main>;
 }

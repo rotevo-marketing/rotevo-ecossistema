@@ -35,7 +35,7 @@ export function TaskDropdown<T extends string>({label,value,options,onChange,dis
   </button>
   {open&&typeof document!=="undefined"&&createPortal(<>
    <button type="button" aria-label="Fechar opções" onClick={()=>setOpen(false)} className="fixed inset-0 z-[140] cursor-default"/>
-   <div role="listbox" aria-label={label} className="rv-ui3-floating fixed z-[141] max-h-64 w-[216px] overflow-y-auto rounded-xl border border-[#DDE2EC] bg-white p-1.5 shadow-xl"
+   <div role="listbox" aria-label={label} className="rv-ds-task-popup rv-ui3-floating fixed z-[141] max-h-64 w-[216px] overflow-y-auto rounded-xl border border-[#DDE2EC] bg-white p-1.5 shadow-xl"
     style={{left:position.left,top:Math.max(8,position.top),minWidth:Math.min(216,Math.max(position.width,160))}}>
     {options.map(opt=><button type="button" role="option" aria-selected={opt.value===value} key={opt.value} onClick={()=>{setOpen(false);if(opt.value!==value)onChange(opt.value);}}
      className={"flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs focus-visible:outline-2 focus-visible:outline-[#6C5CE7] "+(kind==="people"?"hover:bg-[#F4F0FF] ":"hover:bg-[#F6F7FA] ")+(opt.value===value?"bg-[#F4F0FF] font-semibold":"")}>
@@ -62,10 +62,10 @@ export function TaskDueDateCell({label,value,onChange,disabled=false,readOnly=fa
   </button>
   {open&&typeof document!=="undefined"&&createPortal(<>
    <button type="button" aria-label="Fechar calendário" className="fixed inset-0 z-[140] cursor-default" onClick={()=>{setOpen(false);trigger.current?.focus();}}/>
-   <div role="dialog" aria-label={`Editar prazo: ${label}`} className="rv-ui3-floating fixed z-[141] w-[270px] rounded-lg border border-[#DCE2EC] bg-white p-3 shadow-2xl" style={position}>
+   <div role="dialog" aria-label={`Editar prazo: ${label}`} className="rv-ds-task-popup rv-ui3-floating fixed z-[141] w-[270px] rounded-lg border border-[#DCE2EC] bg-white p-3 shadow-2xl" style={position}>
     <p className="mb-2 text-xs font-semibold text-[#323647]">Definir prazo</p>
     <label className="block text-[11px] text-[#697386]">Data da tarefa<input autoFocus type="date" value={draft} onChange={e=>setDraft(e.target.value)} className="mt-1 h-10 w-full rounded-md border border-[#CDD6E6] bg-white px-2 text-sm text-[#323647] outline-none focus:border-[#6C5CE7]"/></label>
-    <div className="mt-3 flex items-center justify-between gap-2"><button type="button" onClick={()=>save("")} className="cursor-pointer rounded-md px-2 py-2 text-xs text-[#697386] hover:bg-[#F6F7FB]">Limpar data</button><button type="button" onClick={()=>save(draft)} className="cursor-pointer rounded-md bg-[#6C5CE7] px-3 py-2 text-xs font-semibold text-white">Aplicar</button></div>
+    <div className="mt-3 flex items-center justify-between gap-2"><button type="button" onClick={()=>save("")} className="cursor-pointer rounded-md px-2 py-2 text-xs text-[#697386] hover:bg-[#F6F7FB]">Limpar data</button><button type="button" onClick={()=>save(draft)} className="rv-ds-action cursor-pointer rounded-md bg-[#6C5CE7] px-3 py-2 text-xs font-semibold text-white">Aplicar</button></div>
    </div>
   </>,document.body)}
  </div>;

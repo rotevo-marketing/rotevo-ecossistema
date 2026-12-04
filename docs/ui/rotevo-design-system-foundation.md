@@ -9,3 +9,6 @@ Refinamentos localizados em tarefas, conversas, conteúdo, campanhas, reuniões,
 
 ## Incremento 05 — consolidação operacional
 Tokens dimensionais comuns: controles 32 px, seletores 40 px, linhas 36 px, abas 34 px e cabeçalhos Kanban 40 px, conforme Monday 08. O CSS operacional passa a consumir a paleta vigente do Design System com fallbacks e conserva as sobreposições escuras. Escopo limitado a quadros e formulários operacionais; sem mudanças de contratos, documentos, canais ou banco. Validação visual e integrada pendente.
+
+## Incremento 06 — Painel do Estrategista
+Aplicação localizada dos tokens a ações principais, cabeçalho, filtros e campos de pesquisa de Projetos, Clientes, Onboarding, Reuniões e Campanhas; Equipe e demais módulos com rv-ds-action herdam a dimensão comum dos botões. Preserva navegação, eventos, estados semânticos, permissões, documentos e modo escuro. Sem SQL ou publicação. Inspeção visual e validação integrada pendentes.

@@ -267,3 +267,34 @@ html:not([data-rotevo-appearance="dark"]) .admin-v2.rv-ui3:has(.rv-overview) .rv
 html:not([data-rotevo-appearance="dark"]) .admin-v2.rv-ui3:has(.rv-overview) .rv-ui2-workspace-heading .rv-ui2-heading-secondary:hover {
  background: var(--rv-ds-selection,#CCE5FF);
 }
+
+
+/* Increment 06: explicitly scoped administrative controls. */
+html:not([data-rotevo-appearance="dark"]) .admin-v2.rv-ui3 .rv-ui2-workspace-heading :is(.rv-ui2-heading-primary,.rv-ui2-heading-secondary),
+html:not([data-rotevo-appearance="dark"]) .admin-v2.rv-ui3 .rv-ds-module button.rv-ds-action {
+ min-height:var(--rv-ds-control-height,32px);height:auto;padding-block:4px;
+ border-radius:var(--rv-ds-control-radius,4px);font-size:13px;
+}
+html:not([data-rotevo-appearance="dark"]) .admin-v2.rv-ui3 .rv-ui2-heading-primary {
+ background:var(--rv-ds-action);color:#fff;
+}
+html:not([data-rotevo-appearance="dark"]) .admin-v2.rv-ui3 .rv-ui2-heading-primary:not(:disabled):hover {background:var(--rv-ds-action-hover);}
+html:not([data-rotevo-appearance="dark"]) .admin-v2.rv-ui3 .rv-ui2-heading-secondary {
+ color:var(--rv-ds-action-hover);border-color:var(--rv-ds-border);
+}
+html:not([data-rotevo-appearance="dark"]) .admin-v2.rv-ui3 .rv-ds-admin-field {
+ min-height:var(--rv-ds-select-height,40px);padding-block:6px;
+ border-radius:var(--rv-ds-control-radius,4px);border-color:var(--rv-ds-border);
+ font-family:var(--font-operational-body),var(--font-body),Arial,sans-serif;
+ font-size:14px;color:var(--rv-ds-text);
+}
+html:not([data-rotevo-appearance="dark"]) .admin-v2.rv-ui3 .rv-ds-admin-filter {
+ min-height:var(--rv-ds-control-height,32px);padding-block:4px;
+ border-radius:var(--rv-ds-control-radius,4px);
+}
+html:not([data-rotevo-appearance="dark"]) .admin-v2.rv-ui3 .rv-ds-admin-filter[aria-pressed="true"] {
+ background:var(--rv-ds-selection);color:var(--rv-ds-text);
+}
+html:not([data-rotevo-appearance="dark"]) .admin-v2.rv-ui3 :is(.rv-ds-admin-field,.rv-ds-admin-filter,.rv-ui2-heading-primary,.rv-ui2-heading-secondary):focus-visible {
+ outline:2px solid var(--rv-ds-action-hover);outline-offset:2px;
+}

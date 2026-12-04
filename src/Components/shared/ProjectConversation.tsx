@@ -117,14 +117,14 @@ function ConversationPanel({projectId,resourceType,resourceId,readOnly=false,app
   {!readOnly&&<form className="mt-4 space-y-2" onSubmit={send}>
    <label htmlFor={messageId} className="block text-xs font-semibold">Nova mensagem</label>
    <textarea id={messageId} value={body} maxLength={3000} rows={3} disabled={saving||legacyBusy} onChange={event=>setBody(event.target.value)}
-    className="w-full rounded-lg border border-[#CFD4DF] p-3 text-sm focus-visible:outline-2 focus-visible:outline-[#6C5CE7]" />
+    className="w-full rounded-lg border border-[#CFD4DF] p-3 text-sm focus-visible:outline-2 focus-visible:outline-[#0073EA]" />
    <div className="flex flex-wrap justify-end gap-2">
     <button type="submit" disabled={saving||legacyBusy||!body.trim()||loading}
      className="rounded-lg border border-[#D8DCE5] bg-white px-4 py-2 text-xs font-semibold text-[#344056] disabled:opacity-50">Enviar mensagem</button>
     {!contentDetails&&approval&&!approvalDone&&<button type="button" disabled={saving||loading||body.trim().length<3} onClick={()=>void decide("changes_requested")}
      className="rounded-lg border border-[#D8DCE5] bg-white px-3 py-2 text-xs font-semibold text-[#344056] disabled:opacity-50">Solicitar ajuste</button>}
     {approval&&!approvalDone&&<button type="button" disabled={saving||loading} onClick={()=>void decide("approved")}
-     className="rv-ds-action inline-flex items-center gap-1 rounded-lg bg-[#6D35F5] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">
+     className="rv-ds-action inline-flex items-center gap-1 rounded-lg bg-[#0073EA] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">
      <RotevoTablerIcon name="check" size={16} stroke={1.7}/> {approval.phase==="idea"?"Aprovar ideia":"Aprovar conteúdo"}
     </button>}
     {renderLegacyActions?.({body,disabled:saving||loading,onBusy:setLegacyBusy,clear:()=>setBody("")})}

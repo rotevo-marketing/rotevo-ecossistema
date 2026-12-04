@@ -132,19 +132,19 @@ export default function ClientActionReviewPanel({projects,assignmentId,onReviewe
     </div>
     <span className="text-xs text-[#697386]">Tentativa {item.attemptNumber}</span>
    </div>
-   <p className={"text-xs font-semibold "+(item.status==="in_review"?"text-[#6034B7]":"text-[#87521F]")}>{teamJourneyLabels[item.status??"submitted"]}</p>
+   <p className={"text-xs font-semibold "+(item.status==="in_review"?"text-[#0060B9]":"text-[#87521F]")}>{teamJourneyLabels[item.status??"submitted"]}</p>
    <ClientActionInstructions value={item.instructions}/>
    {item.note&&<p className="rounded-md bg-[#F7F8FB] p-3 text-xs leading-5 text-[#4A5368]">{item.note}</p>}
-   {item.driveUrl&&safeClientActionSupportUrl(item.driveUrl)&&<a href={item.driveUrl} target="_blank" rel="noopener noreferrer" className="inline-flex rounded-md px-1 py-1 text-xs font-semibold text-[#5949D1] hover:underline">Abrir material enviado</a>}
+   {item.driveUrl&&safeClientActionSupportUrl(item.driveUrl)&&<a href={item.driveUrl} target="_blank" rel="noopener noreferrer" className="inline-flex rounded-md px-1 py-1 text-xs font-semibold text-[#0060B9] hover:underline">Abrir material enviado</a>}
    <label className="block text-xs font-medium text-[#525B70]">Justificativa para solicitar ajustes
     <textarea rows={2} maxLength={4000} value={feedback[item.submissionId]??""}
      onChange={e=>setFeedback(v=>({...v,[item.submissionId]:e.target.value}))}
      placeholder="Explique ao cliente o que deve ser corrigido…"
-     className="mt-1 w-full rounded-lg border border-[#E3E6ED] p-2 text-xs focus-visible:outline-2 focus-visible:outline-[#6C5CE7]"/>
+     className="mt-1 w-full rounded-lg border border-[#E3E6ED] p-2 text-xs focus-visible:outline-2 focus-visible:outline-[#0073EA]"/>
    </label>
    <div className="flex flex-wrap gap-2">
     {item.status!=="in_review"&&<button type="button" disabled={!!working} onClick={()=>void decide(item,"in_review")}
-     className="rounded-lg border border-[#D7C6FF] bg-[#F5F0FF] px-3 py-2 text-xs font-semibold text-[#6034B7] disabled:opacity-60">Iniciar revisão</button>}
+     className="rounded-lg border border-[#D7C6FF] bg-[#F5F0FF] px-3 py-2 text-xs font-semibold text-[#0060B9] disabled:opacity-60">Iniciar revisão</button>}
     <button type="button" data-review-validate disabled={!!working} onClick={()=>void decide(item,"validated")}
      className="rounded-lg border border-[#9DCBAD] bg-[#F0FBF3] px-3 py-2 text-xs font-semibold text-[#176F40] disabled:opacity-60">Validar entrega</button>
     <button type="button" disabled={!!working} onClick={()=>void decide(item,"correction_requested")}

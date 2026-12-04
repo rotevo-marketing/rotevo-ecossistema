@@ -141,7 +141,7 @@ export default function ClientActionDeliveryPanel({item,userId,onSubmitted,deliv
     {review?"Confirmo que revisei o material.":"Confirmo que concluí esta responsabilidade."}
    </label>}
    {error&&<p role="alert" className="text-sm text-[#9C3340]">{error}</p>}
-   <button type="submit" disabled={busy} className="rounded-lg bg-[#6C5CE7] px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">
+   <button type="submit" disabled={busy} className="rounded-lg bg-[#0073EA] px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">
     {busy?"Registrando…":item.status==="correction_requested"?"Enviar nova entrega":"Marcar como feito"}
    </button>
   </form>}

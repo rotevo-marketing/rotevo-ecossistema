@@ -61,7 +61,7 @@ export function ClientActionDeliveries({deliveries}:{deliveries:ClientActionDeta
  return <ul className="space-y-2">{deliveries.map(delivery=><li key={delivery.id} className="space-y-2 rounded-lg border border-[#E3E7F0] p-3 text-sm">
   <p className="font-medium">Entrega {delivery.attempt} · <time dateTime={delivery.createdAt}>{actionDateTime(delivery.createdAt)}</time></p>
   {delivery.note&&<p className="whitespace-pre-wrap break-words">{delivery.note}</p>}
-  {delivery.url&&safeClientActionSupportUrl(delivery.url)&&<a href={delivery.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#5949D1] underline">Abrir material enviado</a>}
+  {delivery.url&&safeClientActionSupportUrl(delivery.url)&&<a href={delivery.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#0060B9] underline">Abrir material enviado</a>}
   {delivery.feedback&&<div className="space-y-1"><p className="font-semibold">Orientações da equipe</p><p className="whitespace-pre-wrap break-words">{delivery.feedback}</p></div>}
  </li>)}</ul>;
 }
@@ -75,7 +75,7 @@ export function ClientActionJourney({projectId,assignmentId,status,children,acti
  const mobile=mobileTab??mobileFallback;
  const [side,setSide]=useState<"conversation"|"activity">("conversation");
  const open=(tab:JourneyTab)=>{(onMobileTabChange??setMobileFallback)(tab);if(tab!=="details")setSide(tab);};
- const btn=(active:boolean)=>"inline-flex items-center gap-1.5 rounded-md px-2.5 py-2 text-sm font-semibold "+(active?"bg-[#F0EBFF] text-[#6034B7]":"text-[#525B70]");
+ const btn=(active:boolean)=>"inline-flex items-center gap-1.5 rounded-md px-2.5 py-2 text-sm font-semibold "+(active?"bg-[#CCE5FF] text-[#0060B9]":"text-[#525B70]");
  return <div className="rv-ds-journey flex min-h-0 flex-1 flex-col">
   <nav aria-label="Seções da responsabilidade" className="flex flex-wrap gap-1 border-b border-[#E3E7F0] px-3 py-2 lg:hidden">
    <button type="button" className={btn(mobile==="details")} aria-pressed={mobile==="details"} onClick={()=>open("details")}>Detalhes</button>

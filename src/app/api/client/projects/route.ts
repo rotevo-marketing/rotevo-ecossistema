@@ -24,12 +24,14 @@ export async function GET(req:NextRequest) {
     .select("role,client_id").eq("id",identity.user.id).maybeSingle();
   if (profileError) return fail(503);
   if (!profile || profile.role!=="client" || !profile.client_id) return fail(403);
-  const {data:projects,error:projectError}=await admin.from("planning_projects")
-    .select("id,client_id,title,slug,description,status,updated_at,data")
-    .eq("client_id",profile.client_id).order("updated_at",{ascending:false});
-  if (projectError) return fail(503);
-  const workspace=await admin.from("client_workspaces").select("data").eq("client_id",profile.client_id).maybeSingle();
-  if(workspace.error)return fail(503);
+  // These independent reads share the same verified tenant scope.
+  const [{data:projects,error:projectError},workspace,clientInfo]=await Promise.all([
+    admin.from("planning_projects").select("id,client_id,title,slug,description,status,updated_at,data")
+      .eq("client_id",profile.client_id).order("updated_at",{ascending:false}),
+    admin.from("client_workspaces").select("data").eq("client_id",profile.client_id).maybeSingle(),
+    admin.from("clients").select("cover_image_url").eq("id",profile.client_id).maybeSingle(),
+  ]);
+  if(projectError||workspace.error||clientInfo.error)return fail(503);
   const modules=workspaceForClient(workspace.data?.data).modules;
   // Operational follow-up is independent of strategic document publication.
   const source=(projects??[]) as PrivateProjectRow[];
@@ -37,16 +39,17 @@ export async function GET(req:NextRequest) {
   // Restrict avatar enrichment to team members already assigned to explicitly shared tasks.
   const assignment=new Map<string,string>();
   const editorialAssignment=new Map<string,string>();
-  for(const project of source){
+  for(const [index,project] of source.entries()){
    const data=project.data&&typeof project.data==="object"&&!Array.isArray(project.data)?project.data as Record<string,unknown>:{};
+   const sharedTaskIds=new Set(visible[index].data.executionTimeline.map(x=>x.id));
    const tasks=Array.isArray(data.executionTimeline)?data.executionTimeline:[];
    for(const raw of tasks){
     if(!raw||typeof raw!=="object"||Array.isArray(raw))continue;
     const task=raw as Record<string,unknown>;
-    if(clientTaskVisible(task)&&typeof task.id==="string"&&typeof task.ownerUserId==="string")
+    if(clientTaskVisible(task)&&typeof task.id==="string"&&sharedTaskIds.has(task.id)&&typeof task.ownerUserId==="string")
      assignment.set(project.id+":"+task.id,task.ownerUserId);
    }
-   const sharedIds=new Set(visible.find(p=>p.id===project.id)?.data.editorialCalendar?.map(x=>x.id)??[]);
+   const sharedIds=new Set(visible[index].data.editorialCalendar?.map(x=>x.id)??[]);
    const editorial=Array.isArray(data.editorialCalendar)?data.editorialCalendar:[];
    for(const raw of editorial){
     if(!raw||typeof raw!=="object"||Array.isArray(raw))continue;
@@ -58,8 +61,6 @@ export async function GET(req:NextRequest) {
   const memberIds=[...new Set([...assignment.values(),...editorialAssignment.values()])].filter(Boolean);
   const prefs=memberIds.length?await admin.from("user_preferences").select("user_id,avatar_asset_id").in("user_id",memberIds):{data:[],error:null};
   if(prefs.error)return fail(503);
-  const clientInfo=await admin.from("clients").select("cover_image_url").eq("id",profile.client_id).maybeSingle();
-  if(clientInfo.error)return fail(503);
   const cover=clientInfo.data?.cover_image_url??"";
   const memberAsset=new Map((prefs.data??[]).filter(x=>x.avatar_asset_id).map(x=>[x.user_id,x.avatar_asset_id as string]));
   const coverAsset=typeof cover==="string"&&cover.startsWith("asset://")?cover.slice(8):"";

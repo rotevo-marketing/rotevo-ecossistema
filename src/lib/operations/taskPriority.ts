@@ -1,9 +1,9 @@
 /** Existing strategist flag palette. Undefined/unknown is not an implicit Normal priority. */
 export const taskPriorityFlags={
- urgent:{name:"Urgente",color:"#DA3553"},
- high:{name:"Alta",color:"#E39429"},
- normal:{name:"Normal",color:"#497BD5"},
- low:{name:"Baixa",color:"#8591A3"},
+ urgent:{name:"Urgente",color:"#D83A52"},
+ high:{name:"Alta",color:"#9A6500"},
+ normal:{name:"Normal",color:"#0073EA"},
+ low:{name:"Baixa",color:"#676879"},
 } as const;
 export type TaskPriority=keyof typeof taskPriorityFlags;
 export function taskPriorityFlag(value:unknown){

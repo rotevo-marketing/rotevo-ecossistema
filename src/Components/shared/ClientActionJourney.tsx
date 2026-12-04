@@ -76,7 +76,7 @@ export function ClientActionJourney({projectId,assignmentId,status,children,acti
  const [side,setSide]=useState<"conversation"|"activity">("conversation");
  const open=(tab:JourneyTab)=>{(onMobileTabChange??setMobileFallback)(tab);if(tab!=="details")setSide(tab);};
  const btn=(active:boolean)=>"inline-flex items-center gap-1.5 rounded-md px-2.5 py-2 text-sm font-semibold "+(active?"bg-[#F0EBFF] text-[#6034B7]":"text-[#525B70]");
- return <div className="flex min-h-0 flex-1 flex-col">
+ return <div className="rv-ds-journey flex min-h-0 flex-1 flex-col">
   <nav aria-label="Seções da responsabilidade" className="flex flex-wrap gap-1 border-b border-[#E3E7F0] px-3 py-2 lg:hidden">
    <button type="button" className={btn(mobile==="details")} aria-pressed={mobile==="details"} onClick={()=>open("details")}>Detalhes</button>
    <button type="button" className={btn(mobile==="conversation")} aria-pressed={mobile==="conversation"} onClick={()=>open("conversation")}><RotevoTablerIcon name="messages" size={16}/>Conversa</button>

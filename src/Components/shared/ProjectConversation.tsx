@@ -95,7 +95,7 @@ function ConversationPanel({projectId,resourceType,resourceId,readOnly=false,app
   }catch(e){setError(e instanceof Error?e.message:"Não foi possível registrar a decisão.");}
   finally{pendingDecision.current=false;setSaving(false);}
  }
- return <section aria-label="Conversa sobre este item" className="rounded-xl border border-[#E3E7F0] p-4">
+ return <section aria-label="Conversa sobre este item" className="rv-ds-conversation rounded-xl border border-[#E3E7F0] p-4">
   {!contentDetails&&<><h3 className="text-sm font-bold">Conversa sobre este item</h3>
   <p className="mt-1 text-xs text-[#697386]">Mensagens separadas das decisões de aprovação.</p></>}
   {loading?<p role="status" className="mt-3 text-sm">Carregando mensagens...</p>:
@@ -124,7 +124,7 @@ function ConversationPanel({projectId,resourceType,resourceId,readOnly=false,app
     {!contentDetails&&approval&&!approvalDone&&<button type="button" disabled={saving||loading||body.trim().length<3} onClick={()=>void decide("changes_requested")}
      className="rounded-lg border border-[#D8DCE5] bg-white px-3 py-2 text-xs font-semibold text-[#344056] disabled:opacity-50">Solicitar ajuste</button>}
     {approval&&!approvalDone&&<button type="button" disabled={saving||loading} onClick={()=>void decide("approved")}
-     className="inline-flex items-center gap-1 rounded-lg bg-[#6D35F5] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">
+     className="rv-ds-action inline-flex items-center gap-1 rounded-lg bg-[#6D35F5] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">
      <RotevoTablerIcon name="check" size={16} stroke={1.7}/> {approval.phase==="idea"?"Aprovar ideia":"Aprovar conteúdo"}
     </button>}
     {renderLegacyActions?.({body,disabled:saving||loading,onBusy:setLegacyBusy,clear:()=>setBody("")})}

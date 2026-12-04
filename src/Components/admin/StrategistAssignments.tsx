@@ -50,11 +50,11 @@ export function StrategistStatusCell({item,title,userId,onPatch,onOpen,compact=f
 
 const noAssignments:ProjectAssignment[]=[];
 export function useStrategistAssignments(projects:Project[],enabled:boolean){
- const ids=useMemo(()=>projects.map(p=>p.id).sort().join("|"),[projects]);
+ const ids=useMemo(()=>[...new Set(projects.map(p=>p.id))].sort().join("|"),[projects]);
  const [snapshot,setSnapshot]=useState<{ids:string;rows:ProjectAssignment[];error:string}|null>(null);
  const [revision,setRevision]=useState(0);
  const revalidate=useCallback(()=>setRevision(value=>value+1),[]);
- usePortalRefresh(revalidate,enabled&&!!ids);
+ usePortalRefresh(revalidate,enabled&&!!ids,60000);
  useEffect(()=>{
   if(!enabled||!ids)return;
   let active=true,requestNumber=0,loadedUser="";

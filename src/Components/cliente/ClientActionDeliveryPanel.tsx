@@ -25,7 +25,9 @@ export function useClientAssignments(projects:Project[],userId?:string){
   try{
    const actor=await supabase.auth.getUser();
    if(actor.error||actor.data.user?.id!==userId)throw Error("Sessão alterada.");
-   const results=await Promise.allSettled(projects.map(async p=>{
+   if(generation!==revision.current)return;
+   const uniqueProjects=[...new Map(projects.map(p=>[p.id,p])).values()];
+   const results=await Promise.allSettled(uniqueProjects.map(async p=>{
     const query=new URLSearchParams({projectId:p.id,expectedAuthorUserId:userId});
     const response=await request<{assignments:Omit<ClientAssignment,"projectTitle">[]}>("/api/workflow/client-actions?"+query);
     return (response.assignments??[]).filter(a=>a.projectId===p.id).map(a=>({...a,projectTitle:p.title}));
@@ -42,7 +44,7 @@ export function useClientAssignments(projects:Project[],userId?:string){
  },[key]);
  const invalidate=useCallback(()=>{revision.current++;},[]);
  useEffect(()=>{const timer=window.setTimeout(()=>void refresh(),0);return()=>{window.clearTimeout(timer);invalidate();};},[key,refresh,invalidate]);
- usePortalRefresh(refresh,!!userId);
+ usePortalRefresh(refresh,!!userId&&projects.length>0,60000);
  return {items:snapshot.key===key?snapshot.items:emptyAssignments,loading:!!userId&&(loading||snapshot.key!==key),error:snapshot.key===key?error:"",
   markStatus:(id:string,status:string)=>{setSnapshot(current=>current.key===key?{...current,items:current.items.map(item=>item.id===id?{...item,status}:item)}:current);announceOperationalChange();}};
 }

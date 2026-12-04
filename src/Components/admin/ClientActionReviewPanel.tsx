@@ -5,7 +5,7 @@ import {request} from "@/lib/operations/api";
 import {supabase} from "@/lib/supabase";
 import {RotevoTablerIcon} from "@/Components/RotevoTablerIcon";
 import {safeClientActionSupportUrl,teamJourneyLabels} from "@/lib/workflow/clientActionsContract";
-import {announceOperationalChange,usePortalRefresh} from "@/hooks/usePortalRefresh";
+import {usePortalRefresh} from "@/hooks/usePortalRefresh";
 import {moveClientAction} from "@/Components/shared/ClientActionJourney";
 
 type Project={id:string;title:string};
@@ -37,7 +37,7 @@ export default function ClientActionReviewPanel({projects,assignmentId,onReviewe
  const [working,setWorking]=useState<string|null>(null);
  const [feedback,setFeedback]=useState<Record<string,string>>({});
  const [revision,setRevision]=useState(0);
- usePortalRefresh(()=>setRevision(value=>value+1));
+ usePortalRefresh(()=>setRevision(value=>value+1),projects.length>0,60000);
  useEffect(()=>{
   const refresh=()=>setRevision(value=>value+1);
   window.addEventListener("rotevo:assignment-reviewed",refresh);
@@ -47,7 +47,7 @@ export default function ClientActionReviewPanel({projects,assignmentId,onReviewe
  useEffect(()=>{
   let alive=true;
   let loadedUserId="";
-  const ids=projects.map(p=>({id:p.id,title:p.title}));
+  const ids=[...new Map(projects.map(p=>[p.id,{id:p.id,title:p.title}])).values()];
   setItems([]);setError("");setLoading(true);
   const authChange=supabase.auth.onAuthStateChange((_event,session)=>{
    if(!session?.user){
@@ -111,7 +111,6 @@ export default function ClientActionReviewPanel({projects,assignmentId,onReviewe
    onReviewed?.();
    setFeedback(old=>{const next={...old};delete next[item.submissionId];return next;});
    window.dispatchEvent(new Event("rotevo:assignment-reviewed"));
-   announceOperationalChange();
   }catch(e){setError(e instanceof Error?e.message:"Não foi possível registrar a revisão.");}
   finally{setWorking(null);}
  }

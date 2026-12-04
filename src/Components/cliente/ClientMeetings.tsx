@@ -25,7 +25,7 @@ export default function ClientMeetings({projects,embeddedCalendar=false}:{embedd
  const listed=ordered.filter(e=>e.date.startsWith(month));
  const kinds=[...new Set(events.map(e=>e.type))];
  const dayEvents=ordered.filter(e=>e.date===selectedDay);
- const selector="mt-1 h-10 w-full min-w-0 rounded-lg border border-[#E3E7F0] bg-white px-3 text-xs text-[#323647]";
+ const selector="rv-ds-client-field mt-1 h-10 w-full min-w-0 rounded-lg border border-[#E3E7F0] bg-white px-3 text-xs text-[#323647]";
  return <div className="rv-ds-module rv-ui2-module rv-ui2-client-meetings rv-ui3-client-meetings space-y-3">
  <div className="flex flex-wrap gap-4 border-b border-[#E3E6ED] pb-4 text-xs text-[#697386]"><span>{events.filter(e=>e.status==="confirmed").length} agendadas</span><span>{events.filter(e=>e.status==="done").length} realizadas</span><span>{events.filter(e=>e.status==="cancelled").length} canceladas</span></div>
  <p className="text-xs text-[#697386]">Agenda dos projetos · somente visualização e acesso à reunião</p>
@@ -35,7 +35,7 @@ export default function ClientMeetings({projects,embeddedCalendar=false}:{embedd
   <label className="text-xs font-semibold">Tipo<select className={selector} value={typeFilter} onChange={e=>setTypeFilter(e.target.value)}><option value="all">Todos os tipos</option>{kinds.map(kind=><option key={kind} value={kind}>{kind==="meeting"?"Reunião":kind==="followup"?"Acompanhamento":kind==="checkpoint"?"Marco de controle":kind}</option>)}</select></label>
   <label className="text-xs font-semibold">Buscar<input aria-label="Buscar reuniões" className={selector} value={search} onChange={e=>setSearch(e.target.value)} placeholder="Título ou projeto"/></label>
  </div>
- {!embeddedCalendar&&<nav className="flex justify-end gap-1" aria-label="Visualizações das reuniões">{([{id:"calendar",label:"Calendário"},{id:"list",label:"Lista"}] as const).map(tab=><button type="button" key={tab.id} aria-pressed={view===tab.id} onClick={()=>setView(tab.id)} className={`min-h-9 cursor-pointer rounded-lg px-3 text-xs font-medium ${view===tab.id?"bg-[#EDEAFF] text-[#5949D1]":"text-[#687487] hover:bg-[#F6F7FB]"}`}>{tab.label}</button>)}</nav>}
+ {!embeddedCalendar&&<nav className="flex justify-end gap-1" aria-label="Visualizações das reuniões">{([{id:"calendar",label:"Calendário"},{id:"list",label:"Lista"}] as const).map(tab=><button type="button" key={tab.id} aria-pressed={view===tab.id} onClick={()=>setView(tab.id)} className={`rv-ds-client-filter min-h-9 cursor-pointer rounded-lg px-3 text-xs font-medium ${view===tab.id?"bg-[#EDEAFF] text-[#5949D1]":"text-[#687487] hover:bg-[#F6F7FB]"}`}>{tab.label}</button>)}</nav>}
  <div className="flex flex-wrap items-center gap-2 border-b border-[#E3E6ED] pb-3">
   <button type="button" onClick={goToToday} className="min-h-9 rounded-lg border border-[#E3E6ED] px-3 text-xs font-semibold">Hoje</button>
   <button type="button" onClick={()=>shiftMonth(-1)} aria-label="Mês anterior" className="min-h-9 min-w-9 rounded-lg border border-[#E3E6ED] text-[#687487]">‹</button>

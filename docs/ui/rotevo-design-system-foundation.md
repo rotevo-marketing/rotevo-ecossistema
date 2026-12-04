@@ -12,3 +12,6 @@ Tokens dimensionais comuns: controles 32 px, seletores 40 px, linhas 36 px, abas
 
 ## Incremento 06 — Painel do Estrategista
 Aplicação localizada dos tokens a ações principais, cabeçalho, filtros e campos de pesquisa de Projetos, Clientes, Onboarding, Reuniões e Campanhas; Equipe e demais módulos com rv-ds-action herdam a dimensão comum dos botões. Preserva navegação, eventos, estados semânticos, permissões, documentos e modo escuro. Sem SQL ou publicação. Inspeção visual e validação integrada pendentes.
+
+## Incremento 07 — Portal do Cliente
+Aplicação localizada dos tokens aos seletores de projeto e contrato, filtros e alternância de visualização de reuniões, e mês do investimento financeiro. Foco visível e ajuste de margem em telas estreitas. Sem alterações de consultas, projeções, autorização, estados operacionais ou documentos estratégicos. Tema escuro preservado. Validação integrada e inspeção visual pendentes.

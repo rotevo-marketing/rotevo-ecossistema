@@ -65,3 +65,7 @@ Workflow 47429195480, SHA babba4cd6e96fd13d8ecb2e5c094f9cb063a9f5a: completed / 
 - P04-02 / MEL-19: indicador de comentários não lidos por usuário nas tarefas, subtarefas e conteúdos, contador e abertura direta da conversa; atualizar após leitura.
 - P04-03: central de notificações sobreposta ao contexto atual, abas Todas, Com menção, Atribuídas a mim, pesquisa, filtro de não lidas e marcação de leitura.
 - P04-04: menções e navegação ao registro de origem, reaproveitando notificações e conversas existentes, respeitando isolamento e permissões. Sem implementação antecipada, sem deployment ou alterações em produção.
+
+## Aceite automatizado definitivo — Pacote 03
+Workflow 47431118513, SHA 02f4f3a272102cdbb9a4fb789a3511ec2b8576b6: completed / success, jobs contracts e persistence aprovados. Nenhum artefato visual disponível nesse workflow. Aceite visual, conferência dos rascunhos e controles legados permanecem pendentes. Não confundir aceite automatizado com autorização de publicação.
+SQL homologado preservado byte a byte em `docs/operations/migrations/p03-01a2-v1-client-subtask-metadata.sql` como candidato de migração manual versionado, fora da pasta automática; nenhuma execução realizada. O CLI não está disponível nesta sessão; a geração da migration oficial e reconciliação do histórico real devem ocorrer em ambiente autorizado antes da execução. Runbook: `docs/operations/rotevo-pacote-03-publicacao-rollback.md`. Pacote 04 não iniciado.

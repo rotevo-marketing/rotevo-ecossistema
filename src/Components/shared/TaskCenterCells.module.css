@@ -67,3 +67,15 @@
 .formField > span:not(:first-child) { min-width: 0; overflow-wrap: anywhere; }
 .formField > svg:last-child { margin-left:auto; flex:none; }
 .formField > span:first-child svg, .menu button:not(.statusOption) svg { fill: none; }
+
+/* P03-01D: scoped table density; forms and collapsible group headers unchanged. */
+:global(.rv-p03-dense) :global(td[data-task-column="status"],td[data-task-column="priority"]) > .cell > .value {
+ min-height:36px; padding:4px 7px; font-size:12px; line-height:1.25; width:100%; box-sizing:border-box;
+}
+:global(.rv-p03-dense) :global(td[data-task-column="status"]) > .cell > .value { justify-content:center; text-align:center; }
+:global(.rv-p03-dense) :global(td[data-task-column="priority"]) > .cell > .value { justify-content:flex-start; }
+:global(.rv-p03-dense) :global(td[data-task-column="status"],td[data-task-column="priority"]) > .cell > .value > span { min-width:0; overflow-wrap:anywhere; }
+:global(.rv-p03-dense) :global(td[data-task-column="owner"],td[data-task-column="project"]) { vertical-align:middle; text-align:center; }
+@media(max-width:767px){
+ :global(.rv-p03-dense) :global(td[data-task-column="status"],td[data-task-column="priority"]) > .cell > .value {min-height:38px;}
+}

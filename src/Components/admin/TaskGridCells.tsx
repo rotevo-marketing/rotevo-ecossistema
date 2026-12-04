@@ -81,3 +81,12 @@ export function TaskDueDateCell({label,value,onChange,disabled=false,readOnly=fa
   </>,document.body)}
  </div>;
 }
+
+/** Project identity: reuse the authorized photo and initials fallback. */
+export function ProjectClientAvatar({name,projectTitle,src,focusable=false}:{name:string;projectTitle:string;src?:string|null;focusable?:boolean}){
+ const description=name+" · "+projectTitle;
+ return <span className="rv-project-avatar group relative inline-flex items-center justify-center" title={description} aria-label={description} role={focusable?"img":undefined} tabIndex={focusable?0:undefined}>
+  <TaskAvatar name={name} src={src} size={28}/>
+  <span aria-hidden="true" className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-1 hidden max-w-[220px] -translate-x-1/2 rounded bg-[#293144] px-2 py-1 text-xs font-normal text-white group-hover:block group-focus:block group-focus-within:block">{description}</span>
+ </span>;
+}

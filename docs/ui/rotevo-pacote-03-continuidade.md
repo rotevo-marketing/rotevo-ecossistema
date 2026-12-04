@@ -50,3 +50,6 @@ P03-01B: seletores visuais no editor editorial e prioridade no formulário compa
 
 ## P03-01C — materiais e referências
 Padronizados links de materiais editoriais, tarefas e subtarefas em azul operacional #0060B9, com sublinhado e foco visível. Componente de materiais editoriais reutilizado no editor administrativo para links já salvos, mantendo validação existente. Nenhuma alteração nas regras de compartilhamento, destinos, API ou banco. Workflow 47427826200: contratos e TypeScript aprovados; persistência ainda em execução na consulta. Conferência visual integrada pendente.
+
+## P03-01D — avatares e tabelas
+Central de tarefas administrativa: coluna Projeto somente avatar do cliente, foto autorizada existente, fallback por iniciais, identificação por título/aria-label e link de origem preservado. Lista editorial usa mesma identidade de cliente. Células editoriais de situação e prioridade passam a compartilhar controles das tarefas, mantendo condições de edição e estados de decisão. Densidade 36px mínima no desktop e 38px no mobile para células operacionais; textos podem quebrar sem truncamento obrigatório. Sanfonas e contratos preservados; conferência visual e validação integradas pendentes. Workflow 47427826200 SUCCESS. Sem deployment ou banco.

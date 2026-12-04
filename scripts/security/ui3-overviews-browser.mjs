@@ -187,8 +187,11 @@ try{
      await page.keyboard.press("Escape");
      assert.equal(await avatar.locator("..").getAttribute("open"),null);
      await overdue.getByRole("button",{name:"Ver todas as atrasadas"}).tap();
-     await page.getByRole("region",{name:"Central de tarefas",exact:true}).waitFor();
-     assert.ok(await page.locator("td[data-task-column='title']").count()>=6);
+     const tasksRegion=page.getByRole("region",{name:"Central de tarefas",exact:true});
+     const rows=tasksRegion.locator("td[data-task-column='title']");
+     await rows.nth(5).waitFor();
+     assert.equal(await rows.count(),6,"A Central mantém o filtro de atraso");
+     assert.equal(await tasksRegion.getByText("Responsabilidade 07 do cliente",{exact:true}).count(),0);
     }
    }
    await context.close();

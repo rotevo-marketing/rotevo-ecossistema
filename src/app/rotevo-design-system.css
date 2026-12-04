@@ -242,3 +242,23 @@ html[data-rotevo-appearance="dark"] .rv-overview-metric-icon {color: color-mix(i
 .rv-overview .rv-overview-agenda section[aria-label="Calendário de reuniões"] [aria-pressed="true"] {
  background: var(--rv-ds-selection,#CCE5FF); color: #323338;
 }
+
+/* Use the portal controls only when the strategist overview is active. */
+html:not([data-rotevo-appearance="dark"]) .admin-v2.rv-ui3:has(.rv-overview) .rv-ui2-workspace-heading :is(.rv-ui2-heading-primary,.rv-ui2-heading-secondary) {
+ min-height: 32px;
+ padding-block: 4px;
+ border-radius: var(--rv-ds-control-radius,4px);
+}
+html:not([data-rotevo-appearance="dark"]) .admin-v2.rv-ui3:has(.rv-overview) .rv-ui2-workspace-heading .rv-ui2-heading-primary {
+ background: var(--rv-ds-action,#0073EA);
+}
+html:not([data-rotevo-appearance="dark"]) .admin-v2.rv-ui3:has(.rv-overview) .rv-ui2-workspace-heading .rv-ui2-heading-primary:hover {
+ background: var(--rv-ds-action-hover,#0060B9);
+}
+html:not([data-rotevo-appearance="dark"]) .admin-v2.rv-ui3:has(.rv-overview) .rv-ui2-workspace-heading .rv-ui2-heading-secondary {
+ border-color: var(--rv-ds-border,#C3C6D4);
+ color: var(--rv-ds-action-hover,#0060B9);
+}
+html:not([data-rotevo-appearance="dark"]) .admin-v2.rv-ui3:has(.rv-overview) .rv-ui2-workspace-heading .rv-ui2-heading-secondary:hover {
+ background: var(--rv-ds-selection,#CCE5FF);
+}

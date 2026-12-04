@@ -26,11 +26,11 @@ export default function ClientCampaigns({projects}:{projects:{id:string;data:{ma
     <table className="w-full min-w-[600px] border-collapse text-left">
      <thead className="bg-[#F8F9FB] text-[11px] font-semibold text-[#687487]"><tr><th scope="col" className="px-3 py-3">Campanha</th><th scope="col" className="px-3 py-3">Tipo</th><th scope="col" className="px-3 py-3">Situação</th><th scope="col" className="px-3 py-3">Período</th><th scope="col" className="px-3 py-3"><span className="sr-only">Ações</span></th></tr></thead>
      <tbody className="divide-y divide-[#E3E6ED]">{items.map(c=><tr key={c.id} className="hover:bg-[#FAFBFE]">
-      <td className="px-3 py-3"><button type="button" onClick={()=>setOpened(c.id)} className="cursor-pointer text-left text-[13px] font-semibold text-[#323647] hover:text-[#5949D1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6C5CE7]">{c.title}</button><p className="mt-1 max-w-[360px] truncate text-xs text-[#687487]">{c.objective}</p></td>
+      <td className="px-3 py-3"><button type="button" onClick={()=>setOpened(c.id)} className="cursor-pointer text-left text-[13px] font-semibold text-[#323647] hover:text-[#5949D1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0073EA]">{c.title}</button><p className="mt-1 max-w-[360px] truncate text-xs text-[#687487]">{c.objective}</p></td>
       <td className="px-3 py-3 text-xs text-[#687487]">{c.type}</td>
       <td className="px-3 py-3"><span className={`inline-block rounded-md px-2 py-1 text-[11px] font-semibold ${statusStyles[c.status]}`}>{statusLabels[c.status]}</span></td>
       <td className="px-3 py-3 text-xs text-[#687487]">{c.period}</td>
-      <td className="px-3 py-3"><button type="button" onClick={()=>setOpened(c.id)} aria-label={`Ver detalhes de ${c.title}`} className="inline-flex min-h-9 min-w-9 cursor-pointer items-center justify-center rounded-lg hover:bg-[#EDEAFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6C5CE7]"><ContentTablerIcon name="eye" size={17}/></button></td>
+      <td className="px-3 py-3"><button type="button" onClick={()=>setOpened(c.id)} aria-label={`Ver detalhes de ${c.title}`} className="inline-flex min-h-9 min-w-9 cursor-pointer items-center justify-center rounded-lg hover:bg-[#EDEAFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0073EA]"><ContentTablerIcon name="eye" size={17}/></button></td>
      </tr>)}</tbody>
     </table>
    </div>}

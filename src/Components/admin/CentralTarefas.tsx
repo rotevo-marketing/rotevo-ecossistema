@@ -35,11 +35,11 @@ const flagColors:Record<Priority,string>={urgent:taskPriorityFlags.urgent.color,
 const validHttps=(value:string)=>{if(!value.trim())return true;try{const u=new URL(value);return u.protocol==="https:"&&!u.username&&!u.password&&value.length<=2048;}catch{return false;}};
 
 const statuses:{id:Status;name:string;chip:string;bar:string}[]=[
- {id:"planned",name:"Pendente",chip:"bg-[#EDF0F6] text-[#4A5368]",bar:"bg-[#A2ACBD]"},
- {id:"in_progress",name:"Em andamento",chip:"bg-[#DCEBFF] text-[#1659A8]",bar:"bg-[#4C9CF0]"},
- {id:"blocked",name:"Aguardando",chip:"bg-[#FFF1D4] text-[#875400]",bar:"bg-[#E9AE39]"},
- {id:"completed",name:"Concluída",chip:"bg-[#DFF6E7] text-[#176F40]",bar:"bg-[#37B36E]"},
- {id:"cancelled",name:"Cancelada",chip:"bg-[#F3E8EA] text-[#995666]",bar:"bg-[#BB7D8C]"}
+ {id:"planned",name:"Pendente",chip:"bg-[#EDF0F6] text-[#4A5368]",bar:"bg-[#C4C4C4]"},
+ {id:"in_progress",name:"Em andamento",chip:"bg-[#FFF1D4] text-[#875400]",bar:"bg-[#FDAB3D]"},
+ {id:"blocked",name:"Aguardando",chip:"bg-[#FFF1D4] text-[#875400]",bar:"bg-[#D97706]"},
+ {id:"completed",name:"Concluída",chip:"bg-[#DFF6E7] text-[#176F40]",bar:"bg-[#00C875]"},
+ {id:"cancelled",name:"Cancelada",chip:"bg-[#F3E8EA] text-[#995666]",bar:"bg-[#838B98]"}
 ];
 const priorities:{id:Priority;name:string;chip:string}[]=[
  {id:"urgent",name:"Urgente",chip:"bg-[#FFE4E6] text-[#AE183D]"},

@@ -62,8 +62,8 @@ const statuses:{id:Status;name:string;color:string}[]=[
 {id:"completed",name:"Concluída",color:clientActionColor("validated")},
 {id:"cancelled",name:"Cancelada",color:"#A6ADBA"}];
 const priorities:{id:Priority;name:string;color:string}[]=[
-{id:"urgent",name:"Urgente",color:"#D9415C"},{id:"high",name:"Alta",color:"#E89639"},
-{id:"normal",name:"Normal",color:"#5C80C7"},{id:"low",name:"Baixa",color:"#9CA5B2"}];
+{id:"urgent",name:"Urgente",color:"#D83A52"},{id:"high",name:"Alta",color:"#9A6500"},
+{id:"normal",name:"Normal",color:"#0073EA"},{id:"low",name:"Baixa",color:"#676879"}];
 const today=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
 const prettyDate=(v?:string)=>v&&/^\d{4}-\d{2}-\d{2}$/.test(v)?v.slice(8,10)+"/"+v.slice(5,7)+"/"+v.slice(0,4):"Sem prazo";
 const relativeDate=(v?:string)=>{if(!v||!/^\d{4}-\d{2}-\d{2}$/.test(v))return "Sem prazo";
@@ -100,10 +100,10 @@ export function DailyClientTaskCenters({day,openModule,openFilter,showTasks,appr
  const count=(match:(item:ClientAssignment)=>boolean)=>sources.loading||sources.error?"—":rows.filter(match).length;
  const periods=[{id:"today",title:"Para hoje",icon:"calendar-due",color:"#2458C6"},{id:"overdue",title:"Atrasadas",icon:"alert-circle",color:"#C91C29"}] as const;
  const states=[
-  {id:"planned",title:"Pendentes",icon:"clock",color:"#AF343E"},
-  {id:"in_progress",title:"Em andamento",icon:"hourglass",color:"#365DA8"},
-  {id:"blocked",title:"Feitas",icon:"list-check",color:"#8A5C08"},
-  {id:"completed",title:"Validadas",icon:"circle-check",color:"#176E49"}
+  {id:"planned",title:"Pendentes",icon:"clock",color:"#676879"},
+  {id:"in_progress",title:"Em andamento",icon:"hourglass",color:"#916100"},
+  {id:"blocked",title:"Feitas",icon:"list-check",color:"#0060B9"},
+  {id:"completed",title:"Validadas",icon:"circle-check",color:"#00854D"}
  ] as const;
  return <>
   <section aria-label="Indicadores operacionais" className="grid grid-cols-1 gap-3 sm:grid-cols-3">

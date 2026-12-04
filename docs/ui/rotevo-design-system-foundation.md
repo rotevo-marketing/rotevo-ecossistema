@@ -3,3 +3,6 @@ Base publicada: a04436e0e5c6e40c4598a29802b3eabbd37fe314. Escopo: tokens do tema
 
 ## Incremento 02
 Aplicação localizada aos centros de tarefas e indicadores; estilos de tabela, foco, menus compartilhados, controles existentes. Cores de estados e prioridades conservadas nesta etapa para evitar divergência entre projeções. Sem alteração de lógica, permissões, calendário ou banco. Build e inspeção visual pendentes.
+
+## Incrementos 03–04
+Refinamentos localizados em tarefas, conversas, conteúdo, campanhas, reuniões, materiais, financeiro, contratos, equipe, clientes e shell administrativo V5. Paleta compartilhada de responsabilidades e prioridades atualizada. Cores editoriais de temas e canais não substituídas. A paleta compartilhada também afeta o modo escuro; validar contraste. Sem novas funcionalidades de colaboração, alterações SQL ou deploys. Build e evidências visuais ainda pendentes. Planejamento: somente shell administrativo, sem alterar documentos.

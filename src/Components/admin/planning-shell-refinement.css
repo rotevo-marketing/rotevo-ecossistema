@@ -122,3 +122,24 @@
  .planning-shell-refined.rv-ui3 .rv-ui3-planning-header .rv-ui3-planning-title .pw-project-client {font-size:14px}
  .planning-shell-refined.rv-ui3 .rv-ui3-planning-header .rv-ui3-planning-title {gap:12px}
 }
+
+/* Operational shell only. Do not change the strategic editor or document canvas. */
+html:not([data-rotevo-appearance="dark"]) .planning-shell-refined :is(.pw-global-nav,.pw-topbar,.rv-ui3-planning-header) {
+ font-family:var(--font-operational-body),var(--font-body),Arial,sans-serif;
+ --rv-nav-selected:#CCE5FF;--rv-nav-text:#323338;--rv-nav-rail:#0073EA;--rv-nav-radius:4px;
+}
+html:not([data-rotevo-appearance="dark"]) .planning-shell-refined .pw-global-nav {background:#F6F7FB;border-color:#D0D4E4;}
+html:not([data-rotevo-appearance="dark"]) .planning-shell-refined .pw-global-nav nav a {color:#323338;}
+html:not([data-rotevo-appearance="dark"]) .planning-shell-refined .pw-global-nav nav a:hover {background:#EAF3FF;}
+html:not([data-rotevo-appearance="dark"]) .planning-shell-refined .pw-global-nav nav a[aria-current="page"] {background:#CCE5FF;color:#323338;}
+html:not([data-rotevo-appearance="dark"]) .planning-shell-refined .pw-collapse {color:#0060B9;border-color:#C3C6D4;}
+html:not([data-rotevo-appearance="dark"]) .planning-shell-refined .rv-ui3-planning-header .pw-breadcrumb a {color:#0060B9;}
+html:not([data-rotevo-appearance="dark"]) .planning-shell-refined.rv-ui3 .rv-ui3-planning-header .rv-ui3-planning-title .pw-project-identity h1 {font-family:var(--font-operational-heading),var(--font-body),Arial,sans-serif;font-weight:500;color:#323338;}
+html:not([data-rotevo-appearance="dark"]) .planning-shell-refined .planning-header-actions {border-color:#D0D4E4;}
+html:not([data-rotevo-appearance="dark"]) .planning-shell-refined .planning-header-button {border-color:#858797;border-radius:4px;color:#323338;}
+html:not([data-rotevo-appearance="dark"]) .planning-shell-refined .planning-header-button.primary {background:#0073EA;color:#fff;border-color:#0073EA;}
+html:not([data-rotevo-appearance="dark"]) .planning-shell-refined .planning-header-button.primary:not(:disabled):hover {background:#0060B9;}
+html:not([data-rotevo-appearance="dark"]) .planning-shell-refined .planning-secondary-list {border-color:#C3C6D4;border-radius:8px;}
+html:not([data-rotevo-appearance="dark"]) .planning-shell-refined .planning-view-switch button[aria-pressed="true"],
+html:not([data-rotevo-appearance="dark"]) .planning-shell-refined .planning-secondary-menu[open]>summary {background:#CCE5FF;color:#323338;}
+html:not([data-rotevo-appearance="dark"]) .planning-shell-refined :is(.pw-global-nav,.rv-ui3-planning-header) :is(a,button,summary):focus-visible {outline:2px solid #0060B9;outline-offset:2px;}

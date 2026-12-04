@@ -47,3 +47,6 @@ Workflow 47426439092: guard e dependências aprovados; teste estático esperava 
 ## Aceite P03-01A.2 e P03-01B
 Workflow 47426751990, SHA 101849835dd3567cdea98152db15a5ba69eecdf4: SUCCESS, 24/24 testes, TypeScript e persistência isolada aprovados (legado, tarefa/conteúdo, isolamento, auditoria e replay). Interface, rascunhos e controles legados ainda requerem conferência integrada; SQL não aplicado em produção.
 P03-01B: seletores visuais no editor editorial e prioridade no formulário compartilhado de subtarefas; reaproveitamento do menu operacional, identidade de canais e bandeiras Tabler existentes. Formatos sugeridos e valores legados preservados; cores novas de funil propostas para as cinco etapas existentes. Validação do novo incremento pendente. Sem deployment ou alteração de banco.
+
+## P03-01C — materiais e referências
+Padronizados links de materiais editoriais, tarefas e subtarefas em azul operacional #0060B9, com sublinhado e foco visível. Componente de materiais editoriais reutilizado no editor administrativo para links já salvos, mantendo validação existente. Nenhuma alteração nas regras de compartilhamento, destinos, API ou banco. Workflow 47427826200: contratos e TypeScript aprovados; persistência ainda em execução na consulta. Conferência visual integrada pendente.

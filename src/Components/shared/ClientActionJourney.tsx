@@ -62,7 +62,7 @@ export function ClientActionDeliveries({deliveries}:{deliveries:ClientActionDeta
  return <ul className="space-y-2">{deliveries.map(delivery=><li key={delivery.id} className="space-y-2 rounded-lg border border-[#E3E7F0] p-3 text-sm">
   <p className="font-medium">Entrega {delivery.attempt} · <time dateTime={delivery.createdAt}>{actionDateTime(delivery.createdAt)}</time></p>
   {delivery.note&&<p className="whitespace-pre-wrap break-words">{delivery.note}</p>}
-  {delivery.url&&safeClientActionSupportUrl(delivery.url)&&<a href={delivery.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#0060B9] underline">Abrir material enviado</a>}
+  {delivery.url&&safeClientActionSupportUrl(delivery.url)&&<a href={delivery.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#0060B9] underline underline-offset-2 hover:text-[#0073EA] focus-visible:outline-2 focus-visible:outline-[#0060B9] focus-visible:outline-offset-2 dark:text-[#93C5FD]">Abrir material enviado</a>}
   {delivery.feedback&&<div className="space-y-1"><p className="font-semibold">Orientações da equipe</p><p className="whitespace-pre-wrap break-words">{delivery.feedback}</p></div>}
  </li>)}</ul>;
 }

@@ -10,6 +10,7 @@ import {request} from "@/lib/operations/api";
 import {VisualSelect,PrioritySelect} from "@/Components/shared/TaskCenterCells";
 import {TaskDropdown} from "@/Components/admin/TaskGridCells";
 import {editorialChannels} from "@/lib/editorial/channels";
+import {ContentDetailMaterials} from "@/Components/cliente/ContentDetailMetadata";
 import {EditorialChannelIcon} from "@/Components/cliente/EditorialChannelIdentity";
 import ClientActionCreate from "@/Components/admin/ClientActionCreate";
 import EditorialApprovalsPanel from "@/Components/admin/EditorialApprovalsPanel";
@@ -222,6 +223,7 @@ export default function EditorialManager({projects,onChanged,notificationTarget,
      </OperationalSection><OperationalSection title="Legenda e materiais"><div className="grid gap-3 sm:grid-cols-2">
      <label className="text-xs font-medium">Link do roteiro ou briefing<input type="url" value={editing.briefUrl??""} onChange={e=>setEditing({...editing,briefUrl:e.target.value})} placeholder="https://drive.google.com/..." className="mt-1 block w-full rounded-lg border px-3 py-2.5 text-sm"/></label>
      <label className="text-xs font-medium">Link do material da publicação<input type="url" value={editing.driveUrl??""} onChange={e=>setEditing({...editing,driveUrl:e.target.value})} placeholder="https://drive.google.com/..." className="mt-1 block w-full rounded-lg border px-3 py-2.5 text-sm"/></label>
+     {baseline?.id&&<ContentDetailMaterials briefUrl={baseline.briefUrl} driveUrl={baseline.driveUrl} references={baseline.references} safeLink={url=>url&&safe(url)?url:null}/> }
      <label className="text-xs font-medium sm:col-span-2">Legenda<textarea rows={3} value={editing.caption??""} onChange={e=>setEditing({...editing,caption:e.target.value})} className="mt-1 block w-full rounded-lg border px-3 py-2.5 text-sm"/></label>
      <label className="text-xs font-medium sm:col-span-2">Observações de revisão<textarea rows={2} value={editing.reviewNotes??""} onChange={e=>setEditing({...editing,reviewNotes:e.target.value})} className="mt-1 block w-full rounded-lg border px-3 py-2.5 text-sm"/></label>
     </div></OperationalSection><OperationalSection title="Produção e tarefa relacionada">      <label className="text-xs font-medium">Tarefa relacionada<select value={editing.relatedTaskId??""} onChange={e=>setEditing({...editing,relatedTaskId:e.target.value||undefined})} className="mt-1 block w-full rounded-lg border px-3 py-2.5 text-sm"><option value="">Nenhuma tarefa vinculada</option>{(project.data?.executionTimeline??[]).map(task=><option key={task.id} value={task.id}>{task.title}</option>)}</select><span className="mt-1 block text-[11px] text-[#697386]">Permite consultar a decisão do cliente na Central de Tarefas. Não conclui a tarefa automaticamente.</span></label></OperationalSection></fieldset>

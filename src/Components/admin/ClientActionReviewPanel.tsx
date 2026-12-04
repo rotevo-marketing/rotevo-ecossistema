@@ -134,7 +134,7 @@ export default function ClientActionReviewPanel({projects,assignmentId,onReviewe
    <p className={"text-xs font-semibold "+(item.status==="in_review"?"text-[#0060B9]":"text-[#87521F]")}>{teamJourneyLabels[item.status??"submitted"]}</p>
    <ClientActionInstructions value={item.instructions}/>
    {item.note&&<p className="rounded-md bg-[#F7F8FB] p-3 text-xs leading-5 text-[#4A5368]">{item.note}</p>}
-   {item.driveUrl&&safeClientActionSupportUrl(item.driveUrl)&&<a href={item.driveUrl} target="_blank" rel="noopener noreferrer" className="inline-flex rounded-md px-1 py-1 text-xs font-semibold text-[#0060B9] hover:underline">Abrir material enviado</a>}
+   {item.driveUrl&&safeClientActionSupportUrl(item.driveUrl)&&<a href={item.driveUrl} target="_blank" rel="noopener noreferrer" className="inline-flex rounded-md px-1 py-1 text-xs font-semibold text-[#0060B9] underline underline-offset-2 hover:text-[#0073EA] focus-visible:outline-2 focus-visible:outline-[#0060B9] focus-visible:outline-offset-2 dark:text-[#93C5FD]">Abrir material enviado</a>}
    <label className="block text-xs font-medium text-[#525B70]">Justificativa para solicitar ajustes
     <textarea rows={2} maxLength={4000} value={feedback[item.submissionId]??""}
      onChange={e=>setFeedback(v=>({...v,[item.submissionId]:e.target.value}))}

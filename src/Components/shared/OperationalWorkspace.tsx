@@ -106,7 +106,7 @@ export function OperationalActivities<T extends Project>({project,parent,members
    <ul className="rv-work-related">{children.map(row=><li key={row.id}>
     {onOpen?<button type="button" onClick={()=>onOpen(row.id)}>{row.title}</button>:<strong>{row.title}</strong>}
     <span>{stage[row.status??"planned"]} · {row.owner||"Sem responsável"}{row.dueDate?" · "+row.dueDate.split("-").reverse().join("/"):""}</span>
-    <div className="flex flex-wrap items-center gap-2"><TaskPriorityCell value={row.priority} compact/>{!!row.checklist?.length&&<span>{row.checklist.filter(step=>step.done).length}/{row.checklist.length} etapas concluídas</span>}{row.referenceUrl&&/^https:\/\//i.test(row.referenceUrl)&&<a href={row.referenceUrl} target="_blank" rel="noopener noreferrer" className="text-xs underline">Abrir referência</a>}</div>
+    <div className="flex flex-wrap items-center gap-2"><TaskPriorityCell value={row.priority} compact/>{!!row.checklist?.length&&<span>{row.checklist.filter(step=>step.done).length}/{row.checklist.length} etapas concluídas</span>}{row.referenceUrl&&/^https:\/\//i.test(row.referenceUrl)&&<a href={row.referenceUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-[#0060B9] underline underline-offset-2 hover:text-[#0073EA] focus-visible:outline-2 focus-visible:outline-[#0060B9] focus-visible:outline-offset-2 dark:text-[#93C5FD]">Abrir referência</a>}</div>
    </li>)}</ul></>}
   {creationMode===undefined&&!editing&&<button type="button" className="rv-work-button" disabled={busy} onClick={()=>setEditing(true)}><RotevoTablerIcon name="square-rounded-plus" size={16}/> Adicionar subtarefa</button>}
   {formOpen&&<form className="rv-work-related-form" onSubmit={save}>

@@ -22,3 +22,6 @@ Organização visual das atividades internas e atribuições formais do cliente 
 
 ## P03-01A.2 — primeira implementação funcional
 Comando único Adicionar subtarefa em detalhes administrativos de tarefas e conteúdos, seleção da categoria do responsável e abertura controlada do formulário correspondente; componentes permanecem montados durante a alternância, mantendo seus próprios rascunhos. Nenhuma alteração dos endpoints ou contratos de autorização. Ainda não é um formulário com campos comuns compartilhados nem lista unificada de registros legados. Título personalizado, início e checklist de cliente exigem evolução de persistência; ambiente individual e projeção no portal ainda pendentes. Validação integrada pendente. Sem deployments.
+
+## P03-01A.2 — projeção consolidada
+Lista administrativa única de subtarefas internas e atribuições autorizadas, filtrada por projeto, origem e versão editorial. Progresso conta conclusão interna e validação do cliente; canceladas excluídas; leitura incompleta explicitada. Não altera persistência. Títulos personalizados, início, checklist do cliente e abertura individual das atribuições ainda pendentes. Validação integrada pendente.

@@ -7,6 +7,8 @@ import {validOperationalDate} from "@/lib/security/executionDependencyValidation
 import {taskPriorityFlags,type TaskPriority} from "@/lib/operations/taskPriority";
 import {request} from "@/lib/operations/api";
 import {TaskPriorityCell} from "./TaskCenterCells";
+import {useStrategistAssignments, type ProjectAssignment} from "@/Components/admin/StrategistAssignments";
+import {assignmentLabels,assignmentStatusLabels} from "@/Components/cliente/ClientActionDeliveryPanel";
 
 export function OperationalSection({title,children,expanded=false}:{
  title:string;children:ReactNode;expanded?:boolean;
@@ -51,12 +53,12 @@ type Project={id:string;updated_at:string;data:{executionTimeline?:ExecutionItem
 const stage={planned:"Pendente",in_progress:"Em andamento",blocked:"Aguardando",completed:"Concluída",cancelled:"Cancelada"};
 const coordinator="Atividade interna vinculada ao registro de origem.";
 
-export function OperationalActivities<T extends Project>({project,parent,members,busy,onChanged,onOpen,origin,inline=false,creationMode,onCloseCreation}:{
+export function OperationalActivities<T extends Project>({project,parent,members,busy,onChanged,onOpen,origin,inline=false,creationMode,onCloseCreation,hideList=false}:{
  project:T;parent:OperationalParent;members:Member[];busy?:boolean;
  onChanged:(id:string,data:T["data"],updatedAt:string)=>void;
  onOpen?:(taskId:string)=>void;
  origin?:{label:string;open?:()=>void};
- inline?:boolean;
+ inline?:boolean;hideList?:boolean;
  creationMode?:boolean;onCloseCreation?:()=>void;
 }){
  const [editing,setEditing]=useState(false),[saving,setSaving]=useState(false),[error,setError]=useState("");
@@ -99,7 +101,7 @@ export function OperationalActivities<T extends Project>({project,parent,members
  const closeCreation=()=>{setEditing(false);onCloseCreation?.();};
  const body=<>
   {origin&&<p className="rv-work-origin">Origem · {origin.open?<button type="button" onClick={origin.open}>{origin.label}</button>:origin.label}</p>}
-  {!!children.length&&<><p className="rv-work-muted">{children.filter(row=>row.status==="completed").length} de {children.length} concluídas</p>
+  {!hideList&&!!children.length&&<><p className="rv-work-muted">{children.filter(row=>row.status==="completed").length} de {children.length} concluídas</p>
    <ul className="rv-work-related">{children.map(row=><li key={row.id}>
     {onOpen?<button type="button" onClick={()=>onOpen(row.id)}>{row.title}</button>:<strong>{row.title}</strong>}
     <span>{stage[row.status??"planned"]} · {row.owner||"Sem responsável"}{row.dueDate?" · "+row.dueDate.split("-").reverse().join("/"):""}</span>
@@ -117,7 +119,7 @@ export function OperationalActivities<T extends Project>({project,parent,members
    <div className="rv-work-wide rv-work-actions"><button type="button" className="rv-work-button" disabled={saving} onClick={closeCreation}>Cancelar</button><button type="submit" className="rv-work-button rv-work-primary" disabled={saving||busy}>{saving?"Salvando…":"Salvar subtarefa"}</button></div>
   </form>}
  </>;
- return inline?<div className="space-y-2"><h4 className="text-sm font-semibold">Atividades da equipe</h4>{body}</div>:<OperationalSection title={parent.type==="task"?"Subtarefas internas":"Atividades de produção"} expanded={children.length>0||!!origin}>{body}</OperationalSection>;
+ return inline?<div className="space-y-2">{!hideList&&<h4 className="text-sm font-semibold">Atividades da equipe</h4>}{body}</div>:<OperationalSection title={parent.type==="task"?"Subtarefas internas":"Atividades de produção"} expanded={children.length>0||!!origin}>{body}</OperationalSection>;
 }
 
 export function OperationalBoardColumn({name,count,color,children}:{name:string;count:number;color:string;children:ReactNode}){
@@ -147,4 +149,14 @@ export function SubtaskCreation({team,client,teamAllowed=true,clientAllowed=true
   </select></label><button type="button" className="rv-work-button" onClick={close}>Recolher formulário</button></div>}
   {team(mode==="team",close)}{client(mode==="client",close)}
  </div>;
+}
+
+export function UnifiedSubtaskList({project,parent,version,onOpen,clientEnabled}:{project:Project;parent:OperationalParent;version?:string;onOpen?:(id:string)=>void;clientEnabled:boolean}){
+ const source=useStrategistAssignments([{id:project.id,title:""}],clientEnabled);
+ const internal=(project.data?.executionTimeline??[]).filter(row=>row.operationalParent?.type===parent.type&&row.operationalParent.id===parent.id&&!row.archivedAt&&!row.deletedAt&&row.status!=="cancelled");
+ const external=source.rows.filter(row=>row.projectId===project.id&&row.resourceType===parent.type&&row.resourceId===parent.id&&row.status!=="cancelled"&&(parent.type!=="content"||row.resourceVersion===version));
+ const rows=[...internal.map(row=>({key:"task:"+row.id,title:row.title,owner:row.owner||"Sem responsável",status:stage[row.status??"planned"],due:row.dueDate,priority:row.priority,done:row.status==="completed",open:onOpen?()=>onOpen(row.id):undefined})),...external.map((row:ProjectAssignment)=>({key:"client:"+row.id,title:assignmentLabels[row.actionType]??"Subtarefa do cliente",owner:row.responsible||"Cliente",status:assignmentStatusLabels[row.status]??row.status,due:row.dueDate,priority:row.priority??undefined,done:row.status==="validated",open:undefined}))];
+ const incomplete=clientEnabled&&(source.loading||!!source.error);
+ return <div className="space-y-2">{incomplete?<p role="status" className="rv-work-muted">Progresso parcial: atribuições do cliente ainda não confirmadas.</p>:<p className="rv-work-muted">{rows.filter(row=>row.done).length} de {rows.length} subtarefas concluídas</p>}
+ {!!rows.length&&<ul className="rv-work-related">{rows.map(row=><li key={row.key}>{row.open?<button type="button" onClick={row.open}>{row.title}</button>:<strong>{row.title}</strong>}<span>{row.owner} · {row.status}{row.due?" · "+row.due.split("-").reverse().join("/"):""}</span><TaskPriorityCell value={row.priority} compact/></li>)}</ul>}</div>;
 }

@@ -20,7 +20,7 @@ import {groupTaskRows} from "@/lib/operations/taskGrouping";
 import {validateTaskDates} from "@/lib/workflow/ui3OperationalContracts";
 import DialogFocus from "@/Components/ui/DialogFocus";
 import {request} from "@/lib/operations/api";
-import {OperationalRecordLayout,OperationalActivities,OperationalBoardColumn,OperationalSection,OperationalViewSwitcher,SubtaskCreation} from "@/Components/shared/OperationalWorkspace";
+import {OperationalRecordLayout,OperationalActivities,OperationalBoardColumn,OperationalSection,OperationalViewSwitcher,SubtaskCreation,UnifiedSubtaskList} from "@/Components/shared/OperationalWorkspace";
 import ProjectConversation from "@/Components/shared/ProjectConversation";
 import type {PreparedClientAction} from "@/lib/workflow/clientActionsContract";
 import {clientActionColor,isClientActionOverdue,teamJourneyLabels} from "@/lib/workflow/clientActionsContract";
@@ -560,6 +560,7 @@ function TaskCenter({projects,onChanged,onOpenContent,onOpenAssignedContent,noti
      <p className="mt-2 text-[11px] leading-5 text-[#697386]">Situação, responsável e prioridade são atualizados ao selecionar. As alterações nos demais campos são salvas pelo botão no rodapé.</p>
     <label className="mt-6 block text-sm font-semibold text-[#323647]">Descrição da tarefa<textarea rows={5} maxLength={2000} value={detailDraft.description} onChange={e=>setDetailDraft({...detailDraft,description:e.target.value})} placeholder="Clique para acrescentar briefing, instruções ou contexto..." className="mt-3 block min-h-36 w-full resize-y rounded-xl border border-[#E8EBF1] bg-[#FBFCFE] p-4 text-sm font-normal leading-7 text-[#323647] outline-none transition hover:border-[#DCE2ED] focus:border-[#A897ED] focus:bg-white focus-visible:outline-2 focus-visible:outline-[#0073EA]"/></label>
     <OperationalSection title="Subtarefas" expanded>
+    <UnifiedSubtaskList project={selected.project} parent={{type:"task",id:selected.task.id}} clientEnabled={process.env.NEXT_PUBLIC_ROTEVO_CLIENT_ACTIONS_ENABLED==="true"&&process.env.NEXT_PUBLIC_ROTEVO_STRATEGIST_ASSIGNMENTS_ENABLED==="true"} onOpen={taskId=>{const item=tasks.find(row=>row.project.id===selected.project.id&&row.task.id===taskId);if(item&&canLeaveDetails())openDetails(item);}}/>
     <SubtaskCreation key={selected.project.id+":"+selected.task.id} teamAllowed={!embedded&&!selected.task.archivedAt&&!selected.task.deletedAt&&selected.task.status!=="cancelled"} clientAllowed={process.env.NEXT_PUBLIC_ROTEVO_CLIENT_ACTIONS_ENABLED==="true"&&!!selected.client&&clientTaskVisible(selected.task)} client={(open,close)=><>
     {process.env.NEXT_PUBLIC_ROTEVO_CLIENT_ACTIONS_ENABLED==="true"&&selected.client&&clientTaskVisible(selected.task)&&<ClientActionCreate creationMode={open} onCloseCreation={close} key={selected.project.id+":"+selected.task.id} clientId={selected.client.id} projectId={selected.project.id} resourceType="task" resourceId={selected.task.id} prepared={selected.task.preparedClientAction} busy={!!working}
      onSaveDraft={async(draft,operation)=>{
@@ -568,7 +569,7 @@ function TaskCenter({projects,onChanged,onOpenContent,onOpenAssignedContent,noti
       return saved?{id:selected.task.id}:undefined;
      }}/>}
     </>} team={(open,close)=><>{!embedded&&!selected.task.archivedAt&&!selected.task.deletedAt&&selected.task.status!=="cancelled"&&<OperationalActivities
-     inline creationMode={open} onCloseCreation={close} key={selected.task.id} project={selected.project} parent={{type:"task",id:selected.task.id}} members={members} busy={!!working} onChanged={onChanged}
+     inline hideList creationMode={open} onCloseCreation={close} key={selected.task.id} project={selected.project} parent={{type:"task",id:selected.task.id}} members={members} busy={!!working} onChanged={onChanged}
      origin={origin}
      onOpen={taskId=>{const item=tasks.find(row=>row.project.id===selected.project.id&&row.task.id===taskId);if(item&&canLeaveDetails())openDetails(item);}}/>}</>}/>
     </OperationalSection>

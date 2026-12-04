@@ -26,9 +26,9 @@ test("priority stays optional for legacy drafts and accepts the four Rotevo leve
  assert.equal(parseClientActionCreate({...base,priority:"invalid"}),null);
  assert.equal(parseClientActionPriority({assignmentId:base.projectId,expectedAuthorUserId:base.expectedAuthorUserId,expectedPriority:"invalid",priority:"high"}),null);
 });
-test("status palette distinguishes team review, while client sees amber Feito",()=>{
- assert.equal(clientActionColor("pending"),"#DC6262");
- assert.equal(clientActionColor("pending",true),"#DC6262");
+test("status palette keeps pending neutral and distinguishes team review",()=>{
+ assert.equal(clientActionColor("pending"),"#C4C4C4");
+ assert.equal(clientActionColor("pending",true),"#C4C4C4");
  assert.equal(clientActionColor("in_review"),clientActionColor("submitted"));
  assert.notEqual(clientActionColor("in_review",true),clientActionColor("submitted",true));
  assert.notEqual(clientActionColor("correction_requested",true),clientActionColor("in_progress",true));

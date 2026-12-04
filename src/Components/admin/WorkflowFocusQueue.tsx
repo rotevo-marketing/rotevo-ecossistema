@@ -17,13 +17,16 @@ export default function WorkflowFocusQueue({userId,onOpenContent,onOpenTask}:{
  const [items,setItems]=useState<WorkflowNotice[]>([]);
  const [status,setStatus]=useState<"loading"|"ready"|"unavailable">("loading");
  useEffect(()=>{
-  let active=true;
+  let active=true,busy=false,pending=false;
   const refresh=async()=>{
+   if(!active||document.visibilityState==="hidden")return;
+   if(busy){pending=true;return;}
+   busy=true;
    try{
     const {data,error}=await supabase.auth.getUser();
     if(!active)return;
     if(error||data.user?.id!==userId){setItems([]);setStatus("unavailable");return;}
-    const result=await request<Result>("/api/workflow/notifications?limit=50&unread=true");
+    const result=await request<Result>("/api/workflow/notifications?limit=50&unread=true&includeCount=false");
     if(!active)return;
     const {data:latest,error:identityError}=await supabase.auth.getUser();
     if(!active)return;
@@ -31,17 +34,19 @@ export default function WorkflowFocusQueue({userId,onOpenContent,onOpenTask}:{
     setItems(result.notifications.filter(n=>actionable.has(n.event_type)&&!!n.project_id&&!!n.resource_id&&(!(n.event_type==="message_sent"&&n.event_phase==="task")||!!onOpenTask)).slice(0,5));
     setStatus("ready");
    }catch{if(active){setItems([]);setStatus("unavailable");}}
+   finally{busy=false;if(pending&&active){pending=false;void refresh();}}
   };
   void refresh();
   const check=()=>{if(document.visibilityState==="visible")void refresh();};
-  const interval=window.setInterval(check,30000);
+  const interval=window.setInterval(check,60000);
   document.addEventListener("visibilitychange",check);
+  window.addEventListener("rotevo:operational-change",check);
   const {data:{subscription}}=supabase.auth.onAuthStateChange((event,session)=>{
    if(event==="SIGNED_OUT"||(session?.user&&session.user.id!==userId)){
     active=false;setItems([]);setStatus("unavailable");
    }
   });
-  return()=>{active=false;window.clearInterval(interval);document.removeEventListener("visibilitychange",check);subscription.unsubscribe();};
+  return()=>{active=false;window.clearInterval(interval);document.removeEventListener("visibilitychange",check);window.removeEventListener("rotevo:operational-change",check);subscription.unsubscribe();};
  },[userId]);
  if(status==="unavailable")return null;
  return <div className="mt-4 border-t border-[#EDF0F6] pt-3" aria-label="Notificações que exigem atenção">

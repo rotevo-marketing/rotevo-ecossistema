@@ -28,13 +28,15 @@ export async function GET(req:NextRequest){
  const raw=req.nextUrl.searchParams.get("limit"),only=req.nextUrl.searchParams.get("unread");
  if(raw!==null&&!/^[1-9][0-9]?$/.test(raw))return respond({error:"Limite inválido."},400);
  const limit=raw?Number(raw):30;
+ const includeCount=req.nextUrl.searchParams.get("includeCount");
+ if(includeCount!==null&&includeCount!=="true"&&includeCount!=="false")return respond({error:"Filtro inválido."},400);
  if(limit>50||limit<1||only!==null&&only!=="true"&&only!=="false")return respond({error:"Filtro inválido."},400);
  const [list,count]=await Promise.all([
   session.client.rpc("rotevo_workflow_list_notifications_v2",{p_limit:limit,p_unread_only:only==="true"}),
-  session.client.rpc("rotevo_workflow_unread_notification_count")
+  includeCount==="false"?Promise.resolve({data:null,error:null}):session.client.rpc("rotevo_workflow_unread_notification_count")
  ]);
  if(list.error||count.error)return respond({error:"Não foi possível consultar notificações."},503);
- return respond({notifications:list.data??[],unreadCount:count.data??0},200);
+ return respond({notifications:list.data??[],...(includeCount==="false"?{}:{unreadCount:count.data??0})},200);
 }
 export async function PATCH(req:NextRequest){
  const session=await authorized(req);

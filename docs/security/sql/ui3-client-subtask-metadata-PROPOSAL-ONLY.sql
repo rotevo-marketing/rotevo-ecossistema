@@ -62,4 +62,37 @@ revoke all on function public.rotevo_project_client_subtasks(uuid) from public,a
 revoke all on function public.rotevo_client_subtask_list(uuid) from public,anon;
 grant execute on function public.rotevo_project_client_subtasks(uuid) to authenticated;
 grant execute on function public.rotevo_client_subtask_list(uuid) to authenticated;
+-- Details inherit the existing authorization and history projection.
+create or replace function public.rotevo_client_subtask_details(p_assignment_id uuid,p_project_id uuid)
+returns jsonb language plpgsql security definer set search_path='' as $fn$
+declare result jsonb; metadata jsonb;
+begin
+ result:=public.rotevo_client_action_details(p_assignment_id,p_project_id);
+ select subtask_metadata into metadata from rotevo_workflow.client_action_assignments where id=p_assignment_id and project_id=p_project_id;
+ return result||jsonb_build_object('subtask',metadata);
+end;$fn$;
+-- Only the actual assignee may toggle an existing step while execution is open.
+-- Lock assignment first, compare expected state; never change delivery or approval status.
+create or replace function public.rotevo_client_subtask_checklist(p_assignment_id uuid,p_project_id uuid,p_step_id uuid,p_expected_done boolean,p_done boolean)
+returns jsonb language plpgsql security definer set search_path='' as $fn$
+declare a rotevo_workflow.client_action_assignments%rowtype; idx integer; old_done boolean; result jsonb;
+begin
+ a:=rotevo_workflow.client_action_journey_access(p_assignment_id,'client',true);
+ if a.client_user_id is distinct from auth.uid() or a.project_id is distinct from p_project_id or a.status not in ('pending','in_progress','correction_requested')
+ then raise exception 'Checklist unavailable' using errcode='42501';end if;
+ if p_step_id is null or p_expected_done is null or p_done is null or a.subtask_metadata is null
+ then raise exception 'Invalid checklist change' using errcode='22023';end if;
+ select (e.ordinality-1)::integer,(e.value->>'done')::boolean into idx,old_done
+ from jsonb_array_elements(a.subtask_metadata->'checklist') with ordinality e(value,ordinality) where e.value->>'id'=p_step_id::text;
+ if idx is null then raise exception 'Invalid checklist step' using errcode='22023';end if;
+ if old_done=p_done then return a.subtask_metadata;end if;
+ if old_done is distinct from p_expected_done then raise exception 'Checklist changed' using errcode='40001';end if;
+ result:=jsonb_set(a.subtask_metadata,array['checklist',idx::text,'done'],to_jsonb(p_done),false);
+ update rotevo_workflow.client_action_assignments set subtask_metadata=result,updated_at=clock_timestamp() where id=a.id;
+ return result;
+end;$fn$;
+revoke all on function public.rotevo_client_subtask_details(uuid,uuid) from public,anon;
+revoke all on function public.rotevo_client_subtask_checklist(uuid,uuid,uuid,boolean,boolean) from public,anon;
+grant execute on function public.rotevo_client_subtask_details(uuid,uuid) to authenticated;
+grant execute on function public.rotevo_client_subtask_checklist(uuid,uuid,uuid,boolean,boolean) to authenticated;
 commit;

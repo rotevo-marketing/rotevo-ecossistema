@@ -7,7 +7,7 @@ import {validOperationalDate} from "@/lib/security/executionDependencyValidation
 import {taskPriorityFlags,type TaskPriority} from "@/lib/operations/taskPriority";
 import {request} from "@/lib/operations/api";
 import {TaskPriorityCell} from "./TaskCenterCells";
-import {useStrategistAssignments, type ProjectAssignment} from "@/Components/admin/StrategistAssignments";
+import {useStrategistAssignments, StrategistAssignmentDetails, type ProjectAssignment} from "@/Components/admin/StrategistAssignments";
 import {assignmentLabels,assignmentStatusLabels} from "@/Components/cliente/ClientActionDeliveryPanel";
 
 export function OperationalSection({title,children,expanded=false}:{
@@ -153,10 +153,13 @@ export function SubtaskCreation({team,client,teamAllowed=true,clientAllowed=true
 
 export function UnifiedSubtaskList({project,parent,version,onOpen,clientEnabled}:{project:Project;parent:OperationalParent;version?:string;onOpen?:(id:string)=>void;clientEnabled:boolean}){
  const source=useStrategistAssignments([{id:project.id,title:""}],clientEnabled);
+ const [activeAssignment,setActiveAssignment]=useState<string|null>(null);
  const internal=(project.data?.executionTimeline??[]).filter(row=>row.operationalParent?.type===parent.type&&row.operationalParent.id===parent.id&&!row.archivedAt&&!row.deletedAt&&row.status!=="cancelled");
  const external=source.rows.filter(row=>row.projectId===project.id&&row.resourceType===parent.type&&row.resourceId===parent.id&&row.status!=="cancelled"&&(parent.type!=="content"||row.resourceVersion===version));
- const rows=[...internal.map(row=>({key:"task:"+row.id,title:row.title,owner:row.owner||"Sem responsável",status:stage[row.status??"planned"],due:row.dueDate,priority:row.priority,done:row.status==="completed",open:onOpen?()=>onOpen(row.id):undefined})),...external.map((row:ProjectAssignment)=>({key:"client:"+row.id,title:row.subtask?.title??assignmentLabels[row.actionType]??"Subtarefa do cliente",owner:row.responsible||"Cliente",status:assignmentStatusLabels[row.status]??row.status,due:row.dueDate,priority:row.priority??undefined,done:row.status==="validated",open:undefined}))];
+ const rows=[...internal.map(row=>({key:"task:"+row.id,title:row.title,owner:row.owner||"Sem responsável",status:stage[row.status??"planned"],due:row.dueDate,priority:row.priority,done:row.status==="completed",open:onOpen?()=>onOpen(row.id):undefined})),...external.map((row:ProjectAssignment)=>({key:"client:"+row.id,title:row.subtask?.title??assignmentLabels[row.actionType]??"Subtarefa do cliente",owner:row.responsible||"Cliente",status:assignmentStatusLabels[row.status]??row.status,due:row.dueDate,priority:row.priority??undefined,done:row.status==="validated",open:()=>setActiveAssignment(row.id)}))];
  const incomplete=clientEnabled&&(source.loading||!!source.error);
  return <div className="space-y-2">{incomplete?<p role="status" className="rv-work-muted">Progresso parcial: atribuições do cliente ainda não confirmadas.</p>:<p className="rv-work-muted">{rows.filter(row=>row.done).length} de {rows.length} subtarefas concluídas</p>}
- {!!rows.length&&<ul className="rv-work-related">{rows.map(row=><li key={row.key}>{row.open?<button type="button" onClick={row.open}>{row.title}</button>:<strong>{row.title}</strong>}<span>{row.owner} · {row.status}{row.due?" · "+row.due.split("-").reverse().join("/"):""}</span><TaskPriorityCell value={row.priority} compact/></li>)}</ul>}</div>;
+ {!!rows.length&&<ul className="rv-work-related">{rows.map(row=><li key={row.key}>{row.open?<button type="button" onClick={row.open}>{row.title}</button>:<strong>{row.title}</strong>}<span>{row.owner} · {row.status}{row.due?" · "+row.due.split("-").reverse().join("/"):""}</span><TaskPriorityCell value={row.priority} compact/></li>)}</ul>}
+ {activeAssignment&&external.some(row=>row.id===activeAssignment)&&<StrategistAssignmentDetails items={external.filter(row=>row.id===activeAssignment)} project={{id:project.id,title:"Registro de origem"}} title="" initialId={activeAssignment} onClose={()=>setActiveAssignment(null)} onReviewed={source.refresh}/>}
+ </div>;
 }

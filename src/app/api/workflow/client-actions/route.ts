@@ -1,6 +1,6 @@
 import {NextRequest,NextResponse} from "next/server";
 import {createClient} from "@supabase/supabase-js";
-import {isClientActionId,matchingClientAction,parseClientActionCreate,parseClientActionList,parseClientActionMove,parseClientActionPriority} from "@/lib/workflow/clientActionsContract";
+import {parseSubtaskChecklistChange,isClientActionId,matchingClientAction,parseClientActionCreate,parseClientActionList,parseClientActionMove,parseClientActionPriority} from "@/lib/workflow/clientActionsContract";
 
 export const runtime="nodejs";
 const reply=(status:number,error:string)=>NextResponse.json({error},{status,headers:{"Cache-Control":"no-store"}});
@@ -38,7 +38,7 @@ export async function GET(req:NextRequest){
  const assignmentId=req.nextUrl.searchParams.get("assignmentId");
  if(assignmentId!==null){
   if(!isClientActionId(assignmentId))return reply(400,"Parâmetros inválidos.");
-  const {data,error}=await access.client.rpc("rotevo_client_action_details",{p_assignment_id:assignmentId,p_project_id:params.projectId});
+  const {data,error}=await access.client.rpc("rotevo_client_subtask_details",{p_assignment_id:assignmentId,p_project_id:params.projectId});
   if(error)return rpcError(error.code);
   return NextResponse.json({details:data},{headers:{"Cache-Control":"no-store"}});
  }
@@ -51,6 +51,15 @@ export async function PATCH(req:NextRequest){
  if(process.env.ROTEVO_CLIENT_ACTIONS_ENABLED!=="true")return reply(503,"Atribuições indisponíveis.");
  let raw:unknown;
  try{raw=await req.json();}catch{return reply(400,"Dados inválidos.");}
+ if(raw&&typeof raw==="object"&&"stepId" in raw){
+  const change=parseSubtaskChecklistChange(raw);
+  if(!change)return reply(400,"Etapa inválida.");
+  const access=await authorized(req,change.expectedAuthorUserId);
+  if("error" in access)return access.error;
+  const {data,error}=await access.client.rpc("rotevo_client_subtask_checklist",{p_assignment_id:change.assignmentId,p_project_id:change.projectId,p_step_id:change.stepId,p_expected_done:change.expectedDone,p_done:change.done});
+  if(error)return rpcError(error.code);
+  return NextResponse.json({subtask:data},{headers:{"Cache-Control":"no-store"}});
+ }
  if(raw&&typeof raw==="object"&&"priority" in raw){
   const priority=parseClientActionPriority(raw);
   if(!priority)return reply(400,"Prioridade inválida.");

@@ -4,7 +4,7 @@ import {usePortalRefresh} from "@/hooks/usePortalRefresh";
 import {useCallback,useEffect,useMemo,useState} from "react";
 import {request} from "@/lib/operations/api";
 import {supabase} from "@/lib/supabase";
-import {ClientActionDeliveries,ClientActionJourney,moveClientAction,useClientActionDetails} from "@/Components/shared/ClientActionJourney";
+import {ClientActionDeliveries,ClientActionJourney,SubtaskDetailFields,moveClientAction,useClientActionDetails} from "@/Components/shared/ClientActionJourney";
 import ClientActionInstructions from "@/Components/cliente/ClientActionInstructions";
 import DialogFocus from "@/Components/ui/DialogFocus";
 import {assignmentLabels,assignmentStatusLabels} from "@/Components/cliente/ClientActionDeliveryPanel";
@@ -166,6 +166,7 @@ function StrategistJourney({item,project,onReviewed,onOpenResource,intent}:{
  return <ClientActionJourney projectId={project.id} assignmentId={item.id} status={status} activity={details?.history} error={error}>
   <TaskPriorityCell value={item.priority} label="Prioridade da responsabilidade" onChange={changePriority} disabled={busy} compact/>
   <ClientActionInstructions value={item.instructions}/>
+  {details?.subtask&&<SubtaskDetailFields subtask={details.subtask} projectId={project.id} assignmentId={item.id}/> }
   {onOpenResource&&<button type="button" className="rounded-lg border px-3 py-2 text-sm" onClick={onOpenResource}>Abrir registro original</button>}
   {details&&<section className="space-y-2">
    <h3 className="text-sm font-semibold">Entregas do cliente</h3>

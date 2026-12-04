@@ -4,17 +4,17 @@ import {useRef,useState,type ReactNode} from "react";
 import {RotevoTablerIcon} from "@/Components/RotevoTablerIcon";
 import {TaskAvatar} from "@/Components/admin/TaskGridCells";
 import DialogFocus from "@/Components/ui/DialogFocus";
-import {ClientActionJourney,useClientActionDetails,type JourneyTab} from "@/Components/shared/ClientActionJourney";
+import {ClientActionJourney,SubtaskDetailFields,useClientActionDetails,type JourneyTab} from "@/Components/shared/ClientActionJourney";
 import ClientActionDeliveryPanel,{ClientActionStatusControl,type ClientAssignment} from "./ClientActionDeliveryPanel";
 import ClientActionInstructions from "./ClientActionInstructions";
 import {TaskPriorityCell} from "@/Components/shared/TaskCenterCells";
-import {isClientActionOverdue} from "@/lib/workflow/clientActionsContract";
+import {canDeliverClientAction,isClientActionOverdue} from "@/lib/workflow/clientActionsContract";
 
 export default function ClientResponsibilityDialog({item,title,owner,avatar,userId,focusDelivery,onClose,onStatus,sharedChecklist}:{
  item:ClientAssignment;title:string;owner:string;avatar?:string;userId:string;focusDelivery:boolean;
  onClose:()=>void;onStatus:(id:string,status:string)=>void;sharedChecklist?:ReactNode;
 }){
- const {details,error}=useClientActionDetails(item.projectId,item.id,userId);
+ const {details,error,refresh}=useClientActionDetails(item.projectId,item.id,userId);
  const current={...item,status:details?.status??item.status};
  const priority=details?details.priority:item.priority;
  const day=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
@@ -47,6 +47,7 @@ export default function ClientResponsibilityDialog({item,title,owner,avatar,user
    </header>
    <ClientActionJourney projectId={item.projectId} assignmentId={item.id} status={current.status} activity={details?.history} error={error} mobileTab={mobileTab} onMobileTabChange={setMobileTab}>
     <ClientActionInstructions value={item.instructions}/>
+    {details?.subtask&&<SubtaskDetailFields subtask={details.subtask} projectId={item.projectId} assignmentId={item.id} userId={userId} editable={canDeliverClientAction(current.status)} onSaved={refresh}/>}
     {sharedChecklist}
     <div ref={delivery}>
      <ClientActionDeliveryPanel item={current} userId={userId} onSubmitted={onStatus} deliveries={details?.deliveries??[]} focusDelivery={focusDelivery}/>

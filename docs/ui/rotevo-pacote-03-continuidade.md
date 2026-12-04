@@ -28,3 +28,6 @@ Lista administrativa única de subtarefas internas e atribuições autorizadas, 
 
 ## P03-01A.2 — contrato de metadados de subtarefa (candidato)
 Título, início e checklist inicial estruturados e opcionais no contrato legado, com validação de limites e datas. RPCs propostas preservam a criação e as consultas autorizadas antigas; migração não executada. Novo código depende da instalação das RPCs propostas antes da publicação. Checklist ainda não editável pelo cliente após criação; aceite SQL e integrado pendentes. Nenhum deployment.
+
+## P03-01A.2 — ambiente individual e checklist
+Detalhes de atribuições acessíveis pela lista administrativa unificada; campos de início e checklist compartilhados nos diálogos de ambos os portais. Cliente titular pode alternar etapa existente apenas em estados de execução; RPC proposta usa autorização existente, bloqueio de linha e comparação do estado esperado. Checklist não conclui entrega nem altera validação. Histórico e conversas existentes preservados; eventos específicos de checklist e formulário integralmente comum ainda pendentes. SQL não executado; homologação integrada obrigatória antes de publicar.

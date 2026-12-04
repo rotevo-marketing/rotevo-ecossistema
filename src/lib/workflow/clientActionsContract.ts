@@ -134,6 +134,7 @@ export const canDeliverClientAction=(status:string)=>["pending","in_progress","c
 export const isClientActionOverdue=(status:string,due:string|null|undefined,day:string)=>Boolean(due&&due<day&&canDeliverClientAction(status));
 
 export type ClientActionDetails={
+ subtask?:SubtaskMetadata|null;
  status:string;
  priority?:TaskPriority|null;
  history:{kind:string;at:string;author:string;previousPriority?:TaskPriority|null;priority?:TaskPriority|null}[];
@@ -218,4 +219,12 @@ export function matchingClientAction(items:unknown,action:AssignmentIdentity):{i
  const identity=clientActionIdentity(action);
  return items.find(item=>item&&typeof item.id==="string"&&typeof item.status==="string"&&item.status!=="cancelled"
   &&typeof item.instructions==="string"&&clientActionIdentity(item)===identity);
+}
+
+export function parseSubtaskChecklistChange(raw:unknown){
+ if(!raw||typeof raw!=="object"||Array.isArray(raw))return null;
+ const x=raw as Record<string,unknown>;
+ if(Object.keys(x).some(k=>!["assignmentId","projectId","expectedAuthorUserId","stepId","expectedDone","done"].includes(k)))return null;
+ if(!isClientActionId(x.assignmentId)||!isClientActionId(x.projectId)||!isClientActionId(x.expectedAuthorUserId)||!isClientActionId(x.stepId)||typeof x.expectedDone!=="boolean"||typeof x.done!=="boolean")return null;
+ return {assignmentId:x.assignmentId,projectId:x.projectId,expectedAuthorUserId:x.expectedAuthorUserId,stepId:x.stepId,expectedDone:x.expectedDone,done:x.done};
 }

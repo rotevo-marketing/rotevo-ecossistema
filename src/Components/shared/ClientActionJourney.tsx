@@ -4,8 +4,8 @@ import {RotevoTablerIcon} from "@/Components/RotevoTablerIcon";
 import {useCallback,useEffect,useRef,useState,type ReactNode} from "react";
 import {request} from "@/lib/operations/api";
 import {supabase} from "@/lib/supabase";
-import {usePortalRefresh} from "@/hooks/usePortalRefresh";
-import {safeClientActionSupportUrl,type ClientActionDetails} from "@/lib/workflow/clientActionsContract";
+import {announceOperationalChange,usePortalRefresh} from "@/hooks/usePortalRefresh";
+import {safeClientActionSupportUrl,type ClientActionDetails,type SubtaskMetadata} from "@/lib/workflow/clientActionsContract";
 import {taskPriorityFlag} from "@/lib/operations/taskPriority";
 import ProjectConversation from "./ProjectConversation";
 
@@ -48,7 +48,7 @@ export function useClientActionDetails(projectId:string,assignmentId:string,user
   return()=>{window.clearTimeout(timer);clearReads();auth.data.subscription.unsubscribe();};
  },[clearReads,refresh]);
  usePortalRefresh(refresh);
- return {details:snapshot?.key===key?snapshot.details:undefined,error:snapshot?.key===key?snapshot.error:undefined};
+ return {details:snapshot?.key===key?snapshot.details:undefined,error:snapshot?.key===key?snapshot.error:undefined,refresh};
 }
 
 const eventLabels:Record<string,string>={
@@ -105,4 +105,25 @@ export function ClientActionJourney({projectId,assignmentId,status,children,acti
    </aside>
   </div>
  </div>;
+}
+
+/** Shared detail fields; only the authorized client may update checklist state. */
+export function SubtaskDetailFields({subtask,projectId,assignmentId,userId,editable=false,onSaved}:{subtask:SubtaskMetadata;projectId:string;assignmentId:string;userId?:string;editable?:boolean;onSaved?:()=>Promise<void>}){
+ const [busy,setBusy]=useState(false),[error,setError]=useState("");
+ const pending=useRef(false);
+ async function toggle(step:SubtaskMetadata["checklist"][number]){
+  if(!editable||!userId||pending.current)return;
+  pending.current=true;setBusy(true);setError("");
+  try{
+   await request("/api/workflow/client-actions","PATCH",{assignmentId,projectId,expectedAuthorUserId:userId,stepId:step.id,expectedDone:step.done,done:!step.done});
+   await onSaved?.();announceOperationalChange();
+  }catch(cause){setError(cause instanceof Error?cause.message:"Não foi possível salvar a etapa.");}
+  finally{pending.current=false;setBusy(false);}
+ }
+ return <section className="space-y-3" aria-label="Propriedades da subtarefa">
+  {subtask.startDate&&<p className="text-xs">Início: {subtask.startDate.split("-").reverse().join("/")}</p>}
+  <div className="flex justify-between gap-2"><h3 className="text-sm font-semibold">Checklist da subtarefa</h3><span className="text-xs" aria-live="polite">{subtask.checklist.filter(step=>step.done).length}/{subtask.checklist.length}</span></div>
+  {subtask.checklist.length?<ul className="space-y-2">{subtask.checklist.map(step=><li key={step.id}><label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={step.done} disabled={!editable||busy} onChange={()=>void toggle(step)}/><span>{step.text}</span></label></li>)}</ul>:<p className="text-xs">Nenhuma etapa cadastrada.</p>}
+  {error&&<p role="alert" className="text-xs text-red-700">{error}</p>}
+ </section>;
 }

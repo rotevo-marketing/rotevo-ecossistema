@@ -121,6 +121,21 @@ jobs:
         shell: bash
         run: |
           node -e 'const fs=require("node:fs");const p=process.env.RUNNER_TEMP+"/overview-evidence/medicoes.json";if(fs.existsSync(p))for(const measurement of JSON.parse(fs.readFileSync(p,"utf8")))console.log(JSON.stringify(measurement))'
+      - name: Provide review thumbnails for both portals
+        if: always()
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import {existsSync,readFileSync} from "node:fs";
+          import {join} from "node:path";
+          for(const version of ["antes","depois"])for(const portal of ["estrategista","cliente"]){
+            const name=version+"-"+portal;
+            const path=join(process.env.RUNNER_TEMP,"overview-evidence",name+"-revisao.jpg");
+            if(!existsSync(path))continue;
+            const parts=readFileSync(path).toString("base64").match(/.{1,6000}/g);
+            parts.forEach((part,index)=>console.log("ROTEVOOVERVIEW "+name+" "+index+" "+parts.length+" "+part));
+          }
+          JS
       - name: Preserve synthetic viewport evidence only
         if: always()
         uses: actions/upload-artifact@v4

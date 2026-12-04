@@ -6,3 +6,6 @@ Aplicação localizada aos centros de tarefas e indicadores; estilos de tabela, 
 
 ## Incrementos 03–04
 Refinamentos localizados em tarefas, conversas, conteúdo, campanhas, reuniões, materiais, financeiro, contratos, equipe, clientes e shell administrativo V5. Paleta compartilhada de responsabilidades e prioridades atualizada. Cores editoriais de temas e canais não substituídas. A paleta compartilhada também afeta o modo escuro; validar contraste. Sem novas funcionalidades de colaboração, alterações SQL ou deploys. Build e evidências visuais ainda pendentes. Planejamento: somente shell administrativo, sem alterar documentos.
+
+## Incremento 05 — consolidação operacional
+Tokens dimensionais comuns: controles 32 px, seletores 40 px, linhas 36 px, abas 34 px e cabeçalhos Kanban 40 px, conforme Monday 08. O CSS operacional passa a consumir a paleta vigente do Design System com fallbacks e conserva as sobreposições escuras. Escopo limitado a quadros e formulários operacionais; sem mudanças de contratos, documentos, canais ou banco. Validação visual e integrada pendente.

@@ -14,6 +14,11 @@ html:not([data-rotevo-appearance="dark"]) .rv-ui3:is(.admin-v2,.client-portal-v2
   --rv-ds-error: #D83A52;
   --rv-ds-warning: #FFCB00;
   --rv-ds-control-radius: 4px;
+  --rv-ds-control-height: 32px;
+  --rv-ds-select-height: 40px;
+  --rv-ds-row-height: 36px;
+  --rv-ds-tab-height: 34px;
+  --rv-ds-board-header-height: 40px;
 }
 html:not([data-rotevo-appearance="dark"]) .rv-ui3:is(.admin-v2,.client-portal-v2) :is(.rv-ui2-sidebar,.rv-ui2-topbar) {
   font-family: var(--font-operational-body), var(--font-body), Arial, sans-serif;

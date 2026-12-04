@@ -62,3 +62,8 @@
   padding: 2px 6px;
  }
 }
+
+.formField { min-height: 40px; margin-top: 4px; border: 1px solid #C3C6D4; border-radius: 4px; background: white; font-weight: 400; font-size: .875rem; }
+.formField > span:not(:first-child) { min-width: 0; overflow-wrap: anywhere; }
+.formField > svg:last-child { margin-left:auto; flex:none; }
+.formField > span:first-child svg, .menu button:not(.statusOption) svg { fill: none; }

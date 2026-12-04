@@ -43,3 +43,7 @@ Workflow exclusivo da branch do Pacote 03 com testes direcionados e TypeScript, 
 
 ## Homologação — correção do teste de contrato
 Workflow 47426439092: guard e dependências aprovados; teste estático esperava o nome da RPC legada de listagem, substituída pelo wrapper autorizado de subtarefas. Atualizada a asserção para exigir os novos endpoints e a delegação de autorização SQL. TypeScript ainda não executado nessa rodada por interrupção no teste anterior. Ajustados rótulos legados do formulário de criação; controles de rascunho preservados para compatibilidade. Persistência do primeiro workflow ainda em execução na consulta. Sem publicação.
+
+## Aceite P03-01A.2 e P03-01B
+Workflow 47426751990, SHA 101849835dd3567cdea98152db15a5ba69eecdf4: SUCCESS, 24/24 testes, TypeScript e persistência isolada aprovados (legado, tarefa/conteúdo, isolamento, auditoria e replay). Interface, rascunhos e controles legados ainda requerem conferência integrada; SQL não aplicado em produção.
+P03-01B: seletores visuais no editor editorial e prioridade no formulário compartilhado de subtarefas; reaproveitamento do menu operacional, identidade de canais e bandeiras Tabler existentes. Formatos sugeridos e valores legados preservados; cores novas de funil propostas para as cinco etapas existentes. Validação do novo incremento pendente. Sem deployment ou alteração de banco.

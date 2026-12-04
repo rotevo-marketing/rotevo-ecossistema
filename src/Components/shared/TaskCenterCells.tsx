@@ -3,6 +3,7 @@
 import {useEffect,useId,useRef,useState,type CSSProperties,type KeyboardEvent,type ReactNode} from "react";
 import {RotevoTablerIcon} from "@/Components/RotevoTablerIcon";
 import {taskPriorityFlag,taskPriorityFlags,type TaskPriority} from "@/lib/operations/taskPriority";
+import TaskPriorityFlag from "./TaskPriorityFlag";
 import styles from "./TaskCenterCells.module.css";
 
 type Choice={id:string;label:string;color?:string;icon?:ReactNode;run:()=>void|Promise<void|boolean>};
@@ -15,7 +16,7 @@ function placeMenu(anchor:HTMLElement,popup:HTMLElement){
  popup.style.top=Math.max(8,Math.min(rect.bottom+4+height<=window.innerHeight-8?rect.bottom+4:rect.top-height-4,window.innerHeight-height-8))+"px";
 }
 
-type CellProps={label:string;value:string;color?:string;icon?:ReactNode;choices?:Choice[];compact?:boolean};
+type CellProps={label:string;value:string;color?:string;icon?:ReactNode;choices?:Choice[];compact?:boolean;formField?:boolean;disabled?:boolean};
 
 // Prefer white when it meets WCAG AA, otherwise black always clears 4.5:1.
 function statusStyle(color?:string):CSSProperties | undefined {
@@ -28,11 +29,11 @@ function statusStyle(color?:string):CSSProperties | undefined {
  return {"--task-status":color,"--task-status-foreground":1.05/(luminance+0.05)>=4.5?"#fff":"#000"} as CSSProperties;
 }
 
-function CellMenu({label,value,color,icon,choices=[],compact}:CellProps){
+function CellMenu({label,value,color,icon,choices=[],compact,formField=false,disabled=false}:CellProps){
  const id=useId(), trigger=useRef<HTMLButtonElement>(null), menu=useRef<HTMLDivElement>(null);
  const pending=useRef(false);
  const [open,setOpen]=useState(false),[feedback,setFeedback]=useState<"busy"|"saved"|string>("");
- const interactive=choices.length>0;
+ const interactive=choices.length>0&&!disabled;
  function close(restore=false){
   menu.current?.hidePopover();
   setOpen(false);
@@ -86,12 +87,12 @@ function CellMenu({label,value,color,icon,choices=[],compact}:CellProps){
   finally{pending.current=false;}
  }
  const display=<>{icon}<span>{value}</span>{feedback==="busy"&&<span className={styles.spinner} aria-hidden="true"/>}{feedback==="saved"&&<RotevoTablerIcon name="check" size={13}/>}</>;
- const className=[styles.value,color?styles.status:styles.priority,compact?styles.compact:""].join(" ");
+ const className=[styles.value,color?styles.status:styles.priority,compact?styles.compact:"",formField?styles.formField:""].join(" ");
  const style=statusStyle(color);
  return <div className={styles.cell}>
   {interactive?<button ref={trigger} type="button" className={className} style={style} aria-label={label+" · "+value} aria-controls={open?id:undefined}
    aria-haspopup="menu" aria-expanded={open} aria-busy={feedback==="busy"} aria-disabled={feedback==="busy"||undefined} onClick={()=>show()}
-   onKeyDown={event=>{if(event.key==="ArrowDown"||event.key==="ArrowUp"){event.preventDefault();show(event.key==="ArrowUp");}}}>{display}</button>:
+   onKeyDown={event=>{if(event.key==="ArrowDown"||event.key==="ArrowUp"){event.preventDefault();show(event.key==="ArrowUp");}}}>{display}{formField&&<RotevoTablerIcon name="chevron-down" size={15}/>}</button>:
    <span className={className} style={style}>{display}</span>}
   {interactive&&<div ref={menu} id={id} popover="manual" role="menu" aria-label={label} className={styles.menu} onKeyDown={navigate}>
    {choices.map(choice=><button key={choice.id} type="button" role="menuitem" className={choice.color?styles.statusOption:undefined} style={statusStyle(choice.color)} onClick={()=>void select(choice)}>
@@ -109,9 +110,19 @@ export function TaskPriorityCell({value,onChange,disabled,compact=false,label="P
  value?:TaskPriority|null;onChange?:(priority:TaskPriority)=>void|Promise<void|boolean>;disabled?:boolean;compact?:boolean;label?:string;
 }){
  const flag=taskPriorityFlag(value);
- const icon=(color:string)=><span style={{color}}><RotevoTablerIcon name="flag" size={16} stroke={1.8}/></span>;
+ const icon=(key:unknown)=>taskPriorityFlag(key)?<TaskPriorityFlag priority={key} decorative/>:<span style={{color:"#788496"}}><RotevoTablerIcon name="flag" size={16} stroke={1.8}/></span>;
  const choices=onChange&&!disabled?(Object.keys(taskPriorityFlags) as TaskPriority[]).filter(key=>key!==value).map(key=>({
-  id:key,label:taskPriorityFlags[key].name,icon:icon(taskPriorityFlags[key].color),run:()=>onChange(key)
+  id:key,label:taskPriorityFlags[key].name,icon:icon(key),run:()=>onChange(key)
  })):[];
- return <CellMenu label={label} compact={compact} value={flag?.name??(onChange?"Definir prioridade":"Sem prioridade")} icon={icon(flag?.color??"#788496")} choices={choices}/>;
+ return <CellMenu label={label} compact={compact} value={flag?.name??(onChange?"Definir prioridade":"Sem prioridade")} icon={icon(value)} choices={choices}/>;
+}
+
+export type VisualChoice={value:string;label:string;icon?:ReactNode};
+export function VisualSelect({label,value,options,onChange,disabled=false}:{label:string;value:string;options:readonly VisualChoice[];onChange:(value:string)=>void;disabled?:boolean}){
+ const selected=options.find(option=>option.value===value);
+ const choices=options.some(option=>option.value===value)?options:[{value,label:value?value+" (legado)":"Não especificado"},...options];
+ return <CellMenu formField disabled={disabled} label={label} value={selected?.label??(value?value+" (legado)":"Não especificado")} icon={selected?.icon} choices={choices.map(option=>({id:option.value,label:option.label,icon:option.icon,run:()=>onChange(option.value)}))}/>;
+}
+export function PrioritySelect({value,onChange,disabled=false}:{value?:TaskPriority|null;onChange:(value:TaskPriority)=>void;disabled?:boolean}){
+ return <VisualSelect label="Prioridade" value={value??""} disabled={disabled} options={(Object.keys(taskPriorityFlags) as TaskPriority[]).map(key=>({value:key,label:taskPriorityFlags[key].name,icon:<TaskPriorityFlag priority={key} decorative/>}))} onChange={key=>{if(taskPriorityFlag(key))onChange(key as TaskPriority);}}/>;
 }

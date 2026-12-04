@@ -1,6 +1,6 @@
 "use client";
 import {useId,useRef,useState,type FormEvent,type ReactNode} from "react";
-import {RotevoTablerIcon} from "@/Components/RotevoTablerIcon";
+import {RotevoTablerIcon,type RotevoIconName} from "@/Components/RotevoTablerIcon";
 import type {ExecutionItem} from "@/Components/cliente/ProjectTimeline";
 import type {OperationalParent} from "@/lib/security/operationalParent";
 import {validOperationalDate} from "@/lib/security/executionDependencyValidation";
@@ -118,4 +118,13 @@ export function OperationalBoardColumn({name,count,color,children}:{name:string;
   <header><h3>{name}</h3><span>{count}</span></header>
   <div className="rv-work-board-items">{children}</div>
  </section>;
+}
+
+/** Shared view control; consumers retain their own view and pagination contracts. */
+export function OperationalViewSwitcher<T extends string>({value,onChange,options}:{
+ value:T;onChange:(next:T)=>void;options:readonly {value:T;label:string;icon:RotevoIconName;disabled?:boolean}[];
+}){
+ return <nav className="rv-work-views" aria-label="Visualização do quadro">
+  {options.map((option,index)=><button key={option.value} type="button" aria-label={option.label} aria-pressed={value===option.value} disabled={option.disabled} onClick={()=>onChange(option.value)} className={`inline-flex items-center gap-1 px-2.5 py-2 text-xs disabled:opacity-40 ${index?"border-l ":""}${value===option.value?"bg-[#EDE8FF] font-semibold text-[#0060B9]":"text-[#525B70]"}`}><RotevoTablerIcon name={option.icon} size={16}/> {option.label}</button>)}
+ </nav>;
 }

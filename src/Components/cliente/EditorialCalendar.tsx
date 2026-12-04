@@ -1,5 +1,5 @@
 "use client";
-import {OperationalRecordLayout} from "@/Components/shared/OperationalWorkspace";
+import {OperationalRecordLayout,OperationalViewSwitcher} from "@/Components/shared/OperationalWorkspace";
 import {useCompactLayout} from "@/hooks/useCompactLayout";
 import EditorialDayPopover from "./EditorialDayPopover";
 import DialogFocus from "@/Components/ui/DialogFocus";
@@ -133,7 +133,7 @@ export default function EditorialCalendar({projects,clientView=false,onNew,onEdi
    <div><h2 className="rv-work-sheet-title">{view==="list"?"Central de conteúdo":"Calendário editorial"}</h2><p className="mt-1 text-xs text-[#687487]">{filteredItems.length} {filteredItems.length===1?"conteúdo":"conteúdos"} · {monthItems.length} no mês</p></div>
   </div>
    {<div className="rv-work-command-bar">
-    <nav className="rv-work-views" aria-label="Visualização do quadro"><button type="button" aria-label="Mês" disabled={compact||contentScope!=="active"} aria-pressed={view==="month"} onClick={()=>{setView("month");}} className={"inline-flex items-center gap-1 px-2.5 py-2 text-xs disabled:opacity-40 "+(view==="month"?"bg-[#EDE8FF] font-semibold text-[#6034B7]":"text-[#525B70]")}><RotevoTablerIcon name="calendar-week" size={16}/> Mês</button><button type="button" aria-label="Lista" aria-pressed={view==="list"} onClick={()=>setView("list")} className={"inline-flex items-center gap-1 border-l px-2.5 py-2 text-xs "+(view==="list"?"bg-[#EDE8FF] font-semibold text-[#6034B7]":"text-[#525B70]")}><RotevoTablerIcon name="list" size={16}/> Lista</button></nav>
+    <OperationalViewSwitcher value={view} onChange={setView} options={[{value:"month",label:"Mês",icon:"calendar-week",disabled:compact||contentScope!=="active"},{value:"list",label:"Lista",icon:"list"}]}/>
     <div className="rv-work-toolbar mt-4 flex flex-wrap items-center gap-1 border-b border-[#E3E7F0] pb-3">
     {!clientView&&onNew&&<button type="button" disabled={!projects.length} onClick={()=>onNew(projectFilter==="all"?"":projectFilter)} className="rv-ds-action inline-flex h-9 cursor-pointer items-center gap-2 rounded-md bg-[#6C5CE7] px-3 text-xs font-semibold text-white hover:bg-[#5747CE] disabled:opacity-40"><RotevoTablerIcon name="square-rounded-plus" size={16}/> Novo conteúdo</button>}
     <div className="flex items-center gap-1"><button type="button" aria-label="Pesquisar conteúdos" aria-expanded={searchOpen} onClick={()=>setSearchOpen(v=>!v)} className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md px-2 text-xs text-[#323647] hover:bg-[#F3F4F8]"><RotevoTablerIcon name="search" size={17}/>{searchOpen?"":"Pesquisar"}</button>{searchOpen&&<input autoFocus type="search" aria-label="Buscar conteúdo, cliente, projeto ou responsável" placeholder="Pesquisar..." value={listSearch} onChange={e=>setListSearch(e.target.value)} className="h-9 w-40 rounded-md border border-[#D9DEEB] px-2 text-xs outline-none focus:border-[#6C5CE7] sm:w-56"/>}</div>

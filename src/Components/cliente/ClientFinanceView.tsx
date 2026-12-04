@@ -21,7 +21,7 @@ export default function ClientFinanceView({data}:{data:ClientFinanceState}){
  const next=upcoming[0];
  const totalUpcoming=upcoming.reduce((n,x)=>n+x.remaining,0);
  const tabs:[Tab,string][]=[["upcoming","Próximos pagamentos"],["paid","Pagamentos realizados"],["invoices","Notas fiscais"]];
- return <div className="space-y-5">
+ return <div className="rv-ds-module space-y-5">
  <div className="rv-ui3-finance-summary grid grid-cols-1 gap-2 sm:grid-cols-3">
  {[{label:"Total pago",value:money(totalPaid),note:"Pagamentos confirmados"},{label:"Próximo vencimento",value:next?money(next.remaining):"Sem previsão",note:next?date(next.due):"Nenhum pagamento pendente"},{label:"Total pendente",value:money(totalUpcoming),note:"Saldo dos lançamentos emitidos"}].map(x=><div key={x.label} className="rv-ui2-client-section rounded-lg border border-[#E3E6ED] bg-white p-3.5 sm:p-4"><p className="text-xs text-[#697386]">{x.label}</p><p className="mt-1.5 text-lg font-semibold tracking-tight text-[#323647]">{x.value}</p><p className="mt-2 text-xs text-[#697386]">{x.note}</p></div>)}</div>
  <section className="rv-ui2-client-section overflow-hidden rounded-xl border border-[#E3E6ED] bg-white"><div className="flex flex-wrap gap-2 border-b border-[#E3E7F0] p-4" aria-label="Seções financeiras">{tabs.map(([id,label])=><button key={id} type="button" onClick={()=>setTab(id)} aria-pressed={tab===id} className={`cursor-pointer rounded-lg px-3.5 py-2 text-xs font-semibold ${tab===id?"bg-[#6C5CE7] text-white":"bg-[#F6F7FB] text-[#687487] hover:bg-[#EDEAFF]"}`}>{label}</button>)}</div>

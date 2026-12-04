@@ -14,7 +14,7 @@ export default function ClientCampaigns({projects}:{projects:{id:string;data:{ma
  const [opened,setOpened]=useState<string|null>(null);
  const active=campaigns.find(x=>x.id===opened);
  const items=campaigns.filter(x=>filter==="all"||x.type===filter);
- return <section className="rv-ui2-module rv-ui2-client-campaigns space-y-3" aria-label="Campanhas compartilhadas">
+ return <section className="rv-ds-module rv-ui2-module rv-ui2-client-campaigns space-y-3" aria-label="Campanhas compartilhadas">
   <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E3E6ED] pb-3">
    <div className="flex flex-wrap gap-1" role="group" aria-label="Filtrar tipo de campanha">
     {(["all","Online","Offline","Híbrida"] as const).map(type=><button key={type} type="button" aria-pressed={filter===type} onClick={()=>{setFilter(type);setOpened(null)}} className={`min-h-9 cursor-pointer rounded-lg px-3 py-2 text-xs font-semibold ${filter===type?"bg-[#EDEAFF] text-[#5949D1]":"text-[#687487] hover:bg-[#F6F7FB]"}`}>{type==="all"?"Todas":type}</button>)}
@@ -36,7 +36,7 @@ export default function ClientCampaigns({projects}:{projects:{id:string;data:{ma
    </div>}
   {active&&<div className="fixed inset-0 z-[120] flex justify-end">
    <button type="button" aria-label="Fechar detalhes da campanha" onClick={()=>setOpened(null)} className="absolute inset-0 cursor-default bg-[#101828]/45"/>
-   <aside role="dialog" aria-modal="true" aria-labelledby="client-campaign-drawer-title" className="relative z-10 h-full w-full max-w-[560px] overflow-y-auto bg-white px-5 py-5 shadow-xl sm:px-7">
+   <aside role="dialog" aria-modal="true" aria-labelledby="client-campaign-drawer-title" className="rv-ds-dialog relative z-10 h-full w-full max-w-[560px] overflow-y-auto bg-white px-5 py-5 shadow-xl sm:px-7">
     <DialogFocus onClose={()=>setOpened(null)}/>
     <div className="flex items-start justify-between gap-3 border-b border-[#E3E6ED] pb-4">
      <div><p className="text-xs text-[#687487]">{active.type} · {active.period}</p><h2 id="client-campaign-drawer-title" className="mt-2 text-lg font-semibold text-[#323647]">{active.title}</h2><p className="mt-1 text-sm text-[#687487]">{active.objective}</p></div>

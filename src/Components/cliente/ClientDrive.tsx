@@ -6,7 +6,7 @@ import {driveFolders,type DriveFolder} from "@/lib/operations/model";
 /** Only render folders explicitly shared with the authenticated client. */
 export default function ClientDrive({folders}:{folders:DriveFolder[]}){
  const visible=driveFolders.filter(folder=>folders.some(item=>item.id===folder.id&&item.visibleToClient===true));
- return <section className="rv-ui2-module rv-ui2-client-drive space-y-3" aria-label="Materiais compartilhados">
+ return <section className="rv-ds-module rv-ui2-module rv-ui2-client-drive space-y-3" aria-label="Materiais compartilhados">
   {visible.length===0?<div className="border-t border-[#E3E6ED] py-8 text-sm text-[#687487]">A Rotevo ainda não compartilhou pastas com esta conta.</div>:
    <div className="overflow-hidden border-y border-[#E3E6ED] bg-white">
     <div className="hidden grid-cols-[minmax(0,1fr)_180px] border-b border-[#E3E6ED] bg-[#F8F9FB] px-4 py-2 text-[11px] font-semibold text-[#687487] sm:grid">

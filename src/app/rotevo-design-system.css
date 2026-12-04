@@ -1,0 +1,57 @@
+/* Rotevo DS foundation: scoped to existing operational navigation and headings.
+ * No workflow, editorial palette, document canvas or dark theme overrides. */
+html:not([data-rotevo-appearance="dark"]) .rv-ui3:is(.admin-v2,.client-portal-v2) {
+  --rv-ds-action: #0073EA;
+  --rv-ds-action-hover: #0060B9;
+  --rv-ds-selection: #CCE5FF;
+  --rv-ds-canvas: #F6F7FB;
+  --rv-ds-surface: #FFFFFF;
+  --rv-ds-text: #323338;
+  --rv-ds-muted: #676879;
+  --rv-ds-border: #C3C6D4;
+  --rv-ds-divider: #D0D4E4;
+  --rv-ds-success: #00854D;
+  --rv-ds-error: #D83A52;
+  --rv-ds-warning: #FFCB00;
+  --rv-ds-control-radius: 4px;
+}
+html:not([data-rotevo-appearance="dark"]) .rv-ui3:is(.admin-v2,.client-portal-v2) :is(.rv-ui2-sidebar,.rv-ui2-topbar) {
+  font-family: var(--font-operational-body), var(--font-body), Arial, sans-serif;
+  --rv-nav-selected: var(--rv-ds-selection);
+  --rv-nav-text: var(--rv-ds-text);
+  --rv-purple: var(--rv-ds-action);
+  --rv-purple-dark: var(--rv-ds-action-hover);
+  --rv-purple-tint: var(--rv-ds-selection);
+  background-color: var(--rv-ds-canvas);
+}
+html:not([data-rotevo-appearance="dark"]) .rv-ui3.rv-ui2:is(.admin-v2,.client-portal-v2) nav[aria-label] .rv-ui2-nav-item[aria-current="page"] {
+  background-color: var(--rv-ds-selection);
+  color: var(--rv-ds-text);
+  border-radius: var(--rv-ds-control-radius);
+  box-shadow: inset 3px 0 var(--rv-ds-action);
+}
+html:not([data-rotevo-appearance="dark"]) .rv-ui3.rv-ui2:is(.admin-v2,.client-portal-v2) .rv-ui2-sidebar .rv-ui2-nav-item[aria-current="page"]::before {
+  background-color: var(--rv-ds-action);
+}
+html:not([data-rotevo-appearance="dark"]) .rv-ui3.rv-ui2:is(.admin-v2,.client-portal-v2) :is(.rv-ui2-sidebar,.rv-ui2-topbar) :is(button,a):focus-visible {
+  outline: 2px solid var(--rv-ds-action);
+  outline-offset: 2px;
+}
+html:not([data-rotevo-appearance="dark"]) .rv-ui3.rv-ui2:is(.admin-v2,.client-portal-v2) :is(.rv-ui2-workspace-heading,.rv-ui2-client-heading) {
+  border-bottom-color: var(--rv-ds-divider);
+  font-family: var(--font-operational-body), var(--font-body), Arial, sans-serif;
+}
+html:not([data-rotevo-appearance="dark"]) .rv-product .rv-ui3.rv-ui2:is(.admin-v2,.client-portal-v2) :is(.rv-ui2-workspace-heading,.rv-ui2-client-heading) h1 {
+  font-family: var(--font-operational-heading), var(--font-body), Arial, sans-serif;
+  font-size: 24px;
+  line-height: 1.25;
+  font-weight: 500;
+  letter-spacing: normal;
+  color: var(--rv-ds-text);
+}
+@media (max-width: 640px) {
+  html:not([data-rotevo-appearance="dark"]) .rv-product .rv-ui3.rv-ui2:is(.admin-v2,.client-portal-v2) :is(.rv-ui2-workspace-heading,.rv-ui2-client-heading) h1 {
+    font-size: 20px;
+    overflow-wrap: anywhere;
+  }
+}

@@ -40,3 +40,6 @@ Componente SubtaskCommonFields com estado compartilhado via provider para criaç
 
 ## P03-01A.2 — homologação isolada
 Workflow exclusivo da branch do Pacote 03 com testes direcionados e TypeScript, banco local descartável sem credenciais hospedadas e teste de persistência por RPC para origens tarefa/conteúdo, legado, isolamento, checklist, auditoria e replay. Corrigida comparação de replay da criação para ignorar progresso posterior do checklist. Resultados pendentes de execução; sem deployments ou SQL em produção.
+
+## Homologação — correção do teste de contrato
+Workflow 47426439092: guard e dependências aprovados; teste estático esperava o nome da RPC legada de listagem, substituída pelo wrapper autorizado de subtarefas. Atualizada a asserção para exigir os novos endpoints e a delegação de autorização SQL. TypeScript ainda não executado nessa rodada por interrupção no teste anterior. Ajustados rótulos legados do formulário de criação; controles de rascunho preservados para compatibilidade. Persistência do primeiro workflow ainda em execução na consulta. Sem publicação.

@@ -156,17 +156,17 @@ export default function ClientActionCreate({clientId,projectId,resourceId,resour
 
  const released=assigned??(!opened?savedAssignment:undefined);
  const unverified=initial&&resourceId&&existing?.resource===resourceKey&&existing.verified===false;
- return <section className="mt-4 rounded-xl border border-[#E3E7F0] p-4" aria-label="Responsabilidade do cliente">
+ return <section className="mt-4 rounded-xl border border-[#E3E7F0] p-4" aria-label="Subtarefas do cliente">
   {creationMode===undefined&&<h4 className="mb-2 text-sm font-semibold">Subtarefas do cliente</h4>}
   {sharingControl}
   {!clientId?<p className="text-sm">Selecione um projeto com cliente vinculado para preparar a subtarefa do cliente.</p>:creationMode===undefined?<button type="button" aria-expanded={opened} disabled={saving||busy}
    className="rounded-lg border border-[#E3E7F0] px-3 py-2 text-sm font-semibold"
    onClick={()=>{setOpened(value=>!value);setError("");}}>
-   {opened?"Recolher atribuição":initial?"Editar rascunho de subtarefa":"Adicionar subtarefa"}
+   {opened?"Recolher formulário":initial?"Editar rascunho de subtarefa":"Adicionar subtarefa"}
   </button>:null}
-  {creationMode===undefined&&<>{released?<p className="mt-2 text-sm">Responsabilidade atribuída · {assignmentStatusLabels[released.status]??released.status}</p>:
-   initial?<p className="mt-2 text-sm">{onPrepare?"Preparação no formulário. Salve a tarefa para guardar os dados.":unverified?"Preparação salva. Situação da atribuição indisponível.":resourceId&&existing?.resource!==resourceKey?"Preparação salva. Consultando atribuição.":"Rascunho salvo."}</p>:
-   <p className="mt-2 text-sm">Nenhuma responsabilidade preparada.</p>}</>}
+  {creationMode===undefined&&<>{released?<p className="mt-2 text-sm">Subtarefa atribuída · {assignmentStatusLabels[released.status]??released.status}</p>:
+   initial?<p className="mt-2 text-sm">{onPrepare?"Rascunho de subtarefa. Salve a tarefa para guardar os dados.":unverified?"Rascunho salvo. Situação da subtarefa indisponível.":resourceId&&existing?.resource!==resourceKey?"Rascunho salvo. Consultando subtarefa.":"Rascunho salvo."}</p>:
+   <p className="mt-2 text-sm">Nenhuma subtarefa em rascunho.</p>}</>}
   {onPrepare&&initial&&<button type="button" className="mt-2 text-xs underline" disabled={busy||saving} onClick={()=>{
    onPrepare(undefined);setRecipient("");common.patch(emptySubtask());setScript("");setNotice("");
   }}>Remover rascunho de subtarefa</button>}
@@ -183,9 +183,9 @@ export default function ClientActionCreate({clientId,projectId,resourceId,resour
        {[account.full_name,account.email].filter(Boolean).join(" · ")||"Conta vinculada"}
       </option>)}
      </select></label>
-     <label className="block text-xs font-medium">Tipo de entrega<select aria-label="Tipo de responsabilidade" className={field}
+     <label className="block text-xs font-medium">Tipo de entrega<select aria-label="Tipo de entrega" className={field}
       value={action} onChange={e=>setAction(e.target.value as ClientActionType)}>
-      {Object.entries(assignmentLabels).map(([value,label])=><option key={value} value={value}>{value==="custom"?"Outra responsabilidade":label}</option>)}
+      {Object.entries(assignmentLabels).map(([value,label])=><option key={value} value={value}>{value==="custom"?"Outra atividade":label}</option>)}
      </select></label>
      <SubtaskCommonFields draft={common} client/>
      <label className="block text-xs font-medium">Roteiro<input aria-label="Roteiro" type="url" maxLength={2048} className={field} value={script} onChange={e=>setScript(e.target.value)}/></label>

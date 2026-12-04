@@ -60,7 +60,12 @@ test("API fails closed by default and relies on SQL authorization, not service r
  assert.match(source,/client\.auth\.getUser\(token\)/);
  assert.match(source,/data\.user\.id!==expectedUserId/);
  assert.match(source,/rotevo_client_action_create/);
- assert.match(source,/rotevo_client_action_list/);
+ assert.match(source,/rotevo_client_subtask_list/);
+ assert.match(source,/rotevo_client_subtask_details/);
+ assert.match(source,/rotevo_client_subtask_checklist/);
+ const sql=readFileSync(new URL("../../docs/security/sql/ui3-client-subtask-metadata-PROPOSAL-ONLY.sql",import.meta.url),"utf8");
+ assert.match(sql,/allowed:=public\.rotevo_client_action_list\(p_project_id\)/);
+ assert.match(sql,/client_action_journey_access\(p_assignment_id,'client',true\)/);
  assert.doesNotMatch(source,/SUPABASE_SERVICE_ROLE_KEY/);
 });
 

@@ -296,7 +296,7 @@ try{
  await client.getByRole("navigation",{name:"Navegação do portal"}).getByRole("button",{name:"Tarefas",exact:true}).click();
  await client.getByRole("button",{name:"Gravar vídeo",exact:true}).waitFor();
  const pendingStatus=client.getByRole("button",{name:/^Situação: Enviar material · Pendente$/});
- assert.equal(await pendingStatus.evaluate(control=>getComputedStyle(control).backgroundColor),"rgb(220, 98, 98)");
+ assert.equal(await pendingStatus.evaluate(control=>getComputedStyle(control).backgroundColor),"rgb(196, 196, 196)");
  assert.equal(await client.getByText("TÍTULO INTERNO DA TAREFA",{exact:true}).count(),0);
  await client.getByRole("button",{name:"Enviar material",exact:true}).click();
  const panel=client.getByRole("dialog",{name:"Detalhes da tarefa Enviar material"});

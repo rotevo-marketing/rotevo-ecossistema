@@ -51,11 +51,12 @@ type Project={id:string;updated_at:string;data:{executionTimeline?:ExecutionItem
 const stage={planned:"Pendente",in_progress:"Em andamento",blocked:"Aguardando",completed:"Concluída",cancelled:"Cancelada"};
 const coordinator="Atividade interna vinculada ao registro de origem.";
 
-export function OperationalActivities<T extends Project>({project,parent,members,busy,onChanged,onOpen,origin}:{
+export function OperationalActivities<T extends Project>({project,parent,members,busy,onChanged,onOpen,origin,inline=false}:{
  project:T;parent:OperationalParent;members:Member[];busy?:boolean;
  onChanged:(id:string,data:T["data"],updatedAt:string)=>void;
  onOpen?:(taskId:string)=>void;
  origin?:{label:string;open?:()=>void};
+ inline?:boolean;
 }){
  const [editing,setEditing]=useState(false),[saving,setSaving]=useState(false),[error,setError]=useState("");
  const [title,setTitle]=useState(""),[owner,setOwner]=useState(""),[deadline,setDeadline]=useState("");
@@ -93,7 +94,7 @@ export function OperationalActivities<T extends Project>({project,parent,members
   }catch(cause){setError(cause instanceof Error?cause.message:"Não foi possível salvar a atividade.");}
   finally{pending.current=false;setSaving(false);}
  }
- return <OperationalSection title={parent.type==="task"?"Subtarefas internas":"Atividades de produção"} expanded={children.length>0||!!origin}>
+ const body=<>
   {origin&&<p className="rv-work-origin">Origem · {origin.open?<button type="button" onClick={origin.open}>{origin.label}</button>:origin.label}</p>}
   {!!children.length&&<><p className="rv-work-muted">{children.filter(row=>row.status==="completed").length} de {children.length} concluídas</p>
    <ul className="rv-work-related">{children.map(row=><li key={row.id}>
@@ -112,7 +113,8 @@ export function OperationalActivities<T extends Project>({project,parent,members
    {error&&<p className="rv-work-wide" role="alert">{error}</p>}
    <div className="rv-work-wide rv-work-actions"><button type="button" className="rv-work-button" disabled={saving} onClick={()=>setEditing(false)}>Fechar formulário</button><button type="submit" className="rv-work-button rv-work-primary" disabled={saving||busy}>{saving?"Salvando…":"Criar atividade"}</button></div>
   </form>}
- </OperationalSection>;
+ </>;
+ return inline?<div className="space-y-2"><h4 className="text-sm font-semibold">Atividades da equipe</h4>{body}</div>:<OperationalSection title={parent.type==="task"?"Subtarefas internas":"Atividades de produção"} expanded={children.length>0||!!origin}>{body}</OperationalSection>;
 }
 
 export function OperationalBoardColumn({name,count,color,children}:{name:string;count:number;color:string;children:ReactNode}){

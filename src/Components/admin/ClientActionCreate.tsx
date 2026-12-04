@@ -154,12 +154,12 @@ export default function ClientActionCreate({clientId,projectId,resourceId,resour
  const released=assigned??(!opened?savedAssignment:undefined);
  const unverified=initial&&resourceId&&existing?.resource===resourceKey&&existing.verified===false;
  return <section className="mt-4 rounded-xl border border-[#E3E7F0] p-4" aria-label="Responsabilidade do cliente">
-  <h4 className="mb-2 text-sm font-semibold">Participação do cliente</h4>
+  <h4 className="mb-2 text-sm font-semibold">Atividades atribuídas ao cliente</h4>
   {sharingControl}
-  {!clientId?<p className="text-sm">Selecione um projeto com cliente vinculado para preparar a participação.</p>:<button type="button" aria-expanded={opened} disabled={saving||busy}
+  {!clientId?<p className="text-sm">Selecione um projeto com cliente vinculado para preparar a subtarefa do cliente.</p>:<button type="button" aria-expanded={opened} disabled={saving||busy}
    className="rounded-lg border border-[#E3E7F0] px-3 py-2 text-sm font-semibold"
    onClick={()=>{setOpened(value=>!value);setError("");}}>
-   {opened?"Recolher participação":initial?"Abrir responsabilidade do cliente":"Preparar responsabilidade do cliente"}
+   {opened?"Recolher atribuição":initial?"Abrir responsabilidade do cliente":"Preparar responsabilidade do cliente"}
   </button>}
   {released?<p className="mt-2 text-sm">Responsabilidade atribuída · {assignmentStatusLabels[released.status]??released.status}</p>:
    initial?<p className="mt-2 text-sm">{onPrepare?"Preparação no formulário. Salve a tarefa para guardar os dados.":unverified?"Preparação salva. Situação da atribuição indisponível.":resourceId&&existing?.resource!==resourceKey?"Preparação salva. Consultando atribuição.":"Rascunho salvo."}</p>:

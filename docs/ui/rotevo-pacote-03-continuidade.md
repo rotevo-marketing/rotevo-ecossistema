@@ -19,3 +19,6 @@ Preservar navegação Rotevo, Tabler, Poppins/Figtree, tokens aprovados, contrat
 
 ## P03-01A — subtarefas
 Organização visual das atividades internas e atribuições formais do cliente em uma sanfona Subtarefas nos detalhes administrativos de tarefa e conteúdo. Criação de tarefa usa a mesma nomenclatura. Compartilhamento editorial permanece em seção independente. Componentes e contratos de persistência, elegibilidade, aprovação e entrega preservados; sem novas tabelas, migrações ou deployments. Validação integrada pendente.
+
+## P03-01A.2 — primeira implementação funcional
+Comando único Adicionar subtarefa em detalhes administrativos de tarefas e conteúdos, seleção da categoria do responsável e abertura controlada do formulário correspondente; componentes permanecem montados durante a alternância, mantendo seus próprios rascunhos. Nenhuma alteração dos endpoints ou contratos de autorização. Ainda não é um formulário com campos comuns compartilhados nem lista unificada de registros legados. Título personalizado, início e checklist de cliente exigem evolução de persistência; ambiente individual e projeção no portal ainda pendentes. Validação integrada pendente. Sem deployments.

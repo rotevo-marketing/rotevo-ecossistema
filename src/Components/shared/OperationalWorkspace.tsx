@@ -51,12 +51,13 @@ type Project={id:string;updated_at:string;data:{executionTimeline?:ExecutionItem
 const stage={planned:"Pendente",in_progress:"Em andamento",blocked:"Aguardando",completed:"Concluída",cancelled:"Cancelada"};
 const coordinator="Atividade interna vinculada ao registro de origem.";
 
-export function OperationalActivities<T extends Project>({project,parent,members,busy,onChanged,onOpen,origin,inline=false}:{
+export function OperationalActivities<T extends Project>({project,parent,members,busy,onChanged,onOpen,origin,inline=false,creationMode,onCloseCreation}:{
  project:T;parent:OperationalParent;members:Member[];busy?:boolean;
  onChanged:(id:string,data:T["data"],updatedAt:string)=>void;
  onOpen?:(taskId:string)=>void;
  origin?:{label:string;open?:()=>void};
  inline?:boolean;
+ creationMode?:boolean;onCloseCreation?:()=>void;
 }){
  const [editing,setEditing]=useState(false),[saving,setSaving]=useState(false),[error,setError]=useState("");
  const [title,setTitle]=useState(""),[owner,setOwner]=useState(""),[deadline,setDeadline]=useState("");
@@ -90,10 +91,12 @@ export function OperationalActivities<T extends Project>({project,parent,members
    });
    if(typeof result?.project?.updated_at!=="string"||!result.project.data?.executionTimeline?.some(row=>row.id===task.id))throw Error("A gravação da atividade não foi confirmada.");
    onChanged(project.id,result.project.data,result.project.updated_at);
-   setEditing(false);setTitle("");setOwner("");setDeadline("");setPriority("normal");setDescription("");setMaterial("");
+   setEditing(false);onCloseCreation?.();setTitle("");setOwner("");setDeadline("");setPriority("normal");setDescription("");setMaterial("");
   }catch(cause){setError(cause instanceof Error?cause.message:"Não foi possível salvar a atividade.");}
   finally{pending.current=false;setSaving(false);}
  }
+ const formOpen=creationMode??editing;
+ const closeCreation=()=>{setEditing(false);onCloseCreation?.();};
  const body=<>
   {origin&&<p className="rv-work-origin">Origem · {origin.open?<button type="button" onClick={origin.open}>{origin.label}</button>:origin.label}</p>}
   {!!children.length&&<><p className="rv-work-muted">{children.filter(row=>row.status==="completed").length} de {children.length} concluídas</p>
@@ -102,16 +105,16 @@ export function OperationalActivities<T extends Project>({project,parent,members
     <span>{stage[row.status??"planned"]} · {row.owner||"Sem responsável"}{row.dueDate?" · "+row.dueDate.split("-").reverse().join("/"):""}</span>
     <div className="flex flex-wrap items-center gap-2"><TaskPriorityCell value={row.priority} compact/>{!!row.checklist?.length&&<span>{row.checklist.filter(step=>step.done).length}/{row.checklist.length} etapas concluídas</span>}{row.referenceUrl&&/^https:\/\//i.test(row.referenceUrl)&&<a href={row.referenceUrl} target="_blank" rel="noopener noreferrer" className="text-xs underline">Abrir referência</a>}</div>
    </li>)}</ul></>}
-  {!editing&&<button type="button" className="rv-work-button" disabled={busy} onClick={()=>setEditing(true)}><RotevoTablerIcon name="square-rounded-plus" size={16}/> Adicionar atividade interna</button>}
-  {editing&&<form className="rv-work-related-form" onSubmit={save}>
-   <label className="rv-work-wide">Nome da atividade<input required minLength={3} maxLength={140} value={title} onChange={event=>setTitle(event.target.value)} /></label>
+  {creationMode===undefined&&!editing&&<button type="button" className="rv-work-button" disabled={busy} onClick={()=>setEditing(true)}><RotevoTablerIcon name="square-rounded-plus" size={16}/> Adicionar subtarefa</button>}
+  {formOpen&&<form className="rv-work-related-form" onSubmit={save}>
+   <label className="rv-work-wide">Nome da subtarefa<input required minLength={3} maxLength={140} value={title} onChange={event=>setTitle(event.target.value)} /></label>
    <label>Responsável da atividade<select value={owner} onChange={event=>setOwner(event.target.value)}><option value="">Sem responsável</option>{members.map(person=><option key={person.user_id} value={person.user_id}>{person.display_name}</option>)}</select></label>
    <label>Prazo da atividade<input type="date" value={deadline} onChange={event=>setDeadline(event.target.value)} /></label>
    <label>Prioridade da atividade<select value={priority} onChange={event=>setPriority(event.target.value as TaskPriority)}>{Object.entries(taskPriorityFlags).map(([id,flag])=><option key={id} value={id}>{flag.name}</option>)}</select></label>
    <label>Referência da atividade<input type="url" maxLength={2048} value={material} onChange={event=>setMaterial(event.target.value)} /></label>
    <label className="rv-work-wide">Instruções da atividade<textarea rows={2} maxLength={2000} value={description} onChange={event=>setDescription(event.target.value)} /></label>
    {error&&<p className="rv-work-wide" role="alert">{error}</p>}
-   <div className="rv-work-wide rv-work-actions"><button type="button" className="rv-work-button" disabled={saving} onClick={()=>setEditing(false)}>Fechar formulário</button><button type="submit" className="rv-work-button rv-work-primary" disabled={saving||busy}>{saving?"Salvando…":"Criar atividade"}</button></div>
+   <div className="rv-work-wide rv-work-actions"><button type="button" className="rv-work-button" disabled={saving} onClick={closeCreation}>Cancelar</button><button type="submit" className="rv-work-button rv-work-primary" disabled={saving||busy}>{saving?"Salvando…":"Salvar subtarefa"}</button></div>
   </form>}
  </>;
  return inline?<div className="space-y-2"><h4 className="text-sm font-semibold">Atividades da equipe</h4>{body}</div>:<OperationalSection title={parent.type==="task"?"Subtarefas internas":"Atividades de produção"} expanded={children.length>0||!!origin}>{body}</OperationalSection>;
@@ -131,4 +134,17 @@ export function OperationalViewSwitcher<T extends string>({value,onChange,option
  return <nav className="rv-work-views" aria-label="Visualização do quadro">
   {options.map((option,index)=><button key={option.value} type="button" aria-label={option.label} aria-pressed={value===option.value} disabled={option.disabled} onClick={()=>onChange(option.value)} className={`inline-flex items-center gap-1 px-2.5 py-2 text-xs disabled:opacity-40 ${index?"border-l ":""}${value===option.value?"bg-[#EDE8FF] font-semibold text-[#0060B9]":"text-[#525B70]"}`}><RotevoTablerIcon name={option.icon} size={16}/> {option.label}</button>)}
  </nav>;
+}
+
+/** Single entry point; children retain their existing authorized persistence paths. */
+export function SubtaskCreation({team,client,teamAllowed=true,clientAllowed=true}:{team:(open:boolean,close:()=>void)=>ReactNode;client:(open:boolean,close:()=>void)=>ReactNode;teamAllowed?:boolean;clientAllowed?:boolean}){
+ const [mode,setMode]=useState<"team"|"client"|null>(null);
+ const close=()=>setMode(null);
+ return <div className="space-y-3">
+  {!mode&&(teamAllowed||clientAllowed)&&<button type="button" className="rv-work-button" onClick={()=>setMode(teamAllowed?"team":"client")}><RotevoTablerIcon name="square-rounded-plus" size={16}/> Adicionar subtarefa</button>}
+  {mode&&<div className="flex items-end gap-2"><label className="block flex-1 text-xs font-medium">Responsável pela execução<select className="mt-1 block w-full rounded-lg border px-3 py-2 text-sm" value={mode} onChange={e=>setMode(e.target.value==="client"?"client":"team")}>
+   {teamAllowed&&<option value="team">Equipe Rotevo</option>}{clientAllowed&&<option value="client">Cliente</option>}
+  </select></label><button type="button" className="rv-work-button" onClick={close}>Recolher formulário</button></div>}
+  {team(mode==="team",close)}{client(mode==="client",close)}
+ </div>;
 }

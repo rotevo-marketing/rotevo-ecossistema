@@ -13,7 +13,7 @@ import {EditorialChannelIcon} from "@/Components/cliente/EditorialChannelIdentit
 import ClientActionCreate from "@/Components/admin/ClientActionCreate";
 import EditorialApprovalsPanel from "@/Components/admin/EditorialApprovalsPanel";
 import type {ExecutionItem} from "@/Components/cliente/ProjectTimeline";
-import {OperationalRecordLayout,OperationalActivities,OperationalSection} from "@/Components/shared/OperationalWorkspace";
+import {OperationalRecordLayout,OperationalActivities,OperationalSection,SubtaskCreation} from "@/Components/shared/OperationalWorkspace";
 import ProjectConversation from "@/Components/shared/ProjectConversation";
 import EditorialCalendar,{type EditorialItem,type EditorialProject,editorialStatuses} from "@/Components/cliente/EditorialCalendar";
 type Client={id:string;name:string;slug:string;cover_image_url?:string|null};
@@ -226,16 +226,17 @@ export default function EditorialManager({projects,onChanged,notificationTarget,
     </div></OperationalSection><OperationalSection title="Produção e tarefa relacionada">      <label className="text-xs font-medium">Tarefa relacionada<select value={editing.relatedTaskId??""} onChange={e=>setEditing({...editing,relatedTaskId:e.target.value||undefined})} className="mt-1 block w-full rounded-lg border px-3 py-2.5 text-sm"><option value="">Nenhuma tarefa vinculada</option>{(project.data?.executionTimeline??[]).map(task=><option key={task.id} value={task.id}>{task.title}</option>)}</select><span className="mt-1 block text-[11px] text-[#697386]">Permite consultar a decisão do cliente na Central de Tarefas. Não conclui a tarefa automaticamente.</span></label></OperationalSection></fieldset>
     <OperationalSection title="Compartilhamento" expanded>{sharingControl}</OperationalSection>
      <OperationalSection title="Subtarefas" expanded>
-     {editing.id&&baseline?.id&&!baseline.archivedAt&&!baseline.deletedAt&&<OperationalActivities inline key={project.id+":"+editing.id} project={project}
+     <SubtaskCreation key={project.id+":"+editing.id} teamAllowed={!!editing.id&&!!baseline?.id&&!baseline.archivedAt&&!baseline.deletedAt} clientAllowed={process.env.NEXT_PUBLIC_ROTEVO_CLIENT_ACTIONS_ENABLED==="true"} team={(open,close)=><>
+     {editing.id&&baseline?.id&&!baseline.archivedAt&&!baseline.deletedAt&&<OperationalActivities inline creationMode={open} onCloseCreation={close} key={project.id+":"+editing.id} project={project}
      parent={{type:"content",id:editing.id}} members={members} onChanged={onChanged} busy={saving||assignmentSaving}
-     onOpen={onOpenTask?taskId=>{if(discard()){setEditing(null);onOpenTask(project.id,taskId);}}:undefined}/>}
+     onOpen={onOpenTask?taskId=>{if(discard()){setEditing(null);onOpenTask(project.id,taskId);}}:undefined}/>}</>} client={(open,close)=><>
     
-    {process.env.NEXT_PUBLIC_ROTEVO_CLIENT_ACTIONS_ENABLED==="true"?<ClientActionCreate
+    {process.env.NEXT_PUBLIC_ROTEVO_CLIENT_ACTIONS_ENABLED==="true"?<ClientActionCreate creationMode={open} onCloseCreation={close}
      key={project.id} clientId={client(project)?.id} projectId={project.id} resourceType="content" resourceId={editing.id||undefined}
      resourceVersion={editing.version} prepared={editing.preparedClientAction} busy={saving} onBusyChange={setAssignmentSaving}
      eligible={!assignmentBlock&&!editing.archivedAt&&!editing.deletedAt}
      eligibilityReason={assignmentBlock} sourceNeedsSave={assignmentSourceNeedsSave(editing,baseline)}
-     onSaveDraft={saveParticipation}/>:null}</OperationalSection>
+     onSaveDraft={saveParticipation}/>:null}</>}/></OperationalSection>
  </OperationalRecordLayout><footer className="flex shrink-0 justify-end gap-2 border-t border-[#E3E6ED] bg-white px-4 py-3 sm:px-7"><button type="button" onClick={close} disabled={saving||assignmentSaving} className="cursor-pointer rounded-lg border px-4 py-2.5 text-sm">Cancelar</button><button type="button" disabled={saving||assignmentSaving} onClick={()=>void save()} className="rv-ds-action cursor-pointer rounded-lg bg-[#0073EA] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0060B9] disabled:opacity-40">{saving?"Salvando conteúdo…":"Salvar conteúdo"}</button></footer></section></div>}
  </div>;
 }

@@ -239,7 +239,7 @@ export default function EditorialCalendar({projects,clientView=false,onNew,onEdi
     <ContentDetailText title="Legenda">{active.caption||"Nenhuma legenda cadastrada."}</ContentDetailText>
     <ContentDetailMaterials briefUrl={active.briefUrl} driveUrl={active.driveUrl} references={active.references} safeLink={safe}/>
     {!clientView&&onEdit&&contentScope==="active"&&<button type="button" onClick={()=>{onEdit(active.projectId,active);setSelected(null);}} className="rv-ds-action mt-5 cursor-pointer rounded-lg bg-[#6C5CE7] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#5949D1]">Editar conteúdo e situação</button>}
-    {!clientView&&process.env.NEXT_PUBLIC_ROTEVO_CLIENT_ACTIONS_ENABLED==="true"&&contentScope==="active"&&activeClientId&&onEdit&&<button type="button" onClick={()=>{onEdit(active.projectId,active);setSelected(null);}} className="mt-5 block rounded-lg border border-[#E3E7F0] px-4 py-2.5 text-sm font-semibold">Participação do cliente</button>}
+    {!clientView&&process.env.NEXT_PUBLIC_ROTEVO_CLIENT_ACTIONS_ENABLED==="true"&&contentScope==="active"&&activeClientId&&onEdit&&<button type="button" onClick={()=>{onEdit(active.projectId,active);setSelected(null);}} className="mt-5 block rounded-lg border border-[#E3E7F0] px-4 py-2.5 text-sm font-semibold">Subtarefas</button>}
    </OperationalRecordLayout></section>
   </div>}
  </div>;

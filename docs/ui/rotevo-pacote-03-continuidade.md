@@ -82,3 +82,6 @@ Autorização expressa do responsável para aplicação exclusiva pelo conector 
 
 ## Pacote 04 — P04-01 (candidato em desenvolvimento)
 Branch feat/rotevo-pacote-04-comunicacao-operacional, base e5966b902197fe0271b7083908c4d327598e3886. Componente AccountMenuFrame compartilhado pelo estrategista (incluindo PlanningAdminShell via AdminUserMenu) e cliente. Avatar circular, fallback por iniciais, nome no cabeçalho em telas largas, identidade no painel, fechamento externo/Escape e foco de retorno. Preservados perfil, senha por portal, aparência condicionada à flag, logout e navegação/notificações existentes. Sem mudanças de API, permissões, dependências, migration ou Vercel. Homologação integrada pendente; P04-02 a P04-04 não implementados neste commit.
+
+## P04-01 — correção visual solicitada
+Gatilho fechado somente avatar circular (iniciais de fallback) e seta, sem nome visível ou contorno externo. Nome/e-mail apenas no painel expandido; rótulo acessível e foco preservados. Componente comum aos dois portais e planejamento. Sem alterações de API, banco, dependências ou deployment. Homologação integrada pendente.

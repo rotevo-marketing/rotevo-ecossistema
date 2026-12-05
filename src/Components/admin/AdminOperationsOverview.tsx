@@ -10,7 +10,7 @@ import {AdminMeetingsHub} from "./OperationalHubs";
 import {usePortalRefresh} from "@/hooks/usePortalRefresh";
 import WorkflowFocusQueue from "./WorkflowFocusQueue";
 import {OverviewHeading} from "@/Components/shared/OverviewHeading";
-import {OperationalMetric} from "@/Components/shared/OperationalMetric";
+import FinanceAgenda from "./FinanceAgenda";
 export type {OperationsProject} from "@/lib/overview/model";
 type Props={onChanged:(id:string,data:TaskProject["data"],updatedAt:string)=>void;projects:OperationsProject[];userId?:string|null;userName?:string;state?:"ready"|"loading"|"error"|"forbidden";onOpenProjects:()=>void;onOpenTasks?:()=>void;onOpenMeetings?:()=>void;onOpenContent?:()=>void;onOpenFinance?:()=>void;onOpenNotification?:(projectId:string,contentId:string)=>void;onOpenTaskNotification?:(projectId:string,taskId:string)=>void};
 export default function AdminOperationsOverview({projects,userId=null,userName="",state="ready",onChanged,onOpenProjects,onOpenTasks,onOpenMeetings,onOpenContent,onOpenFinance,onOpenNotification,onOpenTaskNotification}:Props){
@@ -61,13 +61,8 @@ export default function AdminOperationsOverview({projects,userId=null,userName="
       <div className="flex items-center justify-between gap-3"><h3 className="text-sm font-semibold">Agenda</h3>{onOpenMeetings&&<button type="button" onClick={onOpenMeetings} className={simpleAction}>Ver agenda</button>}</div>
       <AdminMeetingsHub projects={projects.map(p=>({...p,data:p.data??{}}))} userId={userId} embeddedCalendar onOpenAgenda={onOpenMeetings}/>
      </section>
-     <section className={surface} aria-labelledby="daily-finance">
-      <div className="flex flex-wrap items-center justify-between gap-3"><h3 id="daily-finance" className="flex items-center gap-2 text-sm font-semibold"><RotevoTablerIcon name="currency-dollar" size={18} stroke={1.6}/> Resumo financeiro</h3>{onOpenFinance&&<button onClick={onOpenFinance} type="button" className={simpleAction} aria-label="Acessar módulo Financeiro"><RotevoTablerIcon name="external-link" size={16} stroke={1.6}/></button>}</div>
-      <p className="mt-1 text-xs text-[#697386]">Recebimentos e saldos registrados</p>
-      <div className="mt-4 grid gap-4 sm:grid-cols-3">{[{label:"A receber",value:financial?brl(dueTotal):"—",hint:"Saldo aberto de cobranças",icon:"hourglass" as RotevoIconName},{label:"Recebido no mês",value:financial?brl(paidThisMonth):"—",hint:"Baixas registradas",icon:"circle-check" as RotevoIconName},{label:"Em atraso",value:financial?brl(overdueTotal):"—",hint:"Recebimentos vencidos",icon:"alert-circle" as RotevoIconName}].map(metric=><OperationalMetric key={metric.label} title={metric.label} value={metric.value} icon={metric.icon} color={metric.icon==="alert-circle"?"#A91F2B":"#0060B9"} hint={metric.hint} compact/>)}</div>
-      {!financial&&<p className="mt-3 text-xs text-[#697386]">{financialError||"Consultando lançamentos financeiros autorizados…"}</p>}
-      <p className="mt-3 text-[11px] text-[#697386]">Valores baseados nos registros do Financeiro; recebimentos exigem baixa confirmada.</p>
-     </section>
+     <FinanceAgenda financial={financial} error={financialError} onOpen={onOpenFinance}/>
+
 
      {model.invalidDates>0&&<p role="status" className="text-xs text-[#697386]">Algumas datas inválidas não foram incluídas nos indicadores.</p>}
     </>}

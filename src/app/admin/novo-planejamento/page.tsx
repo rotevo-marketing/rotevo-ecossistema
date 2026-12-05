@@ -222,14 +222,14 @@ export default function NovoPlanejamentoPage() {
                 <span className="hidden max-w-48 truncate text-xs text-[#525B70] md:block">{userEmail}</span>
               </div>
             )}
-            <Link href="/admin" className="inline-flex min-h-10 items-center justify-center rounded-xl border border-[#E3E7F0] bg-white px-4 py-2.5 text-sm font-medium text-[#090D1C] transition hover:bg-[#F6F7FB]">Voltar ao painel</Link>
+            <Link href="/admin" className="inline-flex min-h-10 items-center justify-center rounded border border-[#E3E7F0] bg-white px-4 py-2.5 text-sm font-medium text-[#090D1C] transition hover:bg-[#F6F7FB]">Voltar ao painel</Link>
           </div>
         </div>
       </header>
 
       <style jsx global>{` .admin-new-project-v2, .admin-new-project-v2 h1, .admin-new-project-v2 h2, .admin-new-project-v2 h3 { font-family: var(--font-body), Arial, Helvetica, sans-serif !important; } `}</style>
       <section className="mx-auto max-w-4xl px-5 pb-20 pt-10 sm:px-8 lg:px-10">
-        <div className="rounded-xl border border-[#E3E6ED] bg-white p-5 shadow-sm sm:p-7 lg:p-8">
+        <div className="rounded border border-[#E3E6ED] bg-white p-5 shadow-sm sm:p-7 lg:p-8">
           <h1 className="text-[30px] leading-[38px] font-bold tracking-[-0.02em] text-[#090D1C]">
             Criar novo projeto
           </h1>
@@ -247,7 +247,7 @@ export default function NovoPlanejamentoPage() {
           <form onSubmit={handleSubmit} className="mt-8 space-y-6">
             {/* Nome do cliente */}
             <div>
-              <label className="mb-4 block text-sm font-medium">Cliente cadastrado<select value={clientId} onChange={e=>{setClientId(e.target.value);setClientName(registeredClients.find(c=>c.id===e.target.value)?.name??"");}} className="mt-2 block w-full rounded-xl border border-slate-200 bg-white p-3"><option value="">Cadastrar uma nova empresa</option>{registeredClients.filter(c=>c.status!=="archived").map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+              <label className="mb-4 block text-sm font-medium">Cliente cadastrado<select value={clientId} onChange={e=>{setClientId(e.target.value);setClientName(registeredClients.find(c=>c.id===e.target.value)?.name??"");}} className="mt-2 block w-full rounded border border-slate-200 bg-white p-3"><option value="">Cadastrar uma nova empresa</option>{registeredClients.filter(c=>c.status!=="archived").map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
               <label htmlFor="planning-client-name" className="mb-2 block text-sm font-semibold text-slate-700">
                 Nome do cliente
               </label>
@@ -258,7 +258,7 @@ export default function NovoPlanejamentoPage() {
                 value={clientName}
                 onChange={(e) => setClientName(e.target.value)}
                 placeholder="Ex: Cliente Demo"
-                className="w-full rounded-xl border border-[#E3E7F0] px-4 py-3 outline-none transition focus:border-[#6D35F5] focus:ring-2 focus:ring-[#6D35F5]/15"
+                className="w-full rounded border border-[#E3E7F0] px-4 py-3 outline-none transition focus:border-[#0073EA] focus:ring-2 focus:ring-[#0073EA]/15"
               />
               {clientSlug && (
                 <p className="mt-2 text-xs text-slate-400">
@@ -278,7 +278,7 @@ export default function NovoPlanejamentoPage() {
                 value={projectTitle}
                 onChange={(e) => setProjectTitle(e.target.value)}
                 placeholder="Ex: Planejamento Estratégico 2026"
-                className="w-full rounded-xl border border-[#E3E7F0] px-4 py-3 outline-none transition focus:border-[#6D35F5] focus:ring-2 focus:ring-[#6D35F5]/15"
+                className="w-full rounded border border-[#E3E7F0] px-4 py-3 outline-none transition focus:border-[#0073EA] focus:ring-2 focus:ring-[#0073EA]/15"
               />
               {projectSlug && (
                 <p className="mt-2 text-xs text-slate-400">
@@ -299,7 +299,7 @@ export default function NovoPlanejamentoPage() {
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={isUploading}
-                  className="flex w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-[#CDD3E0] bg-[#F8F9FC] px-6 py-10 text-center transition hover:border-slate-300 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="flex w-full cursor-pointer flex-col items-center justify-center gap-3 rounded border-2 border-dashed border-[#CDD3E0] bg-[#F8F9FC] px-6 py-10 text-center transition hover:border-slate-300 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {isUploading ? (
                     <>
@@ -381,12 +381,12 @@ export default function NovoPlanejamentoPage() {
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Ex: Planejamento estratégico inicial do cliente."
-                className="w-full rounded-xl border border-[#E3E7F0] px-4 py-3 outline-none transition focus:border-[#6D35F5] focus:ring-2 focus:ring-[#6D35F5]/15"
+                className="w-full rounded border border-[#E3E7F0] px-4 py-3 outline-none transition focus:border-[#0073EA] focus:ring-2 focus:ring-[#0073EA]/15"
               />
             </div>
 
             {/* Info box */}
-            <div className="rounded-xl bg-[#F6F7FB] p-5 ring-1 ring-[#E3E7F0]">
+            <div className="rounded bg-[#F6F7FB] p-5 ring-1 ring-[#E3E7F0]">
               <p className="text-sm font-semibold text-slate-700">
                 Próxima etapa
               </p>
@@ -400,7 +400,7 @@ export default function NovoPlanejamentoPage() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <Link
                 href="/admin"
-                className="inline-flex items-center justify-center rounded-xl bg-white px-7 py-3 text-sm font-semibold text-slate-950 ring-1 ring-slate-200 transition hover:bg-slate-50 hover:ring-slate-300"
+                className="inline-flex items-center justify-center rounded bg-white px-7 py-3 text-sm font-semibold text-slate-950 ring-1 ring-slate-200 transition hover:bg-slate-50 hover:ring-slate-300"
               >
                 Cancelar
               </Link>
@@ -408,7 +408,7 @@ export default function NovoPlanejamentoPage() {
               <button
                 type="submit"
                 disabled={isUploading}
-                className="inline-flex cursor-pointer items-center justify-center rounded-lg bg-[#6C5CE7] px-7 py-3 text-sm font-semibold text-white transition hover:bg-[#5949D1] disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex cursor-pointer items-center justify-center rounded bg-[#0073EA] px-7 py-3 text-sm font-semibold text-white transition hover:bg-[#0058B5] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 Escolher documentos
               </button>

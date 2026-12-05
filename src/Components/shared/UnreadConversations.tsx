@@ -20,9 +20,9 @@ export function UnreadConversationProvider({userId,children}:{userId:string|null
 }
 export function UnreadConversationBadge({projectId,resourceType,resourceId,onOpen}:{projectId:string;resourceType:Kind;resourceId:string;onOpen?:()=>void}){
  const count=useContext(Context).find(r=>r.project_id===projectId&&r.resource_type===resourceType&&r.resource_id===resourceId)?.unread_count??0;
- if(!count)return null;
- const label=count+" comentários não lidos";
- const content=<><RotevoTablerIcon name="message-circle" size={15}/><span>{count}</span></>;
- const cls="ml-1 inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-semibold text-[#0058B5] bg-[#E6F0FC]";
+ if(!count&&!onOpen)return null;
+ const label=count?count+" comentários não lidos":"Abrir comentários";
+ const content=<><RotevoTablerIcon name="message-circle" size={18}/>{count>0&&<span className="rv-aj-conversation-count">{count}</span>}</>;
+ const cls="rv-aj-conversation "+(count?"text-[#0073EA]":"text-[#676879]");
  return onOpen?<button type="button" className={cls} aria-label={label+": abrir conversa"} onClick={()=>{requestConversationFocus(projectId,resourceType,resourceId);onOpen();}}>{content}</button>:<span className={cls} aria-label={label}>{content}</span>;
 }

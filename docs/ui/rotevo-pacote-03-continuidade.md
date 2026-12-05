@@ -118,3 +118,6 @@ Deployment dpl_9Vh3gCHA9TCWPSGgRpfZcBMtL3zG READY, target production, SHA public
 
 ## Refinamentos de operação assistida AJ-01 a AJ-10 (11 itens)
 Escopo aprovado na conversa: notificações 600px, contador vermelho, avatares autorizados, cabeçalho e modal, indicadores monocromáticos, tarjas por área e comentários, remoção quadro redundante somente após verificar ações, agenda semanal, agenda financeira, alinhamento das tabelas, laranjas suaves, edição lançamento. Primeira implementação parcial: cabeçalho, aparência básica notificações, métricas estrategista, coluna comentários estrategista, edição lançamento via persistência existente, remoção de projetos que exigem atenção. Pendências: avatares, modal, cliente, tarjas, revisão, agendas, tokens e homologação. Não publicar candidato parcial. Sem SQL/deployment.
+
+## AJ — segundo incremento
+Indicadores cliente, coluna de comentários cliente, balão compartilhado inclusive sem não lidas, tarjas por área, alinhamento adicional, modal planejamento e agenda financeira com dados autorizados de invoices in/out. Ainda pendentes: agenda semanal, avatar autorizado, remoção redundância com acesso comprovado, revisão completa de tokens e homologação. Não publicar parcial.

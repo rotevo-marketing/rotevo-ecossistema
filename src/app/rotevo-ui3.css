@@ -1069,3 +1069,8 @@ html[data-rotevo-appearance="dark"] .rv-ui3 {
 .rv-ui3 [data-overview-panel][data-aj-heading=late] h2{color:#A65D0D}
 .rv-ui3 [data-overview-panel][data-aj-heading=approval] h2{color:#826D00}
 @media(max-width:767px){.rv-aj-week-layout{grid-template-columns:minmax(0,1fr)}.rv-ui3 .rv-ui2-topbar .rv-aj-new-plan{min-width:32px;width:32px;padding:0;gap:0}.rv-aj-new-plan-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.rv-ui3 .rv-ui2-topbar>div{min-width:0;max-width:100%;flex-wrap:wrap}.rv-ui3 :is(.rv-ui3-daily-dashboard,.rv-ui3-client-daily-dashboard) .rv-aj-metrics{width:100%;overflow-x:auto}.rv-ui3 :is(.rv41-team-table,.rv41-client-table) thead{position:static!important;width:auto!important;height:auto!important;clip:auto!important;clip-path:none!important;overflow:visible!important;white-space:normal!important}.rv-ui3 :is(.rv41-team-table,.rv41-client-table) td[data-task-column=selection]:has(input:disabled){display:table-cell!important}}
+
+/* AJ-04: override legacy dashboard heading color only on operational headings. */
+.rv-ui3 section[data-overview-panel][data-aj-heading=today]> :first-child h2{color:#0073EA!important}
+.rv-ui3 section[data-overview-panel][data-aj-heading=late]> :first-child h2{color:#A65D0D!important}
+.rv-ui3 section[data-overview-panel][data-aj-heading=approval]> :first-child h2{color:#826D00!important}

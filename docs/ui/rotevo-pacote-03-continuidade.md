@@ -133,3 +133,6 @@ Workflow 47471817114 aprovado integralmente (guard, TypeScript, build). Consolid
 
 ## AJ — primeira homologação visual e correção responsiva
 Workflow 47472608308 falhou em admin-aj-overview 390 (document.scrollWidth > innerWidth). Guard, banco descartável, build e Chromium aprovados. Artefato 15912511986, SHA256 88a1cf9a6dc8ce90d2d099ccd49681042674391e822862e3d1e454d9c80d8d5e, cinco capturas desktop/tablet recuperadas; 1440 e 768 inspecionadas, títulos de área sem cor. Correção proposta: limitar largura dos containers, rolagem interna, botão novo planejamento compacto acessível em mobile, títulos por área. Fotografias adiadas por autorização expressa. Nenhum deployment/migration remota. Necessário revalidar candidato corrigido e recuperar capturas cliente ainda não alcançadas.
+
+## AJ — fechamento direcionado
+Workflows 47473168875 (build) e 47473267826 (visual) aprovados; artefato 15912647822 preservado. Inspeção identificou títulos ainda escuros e ausência de dados de agenda/financeiro. Correção CSS restrita aos títulos operacionais. Validação complementar somente dos três pontos, com dados sintéticos locais. Fotografias adiadas conforme autorização. Sem publicação ou alteração de banco remoto.

@@ -225,3 +225,12 @@ Candidato funcional homologado: 84698955fecf9611ff1adb5d2ed59837baa838dc. GitHub
 - TypeScript, lint focado, 27 testes direcionados e laboratório PostgreSQL adicional aprovados. As seis falhas históricas permanecem documentadas acima e ficaram fora da correção.
 - Procedimento de contingência exercitado em loopback com resposta 503 e sem encaminhamento ao build anterior. A configuração da borda nos domínios reais é parte do preflight autorizado.
 - O candidato fica elegível para avaliação de publicação controlada. A aplicação do SQL definitivo, a conferência de catálogo e backup de produção e a operação de publicação permanecem etapas de autorização separada.
+
+
+## AJ3 • preflight de publicação interrompido pela R05 • 05/12/2026
+
+- GitHub: main em 17199a0e3027a11bc544455ee5cf1b52f54be18f, ancestral direto na comparação do candidato 84698955fecf9611ff1adb5d2ed59837baa838dc. Candidato quatro commits à frente e zero atrás. git.deploymentEnabled=false. Workflow homologado 47575896487 consultado, SUCCESS, sem repetição dos testes.
+- Vercel: produção a0d2947a3d3eb19470fab5ad33c7b92dca85a3a3, deployment dpl_2P7NgwDsNrXrcGcaCCwyLoB2cYcE READY. Os três aliases oficiais app.rotevo.com.br, app.metodoepc.com.br e metodo-epc.vercel.app foram conferidos individualmente e apontam para esse deployment.
+- SQL: blob Git confirmado em 9a7a3d0b3bd8e52f77f5800e790a04e809b62941. Histórico remoto sem directory_lifecycle. Consulta somente de catálogo em transação read-only encontrou as cinco rotinas de base, RLS nas tabelas consultadas e 18 FKs diretas, sendo 12 RESTRICT, cinco CASCADE e uma NO ACTION. Objetos novos da AJ3 ausentes. Storage rotevo-private com acesso público desabilitado.
+- Backup e R05: a evidência histórica de novembro não comprova um ponto atual recuperável nem a proteção dos objetos privados. O painel do Supabase solicitou autenticação para listar os pontos. A API da Vercel negou acesso à configuração ativa do firewall (404) e o painel solicitou autenticação. Sem evidência operacional de isolamento integral dos domínios oficiais e das URLs alternativas da origem, a R05 fica pendente.
+- Decisão: preflight reprovado pelos dois requisitos operacionais ainda sem comprovação. Nenhuma migração aplicada, nenhum avanço de main, nenhuma alteração de borda, nenhum deployment ou promoção. O único registro gravado é documental na branch AJ3. Para retomar, comprovar backup recuperável anterior à mudança, proteção dos arquivos privados e contingência efetiva de borda, então repetir apenas as verificações de drift sujeitas a mudança.

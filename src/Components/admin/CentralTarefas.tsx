@@ -234,7 +234,7 @@ function TaskCenter({projects,onChanged,onOpenContent,onOpenAssignedContent,noti
   }
   return [...rows.values()];
  },[tasks,projects,assignmentSource.rows,approvals,scope]);
- const [inlineAssignment,setInlineAssignment]=useState<{id:string;intent:AssignmentIntent}>();
+ const [inlineAssignment,setInlineAssignment]=useState<{id:string;intent?:AssignmentIntent}>();
  const assignmentDetail=displayTasks.find(item=>keyOf(item)===assignmentKey);
  const selected=tasks.find(x=>x.project.id+":"+x.task.id===detailKey);
  const detailBaseline=useRef("");

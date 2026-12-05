@@ -5,6 +5,10 @@ import {request} from "@/lib/operations/api";
 import {usePortalRefresh} from "@/hooks/usePortalRefresh";
 import {RotevoTablerIcon} from "@/Components/RotevoTablerIcon";
 type Kind="task"|"content"|"assignment";
+let pending:{projectId:string;resourceType:Kind;resourceId:string;expires:number}|null=null;
+export function requestConversationFocus(projectId:string,resourceType:Kind,resourceId:string){pending={projectId,resourceType,resourceId,expires:Date.now()+3000};}
+export function consumeConversationFocus(projectId:string,resourceType:Kind,resourceId:string){if(pending&&pending.expires>=Date.now()&&pending.projectId===projectId&&pending.resourceType===resourceType&&pending.resourceId===resourceId){pending=null;return true;}return false;}
+
 type Count={project_id:string;resource_type:Kind;resource_id:string;unread_count:number};
 const Context=createContext<Count[]>([]);
 export function UnreadConversationProvider({userId,children}:{userId:string|null;children:ReactNode}){
@@ -20,5 +24,5 @@ export function UnreadConversationBadge({projectId,resourceType,resourceId,onOpe
  const label=count+" comentários não lidos";
  const content=<><RotevoTablerIcon name="message-circle" size={15}/><span>{count}</span></>;
  const cls="ml-1 inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-semibold text-[#0058B5] bg-[#E6F0FC]";
- return onOpen?<button type="button" className={cls} aria-label={label+": abrir conversa"} onClick={onOpen}>{content}</button>:<span className={cls} aria-label={label}>{content}</span>;
+ return onOpen?<button type="button" className={cls} aria-label={label+": abrir conversa"} onClick={()=>{requestConversationFocus(projectId,resourceType,resourceId);onOpen();}}>{content}</button>:<span className={cls} aria-label={label}>{content}</span>;
 }

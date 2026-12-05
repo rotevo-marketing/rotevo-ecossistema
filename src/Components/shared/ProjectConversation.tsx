@@ -1,4 +1,5 @@
 "use client";
+import {consumeConversationFocus} from "./UnreadConversations";
 import {usePortalRefresh} from "@/hooks/usePortalRefresh";
 
 
@@ -22,6 +23,7 @@ function ConversationPanel({projectId,resourceType,resourceId,readOnly=false,app
  const messageId=useId();
  const feedRef=useRef<HTMLElement>(null);
  const acknowledged=useRef(new Set<string>());
+ useEffect(()=>{if(!consumeConversationFocus(projectId,resourceType,resourceId))return;const root=feedRef.current;const layout=root?.closest(".rv-record-layout,.rv-ds-journey");if(!layout)return;const buttons=Array.from(layout.querySelectorAll<HTMLButtonElement>("nav button"));const target=buttons.find(button=>["Colaboração","Conversa"].includes(button.textContent?.trim()??"")&&button.getClientRects().length>0);target?.click();const side=Array.from(layout.querySelectorAll<HTMLButtonElement>(".rv-record-collaboration-header button,.rv-journey-views button")).find(button=>button.textContent?.trim()==="Conversa"&&button.getClientRects().length>0);side?.click();},[projectId,resourceType,resourceId]);
  const [messages,setMessages]=useState<Message[]>([]);
  const [body,setBody]=useState("");
  const [loading,setLoading]=useState(true);

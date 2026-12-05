@@ -88,3 +88,6 @@ Gatilho fechado somente avatar circular (iniciais de fallback) e seta, sem nome 
 
 ## P04-02 — candidato inicial
 Proposta SQL não aplicada: contagem integral por destinatário e registro, marcação apenas por IDs de mensagens visíveis. Provider compartilhado, badges nas centrais, calendário e subtarefas; leitura via IntersectionObserver. Preservadas flags e can_view_event_v2. Abertura usa detalhes existentes; foco direto da aba de conversa mobile e cobertura de agrupamentos múltiplos ainda pendentes. Compilação e homologação pendentes. Sem deployment ou SQL remoto.
+
+## P04-03 — candidato inicial
+Central compartilhada em dialog lateral com pesquisa, filtros locais nas 50 notificações recentes, contador global existente e leitura individual. Abas Todas, Com menção (depende dos eventos P04-04), Atribuídas a mim (eventos assignment_changed; classificação definitiva pendente). Indicadores por atribuição nas linhas e Kanban, seleção individual. Foco direto da conversa ainda pendente. Sem SQL remoto, deployment ou homologação. 

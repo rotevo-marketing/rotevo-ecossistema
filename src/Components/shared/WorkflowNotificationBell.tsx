@@ -12,6 +12,7 @@ type Notice={
 };
 type Result={notifications:Notice[];unreadCount:number};
 const label=(n:Notice)=>{
+ if(n.event_type==="mention")return "Você foi mencionado";
  if(n.event_type==="approval_requested")return n.event_phase==="idea"?"Ideia aguardando sua aprovação":"Conteúdo aguardando sua aprovação";
  if(n.event_type==="approval_approved")return "Versão aprovada pelo cliente";
  if(n.event_type==="adjustments_requested")return "Cliente solicitou ajustes";
@@ -25,6 +26,12 @@ const label=(n:Notice)=>{
 /** Feature-gated workflow inbox; navigations are resolved by the authenticated parent. */
 function NotificationInbox({userId,onOpenContent,onOpenTask,onOpenAssignedAction}:{userId:string;onOpenContent?:(projectId:string,resourceId:string)=>void;onOpenTask?:(projectId:string,taskId:string)=>void;onOpenAssignedAction?:(projectId:string,actionId:string)=>void}){
  const [open,setOpen]=useState(false);
+ const [tab,setTab]=useState<"all"|"mentions"|"assigned">("all");
+ const [search,setSearch]=useState("");
+ const [onlyUnread,setOnlyUnread]=useState(false);
+ const dialog=useRef<HTMLDialogElement>(null);
+ const trigger=useRef<HTMLButtonElement>(null);
+ useEffect(()=>{const node=dialog.current;if(!node)return;if(open&&!node.open)node.showModal();else if(!open&&node.open)node.close();},[open]);
  const [loading,setLoading]=useState(false);
  const [notices,setNotices]=useState<Notice[]>([]);
  const [unread,setUnread]=useState(0);
@@ -42,7 +49,7 @@ function NotificationInbox({userId,onOpenContent,onOpenTask,onOpenAssignedAction
   if(authError||!actor.user||actor.user.id!==expected){
    setNotices([]);setUnread(0);setOpen(false);setAvailability("forbidden");setError("Sessão expirada. Entre novamente.");return;
   }
-   const list=await request<Result>("/api/workflow/notifications?limit=30");
+   const list=await request<Result>("/api/workflow/notifications?limit=50");
    if(!isCurrent())return;
    setNotices(list.notifications);setUnread(list.unreadCount);setAvailability("ready");
    setError("");
@@ -69,24 +76,28 @@ function NotificationInbox({userId,onOpenContent,onOpenTask,onOpenAssignedAction
   finally{setLoading(false);}
  }
  usePortalRefresh(refresh,!!userId);
+ const filtered=notices.filter(n=>(!onlyUnread||!n.read_at)&&(tab==="all"||(tab==="mentions"?n.event_type==="mention":n.event_type==="assignment_changed"))&&(!search.trim()||(label(n)+" "+n.project_title).toLocaleLowerCase("pt-BR").includes(search.trim().toLocaleLowerCase("pt-BR"))));
  return <div className="relative">
-  <button type="button" title={error||"Notificações"} aria-label={availability==="error"?"Notificações indisponíveis":availability==="forbidden"?"Notificações não habilitadas":unread>0?"Notificações: "+unread+" não lidas":"Notificações"} aria-haspopup="dialog" aria-expanded={open}
+  <button ref={trigger} type="button" title={error||"Notificações"} aria-label={availability==="error"?"Notificações indisponíveis":availability==="forbidden"?"Notificações não habilitadas":unread>0?"Notificações: "+unread+" não lidas":"Notificações"} aria-haspopup="dialog" aria-expanded={open}
    onClick={()=>{setOpen(v=>!v);if(!open)void refresh();}}
    className="relative inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-[#525B70] hover:bg-[#F5F3FF] focus-visible:outline-2 focus-visible:outline-[#6D35F5]">
    <RotevoTablerIcon name="bell" size={19} stroke={1.65}/>
    {(availability==="error"||availability==="forbidden")&&<span aria-hidden="true" className="absolute -right-1 -top-1 rounded-full bg-[#A83E3E] px-1 text-[10px] text-white">!</span>}
    {unread>0&&<span data-rv-tone="violet" aria-hidden="true" className="absolute -right-1 -top-1 rounded-full bg-[#6D35F5] px-1 text-[10px] font-semibold leading-4 text-white">{unread>9?"9+":unread}</span>}
   </button>
-  {open&&<section role="dialog" aria-label="Central de notificações" className="absolute right-0 z-50 mt-2 w-[min(350px,90vw)] rounded-xl border border-[#E3E7F0] bg-white p-3 shadow-xl">
+  <dialog ref={dialog} aria-label="Central de notificações" onCancel={()=>setOpen(false)} onClose={()=>{setOpen(false);trigger.current?.focus();}} className="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-dvh w-[min(440px,100vw)] max-w-none border-l border-[#E3E7F0] bg-white p-4 shadow-xl backdrop:bg-[#090D1C]/25">
    <div className="flex items-center justify-between border-b border-[#EFF1F5] pb-2">
     <h3 className="text-sm font-semibold text-[#30394A]">Notificações</h3>
     <button type="button" onClick={()=>setOpen(false)} className="cursor-pointer px-2 py-1 text-xs text-[#697386]">Fechar</button>
    </div>
+   <div role="group" aria-label="Tipos de notificações" className="my-3 flex flex-wrap gap-1">{([["all","Todas"],["mentions","Com menção"],["assigned","Atribuídas a mim"]] as const).map(([id,title])=><button key={id} type="button" aria-pressed={tab===id} onClick={()=>setTab(id)} className={"rounded px-2 py-2 text-xs "+(tab===id?"bg-[#E6F0FC] text-[#0058B5] font-semibold":"text-[#525B70]")}>{title}</button>)}</div>
+   <div className="flex flex-wrap items-center gap-2"><input type="search" aria-label="Pesquisar notificações recentes" placeholder="Pesquisar..." value={search} onChange={e=>setSearch(e.target.value)} className="min-w-0 flex-1 rounded border px-2 py-2 text-sm"/><label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={onlyUnread} onChange={e=>setOnlyUnread(e.target.checked)}/>Não lidas</label></div>
+   <p className="mt-2 text-xs text-[#697386]">Exibindo até 50 notificações recentes. Filtros aplicados a esta lista.</p>
    {error&&<p role="alert" className="mt-2 text-xs text-[#A83E3E]">{error}</p>}
    {availability==="loading"&&<p role="status" className="py-3 text-xs">Carregando notificações...</p>}
    {availability==="error"&&<button type="button" className="my-2 rounded border px-3 py-2 text-xs" onClick={()=>void refresh()}>Tentar novamente</button>}
-   <ol className="max-h-[360px] overflow-y-auto">
-    {notices.map(n=><li key={n.notification_id} className="border-b border-[#EFF1F5] py-3 last:border-0">
+   <ol className="max-h-[calc(100dvh-240px)] overflow-y-auto">
+    {filtered.map(n=><li key={n.notification_id} className="border-b border-[#EFF1F5] py-3 last:border-0">
      <p className="text-xs font-semibold text-[#344056]">{label(n)}{!n.read_at&&<span className="ml-2 inline-block h-1.5 w-1.5 rounded-full bg-[#6D35F5]" aria-label="Não lida"/>}</p>
      <p className="mt-1 truncate text-xs text-[#697386]">{n.project_title}</p>
      <p className="mt-1 text-[11px] text-[#8B95A5]">{new Date(n.occurred_at).toLocaleString("pt-BR")}</p>
@@ -96,9 +107,9 @@ function NotificationInbox({userId,onOpenContent,onOpenTask,onOpenAssignedAction
      </button>}
     </li>)}
    </ol>
-   {!notices.length&&!error&&availability==="ready"&&<p className="py-6 text-center text-xs text-[#697386]">Nenhuma notificação disponível.</p>}
+   {!filtered.length&&!error&&availability==="ready"&&<p className="py-6 text-center text-xs text-[#697386]">Nenhuma notificação nesta seleção.</p>}
    <p className="border-t border-[#EFF1F5] pt-2 text-[11px] text-[#8B95A5]">Marcar como lida não encerra uma pendência. O acesso ao item será validado novamente.</p>
-  </section>}
+  </dialog>
  </div>;
 }
 

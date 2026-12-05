@@ -136,3 +136,6 @@ Workflow 47472608308 falhou em admin-aj-overview 390 (document.scrollWidth > inn
 
 ## AJ — fechamento direcionado
 Workflows 47473168875 (build) e 47473267826 (visual) aprovados; artefato 15912647822 preservado. Inspeção identificou títulos ainda escuros e ausência de dados de agenda/financeiro. Correção CSS restrita aos títulos operacionais. Validação complementar somente dos três pontos, com dados sintéticos locais. Fotografias adiadas conforme autorização. Sem publicação ou alteração de banco remoto.
+
+## AJ-04.1 / AJ-09 — paleta operacional definitiva
+Aprovação expressa: tarjas azul #0073EA, laranja #FDAB3D, amarelo #FFCB00; textos escuros #323338 para contraste em laranja/amarelo; eliminação do mostarda e laranjas escuros dos agrupamentos. Tokens CSS centralizados, ajustes na Central de Tarefas. Workflow 47474010859 terminou com falha; homologações anteriores preservadas. Nova validação cromática e resolução da falha complementar necessárias antes do único deployment autorizado. Sem SQL remoto ou deployment.

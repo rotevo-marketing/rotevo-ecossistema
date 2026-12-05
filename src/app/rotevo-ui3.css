@@ -743,6 +743,8 @@ html[data-rotevo-appearance="dark"] .rv-ui3 {
  --rv3-green:#4ade80;
  --rv3-yellow:#facc15;
  --rv3-orange:#FDAB3D;
+ --rv3-approval:#FFCB00;
+ --rv3-operational-ink:#323338;
  --rv3-rose:#fb7185;
  --rv3-violet:#bca6ff;
  --rv3-divider:#36363a;
@@ -1045,7 +1047,7 @@ html[data-rotevo-appearance="dark"] .rv-ui3 {
 /* AJ shared tables */
 .rv-aj-conversation{position:relative;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;vertical-align:middle;}
 .rv-aj-conversation-count{position:absolute;right:0;bottom:0;background:#0073ea;color:white;border-radius:999px;font-size:10px;line-height:14px;min-width:14px;text-align:center;border:1px solid white;}
-[data-aj-area=today]{--rv-aj-area:#0073ea;}[data-aj-area=late]{--rv-aj-area:#c47716;}[data-aj-area=approval]{--rv-aj-area:#b29a19;}
+[data-aj-area=today]{--rv-aj-area:#0073ea;}[data-aj-area=late]{--rv-aj-area:var(--rv3-orange,#FDAB3D);}[data-aj-area=approval]{--rv-aj-area:var(--rv3-approval,#FFCB00);}
 [data-aj-area]:not([data-aj-area=general]) .rv41-group button{color:var(--rv-aj-area);}
 [data-aj-area]:not([data-aj-area=general]) tbody tr:not(.rv41-group)>td:first-child{border-left:4px solid var(--rv-aj-area);}
 .rv41-client-table th,.rv41-team-table th{height:36px;white-space:nowrap;text-align:center;border-right:1px solid #d0d4e4;}
@@ -1066,11 +1068,14 @@ html[data-rotevo-appearance="dark"] .rv-ui3 {
 .rv-aj-week-layout>.overflow-x-auto{min-width:0;overflow-x:auto}
 .rv-ui3 :is(.rv41-team-table,.rv41-client-table){overflow-x:auto!important;position:relative}
 .rv-ui3 [data-overview-panel][data-aj-heading=today] h2{color:#0073EA}
-.rv-ui3 [data-overview-panel][data-aj-heading=late] h2{color:#A65D0D}
-.rv-ui3 [data-overview-panel][data-aj-heading=approval] h2{color:#826D00}
+.rv-ui3 [data-overview-panel][data-aj-heading=late] h2{color:var(--rv3-operational-ink,#323338)}
+.rv-ui3 [data-overview-panel][data-aj-heading=approval] h2{color:var(--rv3-operational-ink,#323338)}
 @media(max-width:767px){.rv-aj-week-layout{grid-template-columns:minmax(0,1fr)}.rv-ui3 .rv-ui2-topbar .rv-aj-new-plan{min-width:32px;width:32px;padding:0;gap:0}.rv-aj-new-plan-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.rv-ui3 .rv-ui2-topbar>div{min-width:0;max-width:100%;flex-wrap:wrap}.rv-ui3 :is(.rv-ui3-daily-dashboard,.rv-ui3-client-daily-dashboard) .rv-aj-metrics{width:100%;overflow-x:auto}.rv-ui3 :is(.rv41-team-table,.rv41-client-table) thead{position:static!important;width:auto!important;height:auto!important;clip:auto!important;clip-path:none!important;overflow:visible!important;white-space:normal!important}.rv-ui3 :is(.rv41-team-table,.rv41-client-table) td[data-task-column=selection]:has(input:disabled){display:table-cell!important}}
 
 /* AJ-04: override legacy dashboard heading color only on operational headings. */
 .rv-ui3 section[data-overview-panel][data-aj-heading=today]> :first-child h2{color:#0073EA!important}
-.rv-ui3 section[data-overview-panel][data-aj-heading=late]> :first-child h2{color:#A65D0D!important}
-.rv-ui3 section[data-overview-panel][data-aj-heading=approval]> :first-child h2{color:#826D00!important}
+.rv-ui3 section[data-overview-panel][data-aj-heading=late]> :first-child h2{color:var(--rv3-operational-ink,#323338)!important}
+.rv-ui3 section[data-overview-panel][data-aj-heading=approval]> :first-child h2{color:var(--rv3-operational-ink,#323338)!important}
+
+/* AJ-04.1: saturated group accents; readable neutral foreground. */
+.rv-ui3 [data-aj-area=late] .rv41-group button,.rv-ui3 [data-aj-area=approval] .rv41-group button{color:var(--rv3-operational-ink,#323338)!important}

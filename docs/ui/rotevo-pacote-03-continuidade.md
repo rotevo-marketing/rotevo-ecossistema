@@ -130,3 +130,6 @@ Workflow 47471610952: guard e npm ci aprovados; TypeScript falhou exclusivamente
 
 ## AJ — quinto incremento
 Workflow 47471817114 aprovado integralmente (guard, TypeScript, build). Consolidação visual das aprovações: fila de revisão acessível por botão expansível dentro da área, preservando RPC e contagem autorizada; contador agrega aprovações editoriais/documentais e entregas somente quando ambas fontes confirmadas. Token correction_requested alterado para âmbar suave #FFD58A. Notificações com ícones contextuais; identificação de autor e fotografia continuam pendentes porque RPC atual não fornece ator autorizado. Não foi ampliado acesso a perfis. Necessária validação do novo código e inspeção visual; não publicar parcial.
+
+## AJ — autorização de exceção e homologação visual
+Responsável autorizou adiar exclusivamente fotografias dos autores; ícones contextuais preservados. Workflow 47472218435 concluído com sucesso para e0e67e0223fee1b7d78da6cff1e8202a3c709aa8. Homologação visual isolada em branch test/rotevo-aj-visual, sem alterações de código produtivo, SQL remoto ou deployment. Evidências ainda não inspecionadas. Publicação condicionada a aprovação visual e funcional dos demais ajustes.

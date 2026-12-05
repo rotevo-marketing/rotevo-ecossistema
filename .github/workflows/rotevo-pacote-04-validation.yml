@@ -26,7 +26,8 @@ jobs:
       - name: Guard baseline
         run: |
           git merge-base --is-ancestor e5966b902197fe0271b7083908c4d327598e3886 HEAD
-          git diff --exit-code e5966b902197fe0271b7083908c4d327598e3886 HEAD -- vercel.json package.json package-lock.json supabase
+          git diff --exit-code e5966b902197fe0271b7083908c4d327598e3886 HEAD -- vercel.json package.json package-lock.json supabase ':(exclude)supabase/migrations/20261205015504_p04_integrated_communication.sql'
+          test "$(git hash-object supabase/migrations/20261205015504_p04_integrated_communication.sql)" = 'ce7f83d9e5cc20b4e29505a8e0496225a2d3d66e'
           node -e 'require("node:assert/strict").equal(require("./vercel.json").git.deploymentEnabled,false)'
       - name: Reuse approved build only when inputs are identical
         id: build_inputs
@@ -65,7 +66,7 @@ jobs:
           cd "$GITHUB_WORKSPACE"
           node scripts/security/ui3-portals-ci-prepare.mjs "$RUNNER_TEMP/p04-local" --responsibility-journey
           cp supabase/migrations/20261205005702_p03_client_subtask_metadata.sql "$RUNNER_TEMP/p04-local/supabase/migrations/"
-          cp docs/security/sql/ui3-p04-integrated-PROPOSAL-ONLY.sql "$RUNNER_TEMP/p04-local/supabase/migrations/20261205010000_p04_lab.sql"
+          cp supabase/migrations/20261205015504_p04_integrated_communication.sql "$RUNNER_TEMP/p04-local/supabase/migrations/"
           test ! -f "$RUNNER_TEMP/p04-local/supabase/.temp/project-ref"
       - name: Validate only P04 in local database
         run: |

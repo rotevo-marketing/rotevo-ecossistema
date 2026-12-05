@@ -31,3 +31,50 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npx --no-install tsc --noEmit
       - run: npm run build
+  sql-p04:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.121.0
+      - name: Prepare detached P04 lab
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/p04-local"
+          cd "$RUNNER_TEMP/p04-local"
+          supabase init --yes
+          cd "$GITHUB_WORKSPACE"
+          node scripts/security/ui3-portals-ci-prepare.mjs "$RUNNER_TEMP/p04-local" --responsibility-journey
+          cp supabase/migrations/20261205005702_p03_client_subtask_metadata.sql "$RUNNER_TEMP/p04-local/supabase/migrations/"
+          cp docs/security/sql/ui3-p04-integrated-PROPOSAL-ONLY.sql "$RUNNER_TEMP/p04-local/supabase/migrations/20261205010000_p04_lab.sql"
+          test ! -f "$RUNNER_TEMP/p04-local/supabase/.temp/project-ref"
+      - name: Validate only P04 in local database
+        run: |
+          set -euo pipefail
+          unset SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD
+          cd "$RUNNER_TEMP/p04-local"
+          test ! -f supabase/.temp/project-ref
+          supabase start --exclude studio,mailpit,imgproxy,realtime,postgres-meta,edge-runtime,logflare,vector,supavisor
+          supabase status -o env > "$RUNNER_TEMP/p04-local.env"
+          set +x
+          set -a
+          . "$RUNNER_TEMP/p04-local.env"
+          set +a
+          test "$API_URL" = 'http://127.0.0.1:54321'
+          cd "$GITHUB_WORKSPACE"
+          node scripts/security/ui3-p04-isolated.mjs
+      - name: Stop disposable services
+        if: always()
+        run: |
+          if [ -d "$RUNNER_TEMP/p04-local/supabase" ]; then
+            cd "$RUNNER_TEMP/p04-local"
+            supabase stop --no-backup || true
+          fi

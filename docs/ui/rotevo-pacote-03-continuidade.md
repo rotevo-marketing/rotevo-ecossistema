@@ -100,3 +100,6 @@ Editor mantém menções em chips, serializando marcadores somente no envio. Pes
 
 ## P04 — fechamento técnico
 Seleção de menções sem histórico derivada da autorização atual: responsabilidade formal com client_action_journey_access, destinatários restritos ao público efetivo de notificações; tarefa/conteúdo compartilhados com escopo de projeto, módulos e vínculos. Correção da validação de IDs legados e limiar de leitura efetiva. Workflow P04 exclusivo de compilação TypeScript e build sem deploy, com guard de dependências e supabase em relação à base P03. SQL integrado permanece proposta; execução isolada e homologação visual pendentes. Nenhuma alteração em produção.
+
+## P04 — homologação incremental
+Workflow 47460777567: guard, npm ci e TypeScript aprovados; build falhou em seletor exclusivamente global de TaskCenterCells.module.css linha 78. Regra transferida para CSS global com mesmo escopo. Novo job descartável P04 prepara dependências P03 sem repetir seus testes, instala proposta integrada e valida candidatos sem histórico, classificação, contagem, leitura e isolamento com contas sintéticas. Resultados pendentes. Sem SQL remoto ou deployment.

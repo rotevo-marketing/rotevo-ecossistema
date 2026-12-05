@@ -1015,3 +1015,6 @@ html[data-rotevo-appearance="dark"] .rv-ui3 {
  .rv41-client-table td[data-task-column="status"], .rv41-team-table td[data-task-column="status"] { height: auto; margin: 3px; }
  .rv41-client-table .rv41-group, .rv41-team-table tr:has(td[colspan]) { padding: 0; }
 }
+
+/* P03 table alignment: global table selectors belong in the global stylesheet. */
+.rv-p03-dense td:is([data-task-column="owner"],[data-task-column="project"]) { vertical-align:middle; text-align:center; }

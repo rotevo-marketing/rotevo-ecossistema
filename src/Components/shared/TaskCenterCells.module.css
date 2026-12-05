@@ -75,7 +75,6 @@
 :global(.rv-p03-dense) :global(td[data-task-column="status"]) > .cell > .value { justify-content:center; text-align:center; }
 :global(.rv-p03-dense) :global(td[data-task-column="priority"]) > .cell > .value { justify-content:flex-start; }
 :global(.rv-p03-dense) :global(td[data-task-column="status"],td[data-task-column="priority"]) > .cell > .value > span { min-width:0; overflow-wrap:anywhere; }
-:global(.rv-p03-dense) :global(td[data-task-column="owner"],td[data-task-column="project"]) { vertical-align:middle; text-align:center; }
 @media(max-width:767px){
  :global(.rv-p03-dense) :global(td[data-task-column="status"],td[data-task-column="priority"]) > .cell > .value {min-height:38px;}
 }

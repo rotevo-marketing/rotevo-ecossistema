@@ -102,15 +102,16 @@ function NotificationInbox({userId,onOpenContent,onOpenTask,onOpenAssignedAction
    {availability==="loading"&&<p role="status" className="py-3 text-xs">Carregando notificações...</p>}
    {availability==="error"&&<button type="button" className="my-2 rounded border px-3 py-2 text-xs" onClick={()=>void refresh()}>Tentar novamente</button>}
    <ol className="max-h-[calc(100dvh-240px)] overflow-y-auto">
-    {filtered.map(n=><li key={n.notification_id} className={"mb-1 rounded p-3 flex gap-3 "+(n.read_at?"bg-white":"bg-[#EDF5FF]")}>
-     <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#E4EAF3] text-[#525B70]"><RotevoTablerIcon name={n.is_mention||n.event_type==="message_sent"?"message-circle":n.event_type==="assignment_changed"?"user-check":"checklist"} size={18}/></span><div className="min-w-0 flex-1"><p className="text-xs font-semibold text-[#344056]">{label(n)}{!n.read_at&&<span className="ml-2 inline-block h-1.5 w-1.5 rounded-full bg-[#0073EA]" aria-label="Não lida"/>}</p>
-     <p className="mt-1 truncate text-xs text-[#697386]">{n.project_title}</p>
-     <p className="mt-1 text-[11px] text-[#8B95A5]">{new Date(n.occurred_at).toLocaleString("pt-BR")}</p>
-     {(n.action_id?onOpenAssignedAction:(n.event_phase==="task"?onOpenTask:onOpenContent))&&n.project_id&&(n.action_id||n.resource_id)&&<button type="button" onClick={()=>{if(n.event_type==="message_sent")requestConversationFocus(n.project_id,n.action_id?"assignment":n.event_phase==="task"?"task":"content",n.action_id||n.resource_id);setOpen(false);if(n.action_id)onOpenAssignedAction?.(n.project_id,n.action_id);else if(n.event_phase==="task")onOpenTask?.(n.project_id,n.resource_id);else onOpenContent?.(n.project_id,n.resource_id);}} className="mt-2 mr-3 inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-[#0058B5] focus-visible:outline-2 focus-visible:outline-[#0073EA]"><RotevoTablerIcon name="external-link" size={14} stroke={1.6}/> {n.action_id?"Ver atribuição":n.event_phase==="task"?"Ver tarefa":"Ver conteúdo"}</button>}
-     {!n.read_at&&<button type="button" disabled={loading} onClick={()=>void read(n)} className="mt-2 inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-[#0058B5] disabled:opacity-50">
-      <RotevoTablerIcon name="check" size={14} stroke={1.6}/> Marcar como lida
-     </button>}
-    </div></li>)}
+    {filtered.map(n=>{const destination=n.action_id?onOpenAssignedAction:n.event_phase==="task"?onOpenTask:onOpenContent;const canOpen=!!destination&&!!n.project_id&&!!(n.action_id||n.resource_id);
+     const navigate=()=>{if(!canOpen)return;if(n.event_type==="message_sent"||n.is_mention)requestConversationFocus(n.project_id,n.action_id?"assignment":n.event_phase==="task"?"task":"content",n.action_id||n.resource_id);setOpen(false);if(n.action_id)onOpenAssignedAction?.(n.project_id,n.action_id);else if(n.event_phase==="task")onOpenTask?.(n.project_id,n.resource_id);else onOpenContent?.(n.project_id,n.resource_id);};
+     return <li key={n.notification_id} className={"group relative mb-1 flex items-start gap-2 rounded "+(n.read_at?"bg-white":"bg-[#D7E9FC]")}>
+      <button type="button" disabled={!canOpen} onClick={navigate} className="min-w-0 flex-1 p-3 text-left disabled:cursor-default focus-visible:outline-2 focus-visible:outline-[#0073EA]">
+       <span className="block text-sm font-medium text-[#323338]">{label(n)}</span>
+       <span className="mt-1 block text-xs text-[#676879]">{n.project_title}</span>
+       <span className="mt-1 block text-xs text-[#676879]">{new Date(n.occurred_at).toLocaleString("pt-BR")}</span>
+      </button>
+      {!n.read_at&&<button type="button" disabled={loading} title="Marcar como lida" aria-label="Marcar como lida" onClick={()=>void read(n)} className="m-2 rounded p-2 text-[#0058B5] hover:bg-white focus-visible:outline-2 focus-visible:outline-[#0073EA]"><RotevoTablerIcon name="check" size={17}/></button>}
+     </li>;})}
    </ol>
    {more&&<button type="button" disabled={pageBusy} onClick={()=>void loadMore()} className="my-2 rounded border px-3 py-2 text-xs">{pageBusy?"Carregando...":"Carregar mais"}</button>}
    {!filtered.length&&!error&&availability==="ready"&&<p className="py-6 text-center text-xs text-[#697386]">Nenhuma notificação nesta seleção.</p>}

@@ -10,6 +10,7 @@ export function OperationalMetric({title,icon,color,value,href,onClick,compact,e
  const unavailable=value==="-"||value==="—";
  const props={
   className:"rv-ds-metric "+(compact?"rv-overview-metric-compact":""),
+  "data-aj-metric":href&&/-(today|overdue|approvals)$/.test(href)?href.split("-").pop():undefined,
   "data-emphasized":emphasized&&!unavailable&&value!==0?"true":undefined,
   style:{"--rv-metric-accent":color} as CSSProperties
  };

@@ -1079,3 +1079,15 @@ html[data-rotevo-appearance="dark"] .rv-ui3 {
 
 /* AJ-04.1: saturated group accents; readable neutral foreground. */
 .rv-ui3 [data-aj-area=late] .rv41-group button,.rv-ui3 [data-aj-area=approval] .rv41-group button{color:var(--rv3-operational-ink,#323338)!important}
+
+/* Second assisted refinement round: scoped shared accents and continuous rails. */
+.rv-ui3 [data-aj-heading=today],.rv-ui3 [data-aj-metric=today]{--rv-aj-accent:#0073EA}
+.rv-ui3 [data-aj-heading=late],.rv-ui3 [data-aj-metric=overdue]{--rv-aj-accent:var(--rv3-orange,#FDAB3D)}
+.rv-ui3 [data-aj-heading=approval],.rv-ui3 [data-aj-metric=approvals]{--rv-aj-accent:var(--rv3-approval,#FFCB00)}
+.rv-ui3 section[data-overview-panel][data-aj-heading]:not([data-aj-heading=general]) h2,
+.rv-ui3 section[data-overview-panel][data-aj-heading]:not([data-aj-heading=general])> :first-child h2{color:var(--rv-aj-accent)!important}
+.rv-ui3 .rv-aj-metrics [data-aj-metric] :is(.rv-overview-metric-icon,.rv-overview-metric-label,.rv-overview-metric-copy strong){color:var(--rv-aj-accent)!important}
+.rv-ui3 [data-aj-area]:not([data-aj-area=general]) tbody tr.rv41-group>td:first-child{border-left:4px solid var(--rv-aj-area)!important}
+.rv-ui3 [data-aj-area]:not([data-aj-area=general]) .rv41-group button{border-left:0!important}
+.rv-ui3 th[aria-label="Comentários"]{text-align:center!important;width:48px}
+.rv-ui3 th[aria-label="Comentários"] svg{display:inline-block;vertical-align:middle;color:#676879}

@@ -26,8 +26,7 @@ create index directory_lifecycle_events_record on public.directory_lifecycle_eve
 create function public.rotevo_directory_delete_guard()
 returns trigger language plpgsql set search_path = '' as $$
 begin
-  if current_setting('rotevo.directory_purge', true) is distinct from tg_relid::text or old.trashed_at is null
-     or clock_timestamp() < old.trashed_at + interval '720 hours' then
+  if current_setting('rotevo.directory_purge', true) is distinct from tg_relid::text or old.trashed_at is null then
     raise exception using errcode = '42501', message = 'Only the directory lifecycle may purge this record';
   end if;
   return old;
@@ -46,7 +45,7 @@ create policy directory_projects_not_trashed on public.planning_projects as rest
 revoke delete on public.clients, public.planning_projects from anon, authenticated;
 
 create function public.rotevo_directory_lifecycle(
-  p_actor uuid, p_kind text, p_id uuid, p_action text, p_expected timestamptz
+  p_actor uuid, p_kind text, p_id uuid, p_action text, p_expected timestamptz, p_confirm_purge boolean default false
 ) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -85,7 +84,7 @@ begin
   changed_at := clock_timestamp();
 
   if p_action = 'purge' then
-    if removed_at is null or changed_at < removed_at + interval '720 hours' then raise exception 'Retention is still active'; end if;
+    if removed_at is null or p_confirm_purge is distinct from true then raise exception 'Purge requires trash and explicit confirmation'; end if;
 
     -- Check all inbound constraints, including CASCADE and NO ACTION, in every schema.
     -- A root row lock blocks concurrent FK inserts until this transaction finishes.
@@ -151,8 +150,8 @@ begin
 end;
 $$;
 
-revoke all on function public.rotevo_directory_lifecycle(uuid,text,uuid,text,timestamptz) from public, anon, authenticated;
-grant execute on function public.rotevo_directory_lifecycle(uuid,text,uuid,text,timestamptz) to service_role;
+revoke all on function public.rotevo_directory_lifecycle(uuid,text,uuid,text,timestamptz,boolean) from public, anon, authenticated;
+grant execute on function public.rotevo_directory_lifecycle(uuid,text,uuid,text,timestamptz,boolean) to service_role;
 
 -- A new company and its draft commit together. Existing company selection takes
 -- the same row lock as lifecycle transitions before the planning is inserted.
@@ -185,5 +184,96 @@ $$;
 
 revoke all on function public.rotevo_create_v5_draft(uuid,text,text,text,text,text,jsonb) from public, anon, authenticated;
 grant execute on function public.rotevo_create_v5_draft(uuid,text,text,text,text,text,jsonb) to service_role;
+
+
+-- Availability gates reuse the operational permission functions already called
+-- by direct PostgREST readers, preserving their existing tenant/assignment rules.
+create function rotevo_operations.directory_client_open(p_client uuid)
+returns boolean language sql stable security definer set search_path='' as $$
+ select exists(select 1 from public.clients c where c.id=p_client and c.status<>'archived' and c.trashed_at is null);
+$$;
+revoke all on function rotevo_operations.directory_client_open(uuid) from public,anon,authenticated;
+grant execute on function rotevo_operations.directory_client_open(uuid) to authenticated;
+
+create policy directory_active_project_read on public.planning_projects as restrictive for select to authenticated
+ using (status<>'archived' and (
+  not exists(select 1 from public.profiles u where u.id=(select auth.uid()) and u.role='client')
+  or rotevo_operations.directory_client_open(client_id)
+ ));
+create policy directory_open_client_workspace on public.client_workspaces as restrictive for select to authenticated
+ using (rotevo_operations.directory_client_open(client_id));
+
+alter function rotevo_operations.can_read_project(uuid) rename to can_read_project_before_directory;
+revoke all on function rotevo_operations.can_read_project_before_directory(uuid) from public,anon,authenticated,service_role;
+grant execute on function rotevo_operations.can_read_project_before_directory(uuid) to authenticated,service_role;
+create function rotevo_operations.can_read_project(p_project uuid)
+returns boolean language sql stable security definer set search_path='' as $$
+ select exists(select 1 from public.planning_projects p join public.profiles u on u.id=auth.uid()
+ where p.id=p_project and p.trashed_at is null and p.status<>'archived'
+   and (u.role<>'client' or rotevo_operations.directory_client_open(p.client_id)))
+ and rotevo_operations.can_read_project_before_directory(p_project);
+$$;
+revoke all on function rotevo_operations.can_read_project(uuid) from public,anon;
+grant execute on function rotevo_operations.can_read_project(uuid) to authenticated,service_role;
+
+create policy directory_open_editorial_project on public.editorial_approvals as restrictive for select to authenticated
+ using (rotevo_operations.can_read_project(project_id));
+create policy directory_open_editorial_idea_project on public.editorial_idea_approvals as restrictive for select to authenticated
+ using (rotevo_operations.can_read_project(project_id));
+
+alter function rotevo_workflow.client_action_journey_access(uuid,text,boolean) rename to client_action_journey_access_before_directory;
+create function rotevo_workflow.client_action_journey_access(p_id uuid,p_role text,p_write boolean)
+returns rotevo_workflow.client_action_assignments language plpgsql set search_path='' as $$
+declare a rotevo_workflow.client_action_assignments;
+begin
+ a := rotevo_workflow.client_action_journey_access_before_directory(p_id,p_role,p_write);
+ if not exists(select 1 from public.planning_projects p where p.id=a.project_id and p.status<>'archived'
+   and p.trashed_at is null and rotevo_operations.directory_client_open(p.client_id))
+ then raise insufficient_privilege; end if;
+ return a;
+end;
+$$;
+revoke all on function rotevo_workflow.client_action_journey_access(uuid,text,boolean) from public,anon,authenticated;
+
+alter function rotevo_workflow.can_view_event_v2(uuid,uuid) rename to can_view_event_before_directory;
+create function rotevo_workflow.can_view_event_v2(p_user uuid,p_event uuid)
+returns boolean language sql stable security definer set search_path='' as $$
+ select exists(select 1 from rotevo_workflow.operational_events e
+   join public.planning_projects p on p.id=e.project_id join public.profiles u on u.id=p_user
+   where e.id=p_event and p.status<>'archived' and p.trashed_at is null
+   and (u.role<>'client' or rotevo_operations.directory_client_open(p.client_id)))
+ and rotevo_workflow.can_view_event_before_directory(p_user,p_event);
+$$;
+revoke all on function rotevo_workflow.can_view_event_v2(uuid,uuid) from public,anon,authenticated;
+
+alter function rotevo_finance.client_snapshot() rename to client_snapshot_before_directory;
+revoke all on function rotevo_finance.client_snapshot_before_directory() from public,anon,authenticated;
+create function rotevo_finance.client_snapshot()
+returns jsonb language plpgsql stable security definer set search_path='' as $$
+begin
+ if not exists(select 1 from public.profiles p where p.id=auth.uid() and p.role='client'
+   and rotevo_operations.directory_client_open(p.client_id)) then raise insufficient_privilege; end if;
+ return rotevo_finance.client_snapshot_before_directory();
+end;
+$$;
+revoke all on function rotevo_finance.client_snapshot() from public,anon;
+grant execute on function rotevo_finance.client_snapshot() to authenticated;
+
+
+alter function public.rotevo_client_action_list(uuid) set schema rotevo_workflow;
+alter function rotevo_workflow.rotevo_client_action_list(uuid) rename to client_action_list_before_directory;
+revoke all on function rotevo_workflow.client_action_list_before_directory(uuid) from public,anon,authenticated;
+create function public.rotevo_client_action_list(p_project_id uuid)
+returns jsonb language plpgsql security definer set search_path='' as $$
+begin
+ if not exists(select 1 from public.planning_projects p where p.id=p_project_id
+   and p.status<>'archived' and p.trashed_at is null
+   and rotevo_operations.directory_client_open(p.client_id))
+ then raise insufficient_privilege; end if;
+ return rotevo_workflow.client_action_list_before_directory(p_project_id);
+end;
+$$;
+revoke all on function public.rotevo_client_action_list(uuid) from public,anon;
+grant execute on function public.rotevo_client_action_list(uuid) to authenticated;
 
 commit;

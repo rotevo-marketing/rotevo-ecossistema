@@ -40,7 +40,7 @@ export async function GET(req:NextRequest){
   }
  }
  let query=admin.from("planning_projects")
-   .select("id,title,slug,description,status,created_at,updated_at,data,clients(id,name,slug,cover_image_url)").is("trashed_at", null);
+   .select("id,title,slug,description,status,created_at,updated_at,data,clients(id,name,slug,cover_image_url)").is("trashed_at", null).neq("status","archived");
  if(allowedProjectIds!==null)query=query.in("id",allowedProjectIds);
  const {data:projects,error:projectsError}=await query.order("updated_at",{ascending:false});
  if(projectsError)return fail(503);

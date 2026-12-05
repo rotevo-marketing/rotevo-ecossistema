@@ -2,22 +2,23 @@
 
 import {useEffect, useId, useRef, useState, type ReactNode} from "react";
 import {createPortal} from "react-dom";
-import {RotevoTablerIcon} from "@/Components/RotevoTablerIcon";
+import {RotevoTablerIcon, type RotevoIconName} from "@/Components/RotevoTablerIcon";
 
 export const fieldClass = "min-h-9 min-w-0 rounded-md border border-[#DDE1EA] bg-white px-3 text-sm";
 export const actionClass = "flex w-full items-center gap-2 rounded px-3 py-2 text-left text-sm hover:bg-[#F6F7FB] focus-visible:bg-[#E8F2FF] disabled:opacity-50";
 export const tableClass = "min-w-[620px] w-full text-left text-sm [&_th]:bg-[#F6F7FB] [&_th]:font-semibold [&_td]:border-t [&_td]:border-[#E3E6ED] [&_:is(td,th)]:px-3 [&_:is(td,th)]:py-2 [&_tbody_tr:hover]:bg-[#FAFBFE]";
 
 export function DirectoryMetrics({items, selected, onSelect}: {
-  items: {id: string; label: string; value: number | string}[];
+  items: {id: string; label: string; value: number | string; icon?:RotevoIconName; tone?:string}[];
   selected: string;
   onSelect: (value: string) => void;
 }) {
   return <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap" role="group" aria-label="Indicadores e filtros">
     {items.map(item => <button key={item.id} type="button" aria-pressed={selected === item.id}
       onClick={() => onSelect(item.id)}
-      className="min-h-12 rounded-md border border-[#E3E6ED] bg-white px-3 py-1.5 text-left hover:bg-[#F6F7FB] aria-pressed:border-[#0073EA] sm:min-w-32">
-      <strong className="mr-2 text-base tabular-nums">{item.value}</strong><span className="text-xs text-[#525B70]">{item.label}</span>
+      className="flex min-h-12 items-center gap-2 rounded-md border border-[#E3E6ED] border-l-[3px] bg-white px-3 py-1.5 text-left hover:bg-[#F6F7FB] aria-pressed:outline aria-pressed:outline-[#0073EA] sm:min-w-32" style={{borderLeftColor:item.tone}}>
+      {item.icon&&<RotevoTablerIcon name={item.icon} size={16} className="shrink-0"/>}
+      <span><strong className="mr-2 text-base tabular-nums">{item.value}</strong><span className="text-xs text-[#525B70]">{item.label}</span></span>
     </button>)}
   </div>;
 }

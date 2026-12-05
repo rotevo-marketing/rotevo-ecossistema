@@ -29,7 +29,7 @@ export async function GET(req:NextRequest){
   if(process.env.ROTEVO_COLLABORATION_ENABLED!=="true")return fail(503);
   if(!isUuid(conversationProject))return fail(400);
   if(!permitted.includes("projects.read")||!ids.includes(conversationProject))return fail(403);
-  const {data:project,error}=await admin.from("planning_projects").select("data").eq("id",conversationProject).maybeSingle();
+  const {data:project,error}=await admin.from("planning_projects").select("data").eq("id",conversationProject).is("trashed_at",null).neq("status","archived").maybeSingle();
   if(error)return fail(503);
   if(!project)return fail(404);
   return NextResponse.json({items:sharedConversationItems(project.data),canWrite:permitted.includes("projects.write")},{headers:{"Cache-Control":"no-store"}});
@@ -37,7 +37,7 @@ export async function GET(req:NextRequest){
  // Project titles are metadata, never documents or client details, and are returned only with explicit read permission.
  let projects:{id:string;title:string}[]=[];
  if(permitted.includes("projects.read")&&ids.length>0){
-  const {data:rows,error:projectsError}=await admin.from("planning_projects").select("id,title").in("id",ids);
+  const {data:rows,error:projectsError}=await admin.from("planning_projects").select("id,title").in("id",ids).is("trashed_at",null).neq("status","archived");
   if(projectsError)return fail(503);
   projects=(rows??[]).map(p=>({id:p.id,title:p.title}));
  }

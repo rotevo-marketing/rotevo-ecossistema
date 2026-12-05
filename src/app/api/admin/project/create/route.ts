@@ -70,7 +70,7 @@ export async function POST(req:NextRequest){
   if(error)return fail(503);
   return NextResponse.json({project},{status:201,headers:{"Cache-Control":"no-store"}});
  }
- const {data:client,error:clientError}=await admin.from("clients").select("id").eq("id",b.client_id).maybeSingle();
+ const {data:client,error:clientError}=await admin.from("clients").select("id").eq("id",b.client_id).is("trashed_at",null).neq("status","archived").maybeSingle();
  if(clientError)return fail(503);
  if(!client)return fail(404);
  const {data:project,error:createError}=await admin.from("planning_projects").insert({

@@ -1,3 +1,4 @@
+import {directoryClientAccess} from "@/lib/operations/directoryAccess";
 import {workspaceForClient, type PortalModule} from "@/lib/operations/model";
 import {NextRequest,NextResponse} from "next/server";
 import {createClient} from "@supabase/supabase-js";
@@ -20,9 +21,10 @@ export async function GET(req:NextRequest){
  .select("role,client_id").eq("id",identity.user.id).maybeSingle();
  if(profileError)return fail(503);
  if(!profile||!["client","strategist"].includes(profile.role))return fail(403);
+ if(profile.role==="client"){const availability=await directoryClientAccess(admin,profile.client_id);if(availability!==200)return fail(availability);}
  const {data:project,error:projectError}=await admin.from("planning_projects")
  .select("id,client_id,title,slug,description,status,data,clients(id,name,slug)")
- .eq("slug",slug).is("trashed_at",null).maybeSingle();
+ .eq("slug",slug).is("trashed_at",null).neq("status","archived").maybeSingle();
  if(projectError)return fail(503);
  if(!project)return fail(404);
  if(profile.role==="client"&&(!profile.client_id||profile.client_id!==project.client_id))return fail(404);

@@ -64,9 +64,9 @@ export default function ClientsDirectory({projects}:{projects:Project[]}){
  const current=clients.find(c=>c.id===selected);
  return <div className="rv-ds-module rv-ui2-module rv-ui2-directory mt-5 space-y-4">
   <DirectoryMetrics selected={filter} onSelect={setFilter} items={[
-    {id:"all",label:"Clientes",value:loading?"…":loadFailed?"—":listed.length},
-    {id:"active",label:"Ativos",value:loading?"…":loadFailed?"—":active},
-    {id:"paused",label:"Pausados",value:loading?"…":loadFailed?"—":listed.length-active},
+    {id:"all",label:"Clientes",icon:"users",tone:"#676879",value:loading?"…":loadFailed?"—":listed.length},
+    {id:"active",label:"Ativos",icon:"circle-check",tone:"#00854D",value:loading?"…":loadFailed?"—":active},
+    {id:"paused",label:"Pausados",icon:"clock",tone:"#FDAB3D",value:loading?"…":loadFailed?"—":listed.length-active},
   ]}/>
   <section className="min-w-0 space-y-3 rounded-md border border-[#E3E6ED] bg-white p-3">
    <div className="flex flex-wrap items-center gap-2">
@@ -82,11 +82,11 @@ export default function ClientsDirectory({projects}:{projects:Project[]}){
    {loading?<p role="status" className="text-sm text-[#525B70]">Carregando clientes…</p>:
     loadFailed?<button type="button" onClick={()=>void load()} className="rounded-md border px-3 py-2 text-sm">Tentar novamente</button>:
     !rows.length?<p className="rounded-md bg-[#F6F7FB] p-3 text-sm text-[#525B70]">Nenhum cliente encontrado.</p>:
-    <div className="overflow-x-auto rounded-md border border-[#E3E6ED]">
+    <div role="region" aria-label="Tabela de clientes" tabIndex={0} className="overflow-x-auto rounded-md border border-[#E3E6ED] focus-visible:outline-2 focus-visible:outline-[#0073EA]">
       <table className={tableClass}>
         <thead><tr><th scope="col"><span className="sr-only">Ações</span></th><th scope="col">Cliente</th><th scope="col">E-mail principal</th><th scope="col">Projetos</th><th scope="col">Situação</th></tr></thead>
         <tbody>{rows.map(c=><tr key={c.id}>
-          <td className="w-14"><DirectoryMenu label={"Mais ações para "+c.name}>{close=><>
+          <td className={"w-14 border-l-[3px] "+(c.status==="active"?"!border-l-[#00854D]":"!border-l-[#FDAB3D]")}><DirectoryMenu label={"Mais ações para "+c.name}>{close=><>
             <button type="button" className={actionClass} onClick={()=>{close();details(c);}}>Ver detalhes</button>
             <button type="button" className={actionClass} onClick={()=>{close();void openEdit(c);}}>Editar cadastro</button>
             <button type="button" className={actionClass} disabled={changing} onClick={()=>{close();void lifecycle(c,c.status==="active"?"pause":"activate");}}>{c.status==="active"?"Pausar cliente":"Reativar cliente"}</button>
@@ -105,6 +105,6 @@ export default function ClientsDirectory({projects}:{projects:Project[]}){
   <span className="inline-flex items-center gap-1.5"><RotevoTablerIcon name="user" size={16}/>{current.contact_name||"Contato não informado"}</span>
   <span className="inline-flex items-center gap-1.5"><RotevoTablerIcon name="mail" size={16}/>{current.contact_email||"E-mail não informado"}</span>
   <span className="inline-flex items-center gap-1.5"><RotevoTablerIcon name="phone" size={16}/>{current.whatsapp||"WhatsApp não informado"}</span>
-  </div><button type="button" onClick={()=>void openEdit(current)} className="mt-4 rounded-lg border border-[#D8D2FF] px-4 py-2 text-sm font-semibold text-[#5949D1] hover:bg-[#EDEAFF]">Editar cadastro</button><h3 className="mt-6 text-base font-semibold">Projetos vinculados</h3><div className="mt-3 space-y-3">{linked(current.id).length?linked(current.id).map(p=><div key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E3E7F0] p-3"><p className="text-sm font-medium">{p.title}</p><Link href={`/admin/planejamentos/${current.slug}?projectId=${encodeURIComponent(p.id)}`} className="text-sm font-semibold text-[#6D35F5]">Gerenciar →</Link></div>):<p className="text-sm text-[#697386]">Nenhum projeto vinculado.</p>}</div><ClientWorkspaceManager key={current.id} clientId={current.id} clientName={current.name} contactEmail={current.contact_email??""}/></section></div>}
+  </div><button type="button" onClick={()=>void openEdit(current)} className="mt-4 rounded-lg border border-[#D8D2FF] px-4 py-2 text-sm font-semibold text-[#5949D1] hover:bg-[#EDEAFF]">Editar cadastro</button><h3 className="mt-6 text-base font-semibold">Projetos vinculados</h3><div className="mt-3 space-y-3">{linked(current.id).length?linked(current.id).map(p=><div key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E3E7F0] p-3"><p className="flex items-center gap-2 text-sm font-medium"><RotevoTablerIcon name="report" size={16}/>{p.title}</p><Link href={`/admin/planejamentos/${current.slug}?projectId=${encodeURIComponent(p.id)}`} className="text-sm font-semibold text-[#6D35F5]">Gerenciar →</Link></div>):<p className="text-sm text-[#697386]">Nenhum projeto vinculado.</p>}</div><ClientWorkspaceManager key={current.id} clientId={current.id} clientName={current.name} contactEmail={current.contact_email??""}/></section></div>}
  </div>;
 }

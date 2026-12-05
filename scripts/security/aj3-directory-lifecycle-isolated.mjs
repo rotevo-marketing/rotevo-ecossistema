@@ -23,8 +23,8 @@ const ids = {
 async function row(sql, args = []) {
   return (await db.query(sql, args)).rows[0];
 }
-async function transition(kind, id, action, expected, actor = ids.admin) {
-  const {record} = await row("select public.rotevo_directory_lifecycle($1,$2,$3,$4,$5) as record", [actor, kind, id, action, expected]);
+async function transition(kind, id, action, expected, actor = ids.admin, confirmPurge = action === "purge") {
+  const {record} = await row("select public.rotevo_directory_lifecycle($1,$2,$3,$4,$5,$6) as record", [actor, kind, id, action, expected, confirmPurge]);
   return record;
 }
 async function stamp(table, id) {
@@ -56,11 +56,17 @@ try {
     "supabase/migrations/20261205005702_p03_client_subtask_metadata.sql",
     "docs/security/sql/ui3-production-notification-v2-PROPOSAL-ONLY.sql",
     "supabase/migrations/20261205015504_p04_integrated_communication.sql",
-    migration,
   ]) {
     try {await db.exec(read(path));}
     catch (cause) {throw new Error(path + " – " + cause.message, {cause});}
   }
+
+  // The deployed journey helper originated in a separately approved SQL artifact.
+  const journey=read("docs/security/sql/ui3-client-responsibility-journey-PROPOSAL-ONLY.sql");
+  const begin=journey.indexOf("create function rotevo_workflow.client_action_journey_access");
+  const end=journey.indexOf("revoke all on function rotevo_workflow.client_action_journey_access",begin);
+  await db.exec(journey.slice(begin,end));
+  await db.exec(read(migration));
 
   await db.exec(`
     insert into auth.users values ('${ids.admin}','admin@synthetic.invalid'),('${ids.clientUser}','client@synthetic.invalid');
@@ -112,14 +118,14 @@ try {
 
   version = await stamp("planning_projects", ids.project);
   const protectedProject = await transition("project", ids.project, "trash", version);
-  await assert.rejects(transition("project", ids.project, "purge", protectedProject.updated_at), {code: "P0001"});
+  await assert.rejects(transition("project", ids.project, "purge", protectedProject.updated_at, ids.admin, false), {code: "P0001"});
+  await assert.rejects(transition("project", ids.project, "purge", protectedProject.updated_at), {code: "23503"});
   await assert.rejects(db.query("delete from public.planning_projects where id=$1", [ids.project]), {code: "42501"});
   await age("planning_projects", ids.project);
   await assert.rejects(transition("project", ids.project, "restore", protectedProject.updated_at), {code: "P0001"});
   await assert.rejects(transition("project", ids.project, "purge", protectedProject.updated_at), {code: "23503"});
 
   const empty = await transition("project", ids.emptyProject, "trash", await stamp("planning_projects", ids.emptyProject));
-  await age("planning_projects", ids.emptyProject);
   await db.query("insert into public.team_project_assignments(user_id,project_id) values ($1,$2)", [ids.admin, ids.emptyProject]);
   await assert.rejects(transition("project", ids.emptyProject, "purge", empty.updated_at), {code: "23503"});
   await db.query("insert into public.client_workspaces(client_id,data) values ($1,'{}')", [ids.otherCompany]);

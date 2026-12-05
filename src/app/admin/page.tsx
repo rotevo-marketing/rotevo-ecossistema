@@ -417,9 +417,9 @@ export default function AdminPage() {
           <DirectoryLifecycle key={workspaceTab} view={workspaceTab} onChange={()=>void refreshDirectoryProjects()}/>}
         {workspaceTab==="projects" && !errorMessage && <section aria-label="Planejamentos cadastrados" className="mt-4 min-w-0 space-y-3">
           <DirectoryMetrics selected={statusFilter} onSelect={value=>setStatusFilter(value as typeof statusFilter)} items={[
-            {id:"all",label:"Planejamentos",value:isLoading?"…":listedProjects.length},
-            {id:"draft",label:"Em produção",value:isLoading?"…":inProgressProjects},
-            {id:"published",label:"Publicados",value:isLoading?"…":publishedProjects},
+            {id:"all",label:"Planejamentos",icon:"report",tone:"#676879",value:isLoading?"…":listedProjects.length},
+            {id:"draft",label:"Em produção",icon:"clock",tone:"#0073EA",value:isLoading?"…":inProgressProjects},
+            {id:"published",label:"Publicados",icon:"circle-check",tone:"#00854D",value:isLoading?"…":publishedProjects},
           ]}/>
           <div className="space-y-3 rounded-md border border-[#E3E6ED] bg-white p-3">
             <div className="flex flex-wrap gap-2">
@@ -434,7 +434,7 @@ export default function AdminPage() {
             {projectActionError&&<p role="alert" className="rounded bg-red-50 p-3 text-sm text-red-800">{projectActionError}</p>}
             {successMessage&&<p role="status" className="rounded bg-emerald-50 p-3 text-sm text-emerald-800">{successMessage}</p>}
             {isLoading?<p role="status">Carregando planejamentos…</p>:!visibleProjects.length?<p className="rounded bg-[#F6F7FB] p-3 text-sm text-[#525B70]">Nenhum planejamento encontrado.</p>:
-              <div className="overflow-x-auto rounded-md border border-[#E3E6ED]">
+              <div role="region" aria-label="Tabela de projetos" tabIndex={0} className="overflow-x-auto rounded-md border border-[#E3E6ED] focus-visible:outline-2 focus-visible:outline-[#0073EA]">
                 <table className={tableClass}>
                   <thead><tr><th scope="col"><span className="sr-only">Ações</span></th><th scope="col">Cliente</th><th scope="col">Planejamento</th><th scope="col">Situação</th><th scope="col">Última atualização</th></tr></thead>
                   <tbody>{visibleProjects.map(project=>{
@@ -447,7 +447,7 @@ export default function AdminPage() {
                     const status=projectStatus[project.status];
                     const busy=!!isDeletingId||!!isPublishingId;
                     return <tr key={project.id}>
-                      <td className="w-14"><DirectoryMenu label={"Mais ações para "+project.title}>{close=><>
+                      <td className="w-14 border-l-[3px]" style={{borderLeftColor:status.color}}><DirectoryMenu label={"Mais ações para "+project.title}>{close=><>
                         <Link className={actionClass} href={editor} onClick={close}><RotevoTablerIcon name="file-text" size={16}/>Editar planejamento</Link>
                         <Link className={actionClass} href={editor+"&present=1"} onClick={close}><RotevoTablerIcon name="player-play" size={16}/>Apresentar</Link>
                         <Link className={actionClass} href={`/admin/planejamentos/${encodeURIComponent(slug)}/acesso?projectId=${encodeURIComponent(project.id)}`} onClick={close}><RotevoTablerIcon name="key" size={16}/>Configurar acesso</Link>

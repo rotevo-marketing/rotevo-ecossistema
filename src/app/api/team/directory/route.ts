@@ -40,7 +40,7 @@ export async function GET(req:NextRequest){
  if(assignmentsError)return fail(503);
  const {data:permissions,error:permissionsError}=await admin.from("team_member_permissions").select("user_id,permission");
  if(permissionsError)return fail(503);
- const {data:projects,error:projectsError}=await admin.from("planning_projects").select("id,title").order("title");
+ const {data:projects,error:projectsError}=await admin.from("planning_projects").select("id,title").is("trashed_at",null).neq("status","archived").order("title");
  if(projectsError)return fail(503);
  const capabilities={
   invites:process.env.ROTEVO_TEAM_INVITES_ENABLED==="true",

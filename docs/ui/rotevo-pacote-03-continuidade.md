@@ -185,3 +185,32 @@ Pacotes internos concluídos na branch de avaliação:
 - P05 • Build, TypeScript, contratos de API, regressão, testes de persistência SQL e Chromium.
 
 Validação automatizada: build Next.js com TypeScript aprovado, quatro testes específicos da API aprovados, regressão selecionada com 107 aprovações em 113 testes e as mesmas seis falhas reproduzidas no commit-base. Lint dos novos controles e rotas selecionadas aprovado. O Chromium executou o aplicativo compilado com respostas isoladas da infraestrutura, em 1440, 768 e 390 px, e gerou 16 capturas. Os testes SQL executaram separadamente em PostgreSQL descartável. Não houve simulação de aceite em produção nem teste ponta a ponta com Auth e Storage reais do Supabase.
+
+## Homologação complementar AJ3 • 05/12/2026
+
+Base direta de desenvolvimento: ecad52b6beb3fb9b919d3e4b7d60ff498e3705c2. Mantidas as entregas anteriores. Implementado o refinamento dirigido das tabelas, da ficha e do painel de acesso. O editor e o modo Apresentar foram mantidos. A avaliação visual toma as 16 capturas anteriores e as especificações escritas como referências disponíveis. Os protótipos interativos originais não foram recuperados.
+
+### Disponibilidade e retenção
+
+| Situação | Estrategista | Portal e recursos |
+| --- | --- | --- |
+| Cliente ativo ou pausado | Cadastro e projetos ativos continuam disponíveis. | A pausa é operacional. O vínculo de acesso e a política de compartilhamento permanecem. |
+| Cliente arquivado ou na lixeira | Gestão do cadastro pelo ciclo de vida. Os projetos são independentes. | As rotas do portal e de recursos vinculados verificam a disponibilidade. Auth e vínculos permanecem gravados. |
+| Projeto arquivado ou na lixeira | Sai da lista operacional, do editor e dos acessos diretos protegidos. Recuperação pelo ciclo de vida. | Sai da lista e da apresentação. As verificações de arquivos, colaboração, responsabilidades e notificações consultam a origem. |
+| Lixeira antes de 30 dias | Recuperação ou pedido de exclusão definitiva com a confirmação EXCLUIR. | A purga permanece restrita a registros sem dependências ou conteúdo protegido. |
+| Lixeira com 30 dias completos | Recuperação bloqueada. A exclusão continua explícita e usa as mesmas proteções. | Nenhum descarte automático. Uma exclusão confirmada não apaga vínculos, histórico ou objetos associados. |
+
+As URLs assinadas emitidas antes de uma transição conservam a validade original, conforme o modelo vigente do Storage. A transição impede nova emissão quando a origem fica indisponível. A arquitetura de autenticação Supabase e o vínculo de acesso manual foram mantidos.
+
+### Regressões preexistentes
+
+Os seis resultados já reproduzidos na base ficam registrados, conforme solicitado. Asserções históricas acessadas pela execução anterior em Node:
+
+1. Execution editor never shares unmarked tasks with the client.
+2. Admin onboarding and meetings tabs use real project-bound editors.
+3. Client access: created users always have client role.
+4. Client access: missing Auth UID requires explicit reconciliation and prevents profile write.
+5. Client access: successful response appears only after profile upsert handling.
+6. V5 registry has 3 internal items and 16 unique presentation pages.
+
+Não foi aberta correção para essas seis asserções. A homologação complementar usa uma execução direcionada. Consulte o workflow AJ3 complementar isolado e o procedimento de publicação e rollback para o status e limites da validação.

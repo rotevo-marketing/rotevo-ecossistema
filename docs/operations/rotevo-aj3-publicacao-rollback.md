@@ -35,4 +35,14 @@
 | Aprovações e notificações | Solicitações, decisões e notificações pelas cadeias de aprovação e eventos operacionais. O movimento de um cadastro preserva essas linhas. |
 | Storage e Drive | Ativos privados e pastas do workspace permanecem vinculados. A migration bloqueia purga quando uma foto, capa ou objeto de capa correspondente ainda está associado. Arquivos do Google Drive continuam sob as permissões existentes. |
 
-O catálogo do laboratório contém 18 FKs diretas, cinco CASCADE, doze RESTRICT e uma NO ACTION. A consulta recursiva percorreu também vínculos de segundo e terceiro níveis. A migration não apaga dependências, objetos ou identidades. O descarte definitivo exige confirmação, fim de 30 dias e um registro sem vínculos nem conteúdo protegido. O histórico da operação é gravado na mesma transação. A paridade com o catálogo de produção deve ser verificada no preflight futuro.
+O catálogo do laboratório contém 18 FKs diretas, cinco CASCADE, doze RESTRICT e uma NO ACTION. A consulta recursiva percorreu também vínculos de segundo e terceiro níveis. A migration não apaga dependências, objetos ou identidades. O descarte definitivo exige confirmação explícita e um registro sem vínculos nem conteúdo protegido. Pode ser antecipado enquanto o registro estiver na lixeira. A recuperação termina após 30 dias. O histórico da operação é gravado na mesma transação. A paridade com o catálogo de produção deve ser verificada no preflight futuro.
+
+
+## Contingência após a primeira transição de ciclo de vida
+
+1. Manter a migration e o log de auditoria. Suspender tráfego público na borda, usando resposta 503 com Cache-Control no-store e sem encaminhamento à origem. Cobrir páginas, rotas de API e todos os domínios e aliases acessíveis. A contingência mantém fora do ar o build antigo, inclusive as rotas com service_role.
+2. Confirmar pelo lado de fora a indisponibilidade dos aliases afetados e verificar que a origem antiga também não está acessível por caminho alternativo. Sessões com URLs Storage já emitidas seguem o TTL vigente. A capacidade de bloqueio integral da borda e os caminhos alternativos são itens do preflight autorizado de publicação.
+3. Recuperar a versão AJ3 íntegra ou um hotfix descendente que mantenha as políticas, os filtros e as RPCs. Em homologação validar, no estado já gravado, que os ids arquivados e na lixeira continuam indisponíveis em consultas diretas e nas listagens, bem como que a purga não reaparece.
+4. Liberar o tráfego apenas depois da verificação. Se a versão compatível estiver indisponível, manter a manutenção. A aplicação anterior sem as proteções não pode receber tráfego após transições AJ3.
+
+O ensaio de contingência utiliza uma porta isolada, uma resposta 503 sem encaminhamento e consultas sintéticas. Não há ensaio de mudança de aliases ou bypasses na Vercel de produção.

@@ -33,7 +33,7 @@ export async function PATCH(req:NextRequest){
  if(targetError)return fail(503,"Colaborador indisponível.");
  if(!target||target.active!==true)return fail(409,"Colaborador inexistente ou inativo.");
  if(target.role==="admin")return fail(403,"Administradores exigem outro fluxo.");
- const {data:project,error:projectError}=await admin.from("planning_projects").select("id").eq("id",projectId).maybeSingle();
+ const {data:project,error:projectError}=await admin.from("planning_projects").select("id").eq("id",projectId).is("trashed_at",null).neq("status","archived").maybeSingle();
  if(projectError)return fail(503,"Projeto indisponível.");
  if(!project)return fail(404,"Projeto não encontrado.");
  const {error:mutationError}=await admin.rpc("rotevo_change_team_access",{

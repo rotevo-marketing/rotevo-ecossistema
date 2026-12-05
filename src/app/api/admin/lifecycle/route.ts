@@ -33,6 +33,7 @@ export async function PATCH(request: Request) {
 
   const result = await auth.identity.db.rpc("rotevo_directory_lifecycle", {
     p_actor: auth.identity.userId, p_kind: kind, p_id: id, p_action: action, p_expected: expectedUpdatedAt,
+    ...(action === "purge" ? {p_confirm_purge: confirmation === "EXCLUIR"} : {}),
   });
   if (result.error) {
     switch (result.error.code) {

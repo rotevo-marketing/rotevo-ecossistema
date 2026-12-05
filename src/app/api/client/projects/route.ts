@@ -1,3 +1,4 @@
+import {directoryClientAccess} from "@/lib/operations/directoryAccess";
 import {clientTaskVisible} from "@/lib/security/clientTaskPolicy";
 import {workspaceForClient} from "@/lib/operations/model";
 import { NextRequest, NextResponse } from "next/server";
@@ -24,6 +25,7 @@ export async function GET(req:NextRequest) {
     .select("role,client_id").eq("id",identity.user.id).maybeSingle();
   if (profileError) return fail(503);
   if (!profile || profile.role!=="client" || !profile.client_id) return fail(403);
+ const availability=await directoryClientAccess(admin,profile.client_id);if(availability!==200)return fail(availability);
   // These independent reads share the same verified tenant scope.
   const [{data:projects,error:projectError},workspace,clientInfo]=await Promise.all([
     admin.from("planning_projects").select("id,client_id,title,slug,description,status,updated_at,data")

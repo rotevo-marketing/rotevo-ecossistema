@@ -43,7 +43,7 @@ export async function GET(req:NextRequest) {
   }
   const {data:project,error:projectError}=await admin.from("planning_projects")
     .select("id,client_id,title,slug,description,status,updated_at,data")
-    .eq("id",projectId).is("trashed_at",null).maybeSingle();
+    .eq("id",projectId).is("trashed_at",null).neq("status","archived").maybeSingle();
   if(projectError) return fail(503);
   if(!project) return fail(404);
   return NextResponse.json({project},{headers:{"Cache-Control":"no-store"}});

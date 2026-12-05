@@ -1,0 +1,78 @@
+name: AJ3 complementar isolado
+on:
+  push:
+    branches: [feat/rotevo-clientes-projetos-aj3]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lifecycle:
+    if: github.repository == 'rotevo-marketing/rotevo-ecossistema' && github.ref == 'refs/heads/feat/rotevo-clientes-projetos-aj3'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Conferir base e bloqueio de deploy
+        run: |
+          git merge-base --is-ancestor ecad52b6beb3fb9b919d3e4b7d60ff498e3705c2 HEAD
+          git diff --exit-code ecad52b6beb3fb9b919d3e4b7d60ff498e3705c2 HEAD -- package.json package-lock.json vercel.json
+          node -e 'require("node:assert/strict").equal(require("./vercel.json").git.deploymentEnabled,false)'
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.121.0
+      - name: Instalar aplicativo e Chromium
+        run: |
+          npm ci --no-audit --no-fund
+          npm install --prefix "$RUNNER_TEMP/aj3-tools" --no-save --no-package-lock playwright@1.65.0
+          "$RUNNER_TEMP/aj3-tools/node_modules/.bin/playwright" install --only-shell chromium
+      - name: Preparar laboratório descartável
+        run: |
+          mkdir "$RUNNER_TEMP/aj3-local"
+          (cd "$RUNNER_TEMP/aj3-local" && supabase init --yes)
+          node scripts/security/ui3-portals-ci-prepare.mjs "$RUNNER_TEMP/aj3-local" --responsibility-journey
+          cp supabase/migrations/20261205{005702,015504,213000}_*.sql "$RUNNER_TEMP/aj3-local/supabase/migrations/"
+          cd "$RUNNER_TEMP/aj3-local"
+          test ! -f supabase/.temp/project-ref
+          supabase start --exclude studio,mailpit,imgproxy,realtime,postgres-meta,edge-runtime,logflare,vector,supavisor
+          supabase status -o env > "$RUNNER_TEMP/aj3-local.env"
+      - name: Auth, PostgREST, PostgreSQL, Storage e Chromium
+        run: |
+          set +x
+          set -a
+          . "$RUNNER_TEMP/aj3-local.env"
+          set +a
+          test "$API_URL" = 'http://127.0.0.1:54321'
+          test ! -f "$RUNNER_TEMP/aj3-local/supabase/.temp/project-ref"
+          unset VERCEL_ENV SUPABASE_ACCESS_TOKEN
+          export NEXT_PUBLIC_SUPABASE_URL="$API_URL" NEXT_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
+          export NEXT_TELEMETRY_DISABLED=1 ROTEVO_TEAM_ACCESS_ENFORCEMENT_ENABLED=true ROTEVO_COLLABORATION_ENABLED=true ROTEVO_CLIENT_ACTIONS_ENABLED=true
+          export ROTEVO_AJ3_LAB=YES_LOCAL_ONLY ROTEVO_BROWSER_TOOLS="$RUNNER_TEMP/aj3-tools" ROTEVO_AJ3_EVIDENCE="$RUNNER_TEMP/aj3-evidence"
+          npm run build
+          npm run start -- --hostname 127.0.0.1 > "$RUNNER_TEMP/aj3-next.log" 2>&1 &
+          aj3_next_pid=$!
+          trap 'kill "$aj3_next_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 45); do
+            if curl -fsS http://127.0.0.1:3000/ >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          node scripts/security/aj3-supabase-complementar.mjs
+      - name: Guardar evidências sintéticas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aj3-complementar
+          path: ${{ runner.temp }}/aj3-evidence
+          if-no-files-found: ignore
+      - name: Descartar instância local
+        if: always()
+        run: |
+          if [ -d "$RUNNER_TEMP/aj3-local/supabase" ]; then
+            cd "$RUNNER_TEMP/aj3-local"
+            supabase stop --no-backup
+          fi

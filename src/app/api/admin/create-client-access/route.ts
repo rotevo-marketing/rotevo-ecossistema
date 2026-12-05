@@ -116,6 +116,8 @@ export async function POST(request: NextRequest) {
     .from("clients")
     .select("id")
     .eq("id", clientId)
+    .is("trashed_at", null)
+    .neq("status", "archived")
     .maybeSingle();
 
   if (targetClientError || !targetClient) {

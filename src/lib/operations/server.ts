@@ -1,3 +1,4 @@
+import {directoryClientAccess} from "@/lib/operations/directoryAccess";
 import {createClient,type SupabaseClient} from "@supabase/supabase-js";
 import {NextResponse} from "next/server";
 export const response=(value:unknown,status=200)=>NextResponse.json(value,{status,headers:{"Cache-Control":"no-store, private","Vary":"Authorization"}});
@@ -13,6 +14,7 @@ export async function identity(request:Request):Promise<{identity:Identity;error
  if(auth.data.user.app_metadata?.rotevo_password_reset_required===true)return {error:failure(403,"Conclua a troca inicial de senha.")};
  const db=createClient(url,secret,{auth:{persistSession:false,autoRefreshToken:false}}),userId=auth.data.user.id;
  const profile=await db.from("profiles").select("role,client_id").eq("id",userId).maybeSingle();if(profile.error)return {error:failure(503)};if(!profile.data)return {error:failure(403)};
+ if(profile.data.role==="client"){const availability=await directoryClientAccess(db,profile.data.client_id);if(availability!==200)return {error:failure(availability)};}
  let member=null;if(profile.data.role!=="client"){const result=await db.from("team_members").select("role,active").eq("user_id",userId).maybeSingle();if(result.error)return {error:failure(503)};member=result.data;if(!member?.active)return {error:failure(403)};}
  return {identity:{db,caller,userId,profile:profile.data,member}};
 }

@@ -1018,3 +1018,10 @@ html[data-rotevo-appearance="dark"] .rv-ui3 {
 
 /* P03 table alignment: global table selectors belong in the global stylesheet. */
 .rv-p03-dense td:is([data-task-column="owner"],[data-task-column="project"]) { vertical-align:middle; text-align:center; }
+
+/* P03/P04 visual: keep editorial columns readable on narrow screens. Scroll within the table, never the portal. */
+@media (max-width: 767px) {
+ .rv-ui3 .rv-ui3-editorial-calendar .rv-ui3-editorial-task-list { min-width:0; max-width:100%; overflow-x:auto; overscroll-behavior-inline:contain; }
+ .rv-ui3 .rv-ui3-editorial-calendar .rv-ui3-editorial-task-list > table { display:table; width:1120px; min-width:1120px !important; table-layout:fixed; }
+ .rv-ui3 .rv-ui3-editorial-calendar .rv-ui3-editorial-task-list > table :is(th,td) { word-break:normal; overflow-wrap:normal; }
+}

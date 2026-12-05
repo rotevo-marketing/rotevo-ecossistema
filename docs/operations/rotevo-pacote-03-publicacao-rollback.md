@@ -21,3 +21,6 @@ Se falhar antes de commit SQL: rollback da transação; não publicar. Se SQL ap
 
 ## 5. Limites
 Nenhum SQL executado, deployment criado ou alteração em main neste preparo. Preservar mecanismos internos de rascunho e registros legados. Pacote 04 apenas documentado. Referências: https://supabase.com/docs/guides/deployment/database-migrations e https://vercel.com/docs/deployments/promoting-a-deployment.
+
+## Atualização operacional — migration já aplicada
+A aplicação exclusiva foi autorizada e concluída pelo conector Supabase. Identificador remoto definitivo: 20261205005702_p03_client_subtask_metadata.sql; substitui 20261205003300 (não aplicado). Arquivo oficial renomeado sem alterar blob 37b10071f236a41af8ac524b183349eca50892bf; guard atualizado. Histórico remoto: 23 registros; objetos e privilégios confirmados. NÃO executar novamente a migration. Os passos de aplicação SQL acima são históricos, não instruções pendentes. Próximo gate: aceite visual e autorização de publicação; nenhum deployment nesta intervenção.

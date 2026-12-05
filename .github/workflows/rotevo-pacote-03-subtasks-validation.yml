@@ -29,11 +29,11 @@ jobs:
       - name: Guard production and dependency baseline
         run: |
           git merge-base --is-ancestor 087462e8f2a878e823a5e2eceee965c28de840de HEAD
-          git diff --exit-code 087462e8f2a878e823a5e2eceee965c28de840de HEAD -- vercel.json package.json package-lock.json supabase ':(exclude,literal)supabase/migrations/20261205003300_p03_client_subtask_metadata.sql'
-          test "$(git ls-tree HEAD -- 'supabase/migrations/20261205003300_p03_client_subtask_metadata.sql')" = "$(printf '100644 blob 37b10071f236a41af8ac524b183349eca50892bf\tsupabase/migrations/20261205003300_p03_client_subtask_metadata.sql')"
-          test "$(git hash-object 'supabase/migrations/20261205003300_p03_client_subtask_metadata.sql')" = '37b10071f236a41af8ac524b183349eca50892bf'
-          cmp 'supabase/migrations/20261205003300_p03_client_subtask_metadata.sql' docs/security/sql/ui3-client-subtask-metadata-PROPOSAL-ONLY.sql
-          cmp 'supabase/migrations/20261205003300_p03_client_subtask_metadata.sql' docs/operations/migrations/p03-01a2-v1-client-subtask-metadata.sql
+          git diff --exit-code 087462e8f2a878e823a5e2eceee965c28de840de HEAD -- vercel.json package.json package-lock.json supabase ':(exclude,literal)supabase/migrations/20261205005702_p03_client_subtask_metadata.sql'
+          test "$(git ls-tree HEAD -- 'supabase/migrations/20261205005702_p03_client_subtask_metadata.sql')" = "$(printf '100644 blob 37b10071f236a41af8ac524b183349eca50892bf\tsupabase/migrations/20261205005702_p03_client_subtask_metadata.sql')"
+          test "$(git hash-object 'supabase/migrations/20261205005702_p03_client_subtask_metadata.sql')" = '37b10071f236a41af8ac524b183349eca50892bf'
+          cmp 'supabase/migrations/20261205005702_p03_client_subtask_metadata.sql' docs/security/sql/ui3-client-subtask-metadata-PROPOSAL-ONLY.sql
+          cmp 'supabase/migrations/20261205005702_p03_client_subtask_metadata.sql' docs/operations/migrations/p03-01a2-v1-client-subtask-metadata.sql
           node -e 'require("node:assert/strict").equal(require("./vercel.json").git.deploymentEnabled,false)'
       - run: npm ci --no-audit --no-fund
       - name: Targeted contracts and TypeScript
@@ -67,8 +67,8 @@ jobs:
           cd "$GITHUB_WORKSPACE"
           node scripts/security/ui3-portals-ci-prepare.mjs "$RUNNER_TEMP/subtask-local" --responsibility-journey
           test ! -f "$RUNNER_TEMP/subtask-local/supabase/.temp/project-ref"
-          test "$(git hash-object 'supabase/migrations/20261205003300_p03_client_subtask_metadata.sql')" = '37b10071f236a41af8ac524b183349eca50892bf'
-          cp 'supabase/migrations/20261205003300_p03_client_subtask_metadata.sql' "$RUNNER_TEMP/subtask-local/supabase/migrations/20261205003300_p03_client_subtask_metadata.sql"
+          test "$(git hash-object 'supabase/migrations/20261205005702_p03_client_subtask_metadata.sql')" = '37b10071f236a41af8ac524b183349eca50892bf'
+          cp 'supabase/migrations/20261205005702_p03_client_subtask_metadata.sql' "$RUNNER_TEMP/subtask-local/supabase/migrations/20261205005702_p03_client_subtask_metadata.sql"
       - name: Start local database and validate persistence
         run: |
           set -euo pipefail

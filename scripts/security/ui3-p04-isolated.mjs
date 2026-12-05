@@ -19,7 +19,7 @@ await must(admin.from("team_members").insert({user_id:team.id,display_name:"Equi
 async function tenant(a){
  const id=randomUUID();
  await must(admin.from("clients").insert({id,name:"Cliente sintético",slug:"lab-"+id}),"tenant");
- await must(admin.rpc("rotevo_provision_client_profile",{p_user_id:a.id,p_client_id:id,p_full_name:"Cliente sintético",p_email:a.email,p_enroll_notifications:false}),"client profile");
+ await must(admin.rpc("rotevo_provision_client_profile",{p_user_id:a.id,p_client_id:id,p_full_name:"Cliente sintético",p_email:a.email,p_enroll_notifications:true}),"client profile");
  await must(admin.from("client_workspaces").insert({client_id:id,data:{modules:["execution","content"],contracts:[],folders:[]}}),"workspace");
  return id;
 }
@@ -33,6 +33,7 @@ assert.ok(candidates.some(x=>x.user_id===client.id));assert.ok(!candidates.some(
 const own=await must(rpc(client,"rotevo_workflow_mention_candidates",args),"first-message client candidates");assert.ok(own.some(x=>x.user_id===team.id));
 assert.deepEqual(await must(rpc(other,"rotevo_workflow_mention_candidates",args),"foreign candidates"),[]);
 const message=await must(admin.from("rotevo_collaboration_messages").insert({project_id:project,resource_type:"task",resource_id:"task-1",author_user_id:team.id,author_role:"strategist",body:"P04 synthetic @{"+client.id+"}"}).select("id").single(),"synthetic message");
+console.log("PASS: first-message candidates and cross-tenant denial");
 const counts=await must(rpc(client,"rotevo_workflow_unread_conversations"),"counts");assert.equal(Number(counts.find(x=>x.project_id===project&&x.resource_id==="task-1")?.unread_count),1);
 const page=await must(rpc(client,"rotevo_workflow_list_notifications_p04",{p_filter:"mentions",p_search:"P04 synthetic"}),"mentions");assert.equal(page.length,1);assert.equal(page[0].is_mention,true);
 assert.deepEqual(await must(rpc(other,"rotevo_workflow_list_notifications_p04",{p_filter:"mentions"}),"foreign list"),[]);

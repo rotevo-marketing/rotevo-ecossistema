@@ -103,3 +103,6 @@ Seleção de menções sem histórico derivada da autorização atual: responsab
 
 ## P04 — homologação incremental
 Workflow 47460777567: guard, npm ci e TypeScript aprovados; build falhou em seletor exclusivamente global de TaskCenterCells.module.css linha 78. Regra transferida para CSS global com mesmo escopo. Novo job descartável P04 prepara dependências P03 sem repetir seus testes, instala proposta integrada e valida candidatos sem histórico, classificação, contagem, leitura e isolamento com contas sintéticas. Resultados pendentes. Sem SQL remoto ou deployment.
+
+## P04 — correção do cenário de homologação
+Workflow 47460986465: guard, TypeScript e build SUCCESS; SQL integrado instalado integralmente no laboratório, candidatos inéditos e isolamento inicial passaram. Falha na contagem (NaN em vez de 1): fixture provisionava clientes com p_enroll_notifications:false, incompatível com requisito de notification_pilot_users.enabled de can_view_event_v2. Corrigido somente o cenário sintético para habilitar notificações; nenhuma flexibilização de autorização ou alteração do SQL de negócio. Build aprovado preservado: job compilation não repete build para este commit exclusivamente de fixture/documentação (verificação do diff contra SHA aprovado). Novo resultado SQL pendente.

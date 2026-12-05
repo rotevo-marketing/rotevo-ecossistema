@@ -28,9 +28,20 @@ jobs:
           git merge-base --is-ancestor e5966b902197fe0271b7083908c4d327598e3886 HEAD
           git diff --exit-code e5966b902197fe0271b7083908c4d327598e3886 HEAD -- vercel.json package.json package-lock.json supabase
           node -e 'require("node:assert/strict").equal(require("./vercel.json").git.deploymentEnabled,false)'
+      - name: Reuse approved build only when inputs are identical
+        id: build_inputs
+        run: |
+          if git diff --quiet 679d4564b6696bdec7e124e399d2a7578c4e85ad HEAD -- . ':(exclude)scripts/security/ui3-p04-isolated.mjs' ':(exclude)docs/ui/rotevo-pacote-03-continuidade.md' ':(exclude).github/workflows/rotevo-pacote-04-validation.yml'; then
+            echo "reuse=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "reuse=false" >> "$GITHUB_OUTPUT"
+          fi
       - run: npm ci --no-audit --no-fund
+        if: steps.build_inputs.outputs.reuse != 'true'
       - run: npx --no-install tsc --noEmit
+        if: steps.build_inputs.outputs.reuse != 'true'
       - run: npm run build
+        if: steps.build_inputs.outputs.reuse != 'true'
   sql-p04:
     runs-on: ubuntu-latest
     timeout-minutes: 25

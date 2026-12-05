@@ -53,7 +53,7 @@ export async function PATCH(req:NextRequest){
  if(!raw||typeof raw!=="object"||Array.isArray(raw))return respond({error:"Dados inválidos."},400);
  const body=raw as Record<string,unknown>;
  if(body.kind==="conversation"){
- if(body.expectedAuthorUserId!==session.userId||!isUuid(body.projectId)||!isUuid(body.resourceId)||!["task","content","assignment"].includes(String(body.resourceType))||!Array.isArray(body.messageIds)||body.messageIds.length<1||body.messageIds.length>100||!body.messageIds.every(isUuid))return respond({error:"Dados inválidos."},400);
+ if(body.expectedAuthorUserId!==session.userId||!isUuid(body.projectId)||typeof body.resourceId!=="string"||!/^[a-zA-Z0-9_-]{1,100}$/.test(body.resourceId)||!["task","content","assignment"].includes(String(body.resourceType))||body.resourceType==="assignment"&&!isUuid(body.resourceId)||!Array.isArray(body.messageIds)||body.messageIds.length<1||body.messageIds.length>100||!body.messageIds.every(isUuid))return respond({error:"Dados inválidos."},400);
  const result=await session.client.rpc("rotevo_workflow_read_conversation",{p_project_id:body.projectId,p_resource_type:body.resourceType,p_resource_id:body.resourceId,p_message_ids:body.messageIds});
  return result.error?respond({error:"Leitura indisponível."},503):respond({readCount:result.data},200);
  }

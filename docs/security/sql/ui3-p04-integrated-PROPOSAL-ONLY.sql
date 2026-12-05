@@ -31,22 +31,42 @@ revoke all on function public.rotevo_workflow_unread_conversations() from public
 revoke all on function public.rotevo_workflow_read_conversation(uuid,text,text,uuid[]) from public,anon;
 grant execute on function public.rotevo_workflow_unread_conversations() to authenticated;
 grant execute on function public.rotevo_workflow_read_conversation(uuid,text,text,uuid[]) to authenticated;
+-- Resolve current participants without exposing a global user directory.
 create or replace function public.rotevo_workflow_mention_candidates(p_project_id uuid,p_resource_type text,p_resource_id text)
 returns table(user_id uuid,display_name text)
-language sql stable security definer set search_path='' as $fn$
- select distinct p.id, coalesce(nullif(btrim(pref.display_name),''),nullif(btrim(p.full_name),''),case when p.role='client' then 'Cliente' else 'Equipe Rotevo' end)
- from rotevo_workflow.operational_events e
- join rotevo_workflow.user_notifications n on n.event_id=e.id
- join public.profiles p on p.id=n.recipient_user_id
- left join public.user_preferences pref on pref.user_id=p.id
- where auth.uid() is not null and coalesce(auth.jwt()->'app_metadata'->>'rotevo_password_reset_required','false')<>'true'
- and p_resource_type in ('task','content','assignment')
- and e.project_id=p_project_id and e.event_type='message_sent'
- and (case when e.metadata->>'actionId' is not null then 'assignment' else e.resource_type end)=p_resource_type
- and coalesce(e.metadata->>'actionId',e.resource_id)=p_resource_id
- and p.id<>auth.uid() and rotevo_workflow.can_view_event_v2(auth.uid(),e.id)
- and rotevo_workflow.can_view_event_v2(p.id,e.id)
- order by 2,1 limit 100;
+language plpgsql stable security definer set search_path='' as $fn$
+declare actor uuid:=auth.uid(); a rotevo_workflow.client_action_assignments%rowtype; project public.planning_projects%rowtype; item jsonb; matches integer; module_name text; client_scope boolean; actor_team boolean; actor_client boolean;
+begin
+ if actor is null or coalesce(auth.jwt()->'app_metadata'->>'rotevo_password_reset_required','false')='true' or p_resource_type not in ('task','content','assignment') then return; end if;
+ select * into project from public.planning_projects where id=p_project_id;
+ if not found then return; end if;
+ if p_resource_type='assignment' then
+  if p_resource_id !~ '^[0-9a-fA-F-]{36}$' then return; end if;
+  a:=rotevo_workflow.client_action_journey_access(p_resource_id::uuid,null,false);
+  if a.project_id is distinct from p_project_id or a.status='cancelled' then return; end if;
+  -- Only the formal assignee and responsible team participants receive assignment notices.
+  return query select distinct p.id,coalesce(nullif(btrim(pref.display_name),''),nullif(btrim(p.full_name),''),case when p.role='client' then 'Cliente' else 'Equipe Rotevo' end)
+  from public.profiles p left join public.user_preferences pref on pref.user_id=p.id
+  where p.id<>actor and (
+   p.id=a.client_user_id
+   or (rotevo_workflow.client_action_team_access(p.id,a.project_id,false) and (p.id in (a.created_by,a.internal_owner_user_id) or exists(select 1 from public.rotevo_collaboration_messages prior where prior.assignment_id=a.id and prior.author_user_id=p.id)))
+  ) order by 2,1 limit 100;
+  return;
+ end if;
+ module_name:=case when p_resource_type='task' then 'execution' else 'content' end;
+ select count(*),jsonb_agg(r.value)->0 into matches,item from jsonb_array_elements(case when jsonb_typeof(project.data->(case when p_resource_type='task' then 'executionTimeline' else 'editorialCalendar' end))='array' then project.data->(case when p_resource_type='task' then 'executionTimeline' else 'editorialCalendar' end) else '[]'::jsonb end) r(value) where r.value->>'id'=p_resource_id;
+ if matches<>1 or not coalesce(rotevo_workflow.client_resource_visible(p_resource_type,item),false) or nullif(item->>'archivedAt','') is not null or nullif(item->>'deletedAt','') is not null then return; end if;
+ client_scope:=item->>'visibleToClient'='true' and (not(project.data?'portalModules') or (jsonb_typeof(project.data->'portalModules')='array' and project.data->'portalModules'?module_name)) and exists(select 1 from public.client_workspaces w where w.client_id=project.client_id and jsonb_typeof(w.data->'modules')='array' and w.data->'modules'?module_name);
+ actor_team:=rotevo_workflow.client_action_team_access(actor,p_project_id,false);
+ actor_client:=client_scope and exists(select 1 from public.client_users u join public.profiles p on p.id=u.user_id where u.user_id=actor and u.client_id=project.client_id and p.client_id=project.client_id and p.role='client');
+ if not(coalesce(actor_team,false) or coalesce(actor_client,false)) then return; end if;
+ return query select distinct p.id,coalesce(nullif(btrim(pref.display_name),''),nullif(btrim(p.full_name),''),case when p.role='client' then 'Cliente' else 'Equipe Rotevo' end)
+ from public.profiles p left join public.user_preferences pref on pref.user_id=p.id
+ where p.id<>actor and (
+  (p.role in ('staff','strategist') and exists(select 1 from public.team_members m where m.user_id=p.id and m.active and (m.role='admin' or (exists(select 1 from public.team_project_assignments x where x.user_id=p.id and x.project_id=p_project_id) and exists(select 1 from public.team_member_permissions g where g.user_id=p.id and g.permission in ('projects.read','editorial.read'))))))
+  or (actor_team and client_scope and p.role='client' and p.client_id=project.client_id and exists(select 1 from public.client_users u where u.user_id=p.id and u.client_id=project.client_id))
+ ) order by 2,1 limit 100;
+end;
 $fn$;
 create or replace function public.rotevo_workflow_list_notifications_p04(p_limit integer default 30,p_unread_only boolean default false,p_before_at timestamptz default null,p_before_id uuid default null,p_search text default '',p_filter text default 'all')
 returns table(notification_id uuid,event_id uuid,project_id uuid,project_title text,resource_id text,resource_version text,event_type text,event_phase text,action_id text,occurred_at timestamptz,read_at timestamptz,is_mention boolean,is_assigned_to_me boolean)

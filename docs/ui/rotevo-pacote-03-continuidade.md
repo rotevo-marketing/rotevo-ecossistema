@@ -97,3 +97,6 @@ Menções sobre notificações existentes, sem ampliação de audiência: seleç
 
 ## P04 — consolidação incremental
 Editor mantém menções em chips, serializando marcadores somente no envio. Pesquisa e filtros SQL sobre histórico autorizado com cursor temporal + UUID, páginas de 30. Proposta integrada única substitui os dois SQLs anteriores (preservados no histórico Git). Mantida seleção conservadora de destinatários históricos até validar autorização de conversas inéditas; compilação e execução SQL isolada pendentes. Nenhuma aplicação remota ou deployment.
+
+## P04 — fechamento técnico
+Seleção de menções sem histórico derivada da autorização atual: responsabilidade formal com client_action_journey_access, destinatários restritos ao público efetivo de notificações; tarefa/conteúdo compartilhados com escopo de projeto, módulos e vínculos. Correção da validação de IDs legados e limiar de leitura efetiva. Workflow P04 exclusivo de compilação TypeScript e build sem deploy, com guard de dependências e supabase em relação à base P03. SQL integrado permanece proposta; execução isolada e homologação visual pendentes. Nenhuma alteração em produção.

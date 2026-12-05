@@ -51,7 +51,7 @@ function ConversationPanel({projectId,resourceType,resourceId,readOnly=false,app
   catch(e){if(revision===readRevision.current)setError(e instanceof Error?e.message:"Não foi possível carregar a conversa.");}
   finally{if(revision===readRevision.current)setLoading(false);}
  },[path]);
- useEffect(()=>{if(process.env.NEXT_PUBLIC_ROTEVO_NOTIFICATIONS_ENABLED!=="true"||!messages.length)return;let active=true;let busy=false;const visible=new Set<string>();const observer=new IntersectionObserver(entries=>{for(const entry of entries){const id=(entry.target as HTMLElement).dataset.messageId;if(id){if(entry.isIntersecting)visible.add(id);else visible.delete(id);}}},{threshold:0.5});feedRef.current?.querySelectorAll("[data-message-id]").forEach(node=>observer.observe(node));const timer=window.setInterval(async()=>{if(!active||busy||document.visibilityState!=="visible")return;const ids=[...visible].filter(id=>!acknowledged.current.has(id)).slice(0,100);if(!ids.length)return;busy=true;try{const {data}=await supabase.auth.getUser();if(!active||!mountedAuthor.current||data.user?.id!==mountedAuthor.current)return;await request("/api/workflow/notifications","PATCH",{kind:"conversation",projectId,resourceType,resourceId,messageIds:ids,expectedAuthorUserId:mountedAuthor.current});if(active)ids.forEach(id=>acknowledged.current.add(id));}catch{/* retain unread on failure */}finally{busy=false;}},1500);return()=>{active=false;observer.disconnect();window.clearInterval(timer);};},[messages,projectId,resourceType,resourceId]);
+ useEffect(()=>{if(process.env.NEXT_PUBLIC_ROTEVO_NOTIFICATIONS_ENABLED!=="true"||!messages.length)return;let active=true;let busy=false;const visible=new Set<string>();const observer=new IntersectionObserver(entries=>{for(const entry of entries){const id=(entry.target as HTMLElement).dataset.messageId;if(id){if(entry.isIntersecting&&entry.intersectionRatio>=0.5)visible.add(id);else visible.delete(id);}}},{threshold:0.5});feedRef.current?.querySelectorAll("[data-message-id]").forEach(node=>observer.observe(node));const timer=window.setInterval(async()=>{if(!active||busy||document.visibilityState!=="visible")return;const ids=[...visible].filter(id=>!acknowledged.current.has(id)).slice(0,100);if(!ids.length)return;busy=true;try{const {data}=await supabase.auth.getUser();if(!active||!mountedAuthor.current||data.user?.id!==mountedAuthor.current)return;await request("/api/workflow/notifications","PATCH",{kind:"conversation",projectId,resourceType,resourceId,messageIds:ids,expectedAuthorUserId:mountedAuthor.current});if(active)ids.forEach(id=>acknowledged.current.add(id));}catch{/* retain unread on failure */}finally{busy=false;}},1500);return()=>{active=false;observer.disconnect();window.clearInterval(timer);};},[messages,projectId,resourceType,resourceId]);
  const invalidateReads=useCallback(()=>{readRevision.current++;},[]);
  useEffect(()=>{const timer=window.setTimeout(()=>void reload(),0);return()=>{window.clearTimeout(timer);invalidateReads();};},[reload,invalidateReads]);
  usePortalRefresh(reload);
@@ -107,7 +107,7 @@ function ConversationPanel({projectId,resourceType,resourceId,readOnly=false,app
     expectedAuthorUserId:mountedAuthor.current
    });
    setApprovalDone(decision);
-   if(decision==="changes_requested")setBody("");
+   if(decision==="changes_requested"){setBody("");setSelectedMentions([]);}
    approval.onDecision(decision,comment);
    void reload();
   }catch(e){setError(e instanceof Error?e.message:"Não foi possível registrar a decisão.");}
@@ -139,7 +139,7 @@ function ConversationPanel({projectId,resourceType,resourceId,readOnly=false,app
   {error&&<div className="mt-3 flex flex-wrap items-center justify-between gap-2"><p role="alert" className="text-xs text-red-700">{error}</p><button type="button" onClick={()=>{setLoading(true);void reload();}} className="rounded-lg border border-[#CFD4DF] px-3 py-2 text-xs font-semibold">Tentar novamente</button></div>}
   {!readOnly&&<form className="rv-work-message-composer mt-4 space-y-2" onSubmit={send}>
    <div className="flex items-center gap-2"><button type="button" disabled={saving||legacyBusy} aria-expanded={mentionOpen} onClick={()=>mentionOpen?setMentionOpen(false):void loadMentions()} className="rounded border px-2 py-1 text-xs font-medium">@ Mencionar</button></div>
-   {mentionOpen&&<div className="max-h-40 overflow-y-auto rounded border p-2">{mentionBusy?<p role="status" className="text-xs">Consultando participantes...</p>:mentionError?<p role="alert" className="text-xs">{mentionError}</p>:candidates.length?candidates.map(person=><button key={person.user_id} type="button" className="block w-full rounded px-2 py-1 text-left text-xs hover:bg-[#E6F0FC]" onClick={()=>{setSelectedMentions(current=>current.some(p=>p.user_id===person.user_id)||current.length>=10?current:[...current,person]);setMentionOpen(false);}}>{person.display_name}</button>):<p className="text-xs">Nenhum destinatário elegível no histórico desta conversa.</p>}</div>}
+   {mentionOpen&&<div className="max-h-40 overflow-y-auto rounded border p-2">{mentionBusy?<p role="status" className="text-xs">Consultando participantes...</p>:mentionError?<p role="alert" className="text-xs">{mentionError}</p>:candidates.length?candidates.map(person=><button key={person.user_id} type="button" className="block w-full rounded px-2 py-1 text-left text-xs hover:bg-[#E6F0FC]" onClick={()=>{setSelectedMentions(current=>current.some(p=>p.user_id===person.user_id)||current.length>=10?current:[...current,person]);setMentionOpen(false);}}>{person.display_name}</button>):<p className="text-xs">Nenhum destinatário autorizado para esta conversa.</p>}</div>}
    {selectedMentions.length>0&&<div className="flex flex-wrap gap-1">{selectedMentions.map(person=><button key={person.user_id} type="button" disabled={saving} onClick={()=>setSelectedMentions(current=>current.filter(p=>p.user_id!==person.user_id))} className="rounded bg-[#E6F0FC] px-2 py-1 text-xs text-[#0058B5]" aria-label={"Remover menção a "+person.display_name}>@{person.display_name} ×</button>)}</div>}
    <label htmlFor={messageId} className="block text-xs font-semibold">Nova mensagem</label>
    <textarea id={messageId} value={body} maxLength={3000} rows={3} disabled={saving||legacyBusy} onChange={event=>setBody(event.target.value)}
@@ -159,7 +159,7 @@ function ConversationPanel({projectId,resourceType,resourceId,readOnly=false,app
      className="rv-ds-action inline-flex items-center gap-1 rounded-lg bg-[#0073EA] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">
      <RotevoTablerIcon name="check" size={16} stroke={1.7}/> {approval.phase==="idea"?"Aprovar ideia":"Aprovar conteúdo"}
     </button>}
-    {renderLegacyActions?.({body,disabled:saving||loading,onBusy:setLegacyBusy,clear:()=>setBody("")})}
+    {renderLegacyActions?.({body,disabled:saving||loading,onBusy:setLegacyBusy,clear:()=>{setBody("");setSelectedMentions([]);}})}
    </div>
   </section>}
   {approvalDone&&<p role="status" className="text-xs text-[#126837]">{approvalDone==="changes_requested"?"Solicitação de ajustes registrada.":"Aprovação registrada."}</p>}

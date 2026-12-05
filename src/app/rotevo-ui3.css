@@ -1059,3 +1059,13 @@ html[data-rotevo-appearance="dark"] .rv-ui3 {
 /* AJ table grid remains a table on mobile; scroll instead of collapsing columns. */
 @media(max-width:767px){.rv-ui3 :is(.rv41-client-table,.rv41-team-table){overflow-x:auto!important}.rv-ui3 :is(.rv41-client-table,.rv41-team-table) table{display:table!important;min-width:750px!important}.rv-ui3 .rv41-team-table table{min-width:1180px!important}.rv-ui3 .rv41-team-table colgroup{display:table-column-group!important}.rv-ui3 :is(.rv41-client-table,.rv41-team-table) thead{display:table-header-group!important}.rv-ui3 :is(.rv41-client-table,.rv41-team-table) tbody{display:table-row-group!important}.rv-ui3 :is(.rv41-client-table,.rv41-team-table) tr{display:table-row!important}.rv-ui3 :is(.rv41-client-table,.rv41-team-table) td,.rv-ui3 :is(.rv41-client-table,.rv41-team-table) th{display:table-cell!important}.rv-ui3 :is(.rv41-client-table,.rv41-team-table) td:before{display:none!important}}
 .rv41-client-table th[aria-label="Comentários"]{width:48px!important}
+
+/* AJ visual regression: contain wide operational grids within the dashboard, not the document. */
+.rv-ui3 :is(.rv-ui3-daily-dashboard,.rv-ui3-client-daily-dashboard,.rv-overview-panel,.rv-aj-metrics,.rv-aj-week,.rv-aj-week-layout,.rv41-team-table,.rv41-client-table){min-width:0;max-width:100%;box-sizing:border-box}
+.rv-aj-week-layout>*,.rv-ui3 :is(.rv-ui3-daily-dashboard,.rv-ui3-client-daily-dashboard)>section{min-width:0;max-width:100%}
+.rv-aj-week-layout>.overflow-x-auto{min-width:0;overflow-x:auto}
+.rv-ui3 :is(.rv41-team-table,.rv41-client-table){overflow-x:auto!important;position:relative}
+.rv-ui3 [data-overview-panel][data-aj-heading=today] h2{color:#0073EA}
+.rv-ui3 [data-overview-panel][data-aj-heading=late] h2{color:#A65D0D}
+.rv-ui3 [data-overview-panel][data-aj-heading=approval] h2{color:#826D00}
+@media(max-width:767px){.rv-aj-week-layout{grid-template-columns:minmax(0,1fr)}.rv-ui3 .rv-ui2-topbar .rv-aj-new-plan{min-width:32px;width:32px;padding:0;gap:0}.rv-aj-new-plan-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.rv-ui3 .rv-ui2-topbar>div{min-width:0;max-width:100%;flex-wrap:wrap}.rv-ui3 :is(.rv-ui3-daily-dashboard,.rv-ui3-client-daily-dashboard) .rv-aj-metrics{width:100%;overflow-x:auto}.rv-ui3 :is(.rv41-team-table,.rv41-client-table) thead{position:static!important;width:auto!important;height:auto!important;clip:auto!important;clip-path:none!important;overflow:visible!important;white-space:normal!important}.rv-ui3 :is(.rv41-team-table,.rv41-client-table) td[data-task-column=selection]:has(input:disabled){display:table-cell!important}}

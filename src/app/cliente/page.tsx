@@ -98,6 +98,10 @@ export default function ClientAreaPage(){
      fetch("/api/client/workspace",{headers:{Authorization:`Bearer ${token}`},cache:"no-store"}).catch(()=>null)
    ]);
    if(!mounted)return;
+   if(projectResponse?.status===403||workspaceResponse?.status===403){
+     setProjects([]);setWorkspace(null);setClientName("");setClientAvatar("");
+     setError("O acesso ao portal está indisponível para esta conta.");setLoading(false);return;
+   }
    setClientName(clientResult.data?.name??"");
    if(workspaceResponse?.ok){const payload=await workspaceResponse.json().catch(()=>null);if(mounted&&payload?.workspace)setWorkspace(payload.workspace);
      if(mounted&&typeof payload?.clientAvatarRef==="string"){
@@ -121,7 +125,7 @@ export default function ClientAreaPage(){
  }load();return()=>{mounted=false};},[router]);
  async function logout(){await supabase.auth.signOut();router.replace("/");}
  const refreshRevision=useRef(0);
- const refreshProjects=useCallback(async()=>{const user=authenticatedUserId;if(!user||sessionBlocked)return;const revision=++refreshRevision.current;try{const first=await supabase.auth.getUser();if(first.error||first.data.user?.id!==user)return;const session=await supabase.auth.getSession();const token=session.data.session?.access_token;if(!token)return;const response=await fetch("/api/client/projects",{headers:{Authorization:"Bearer "+token},cache:"no-store"});if(!response.ok){if(response.status===403&&revision===refreshRevision.current){setProjects([]);setWorkspace(null);}throw Error("Não foi possível atualizar as tarefas.");}const payload=await response.json();const actor=await supabase.auth.getUser();if(revision===refreshRevision.current&&actor.data.user?.id===user&&!actor.error&&Array.isArray(payload.projects)){setProjects(payload.projects);setError("");}}catch(cause){if(revision===refreshRevision.current)setError(cause instanceof Error?cause.message:"Falha ao atualizar o projeto.");}},[authenticatedUserId,sessionBlocked]);
+ const refreshProjects=useCallback(async()=>{const user=authenticatedUserId;if(!user||sessionBlocked)return;const revision=++refreshRevision.current;try{const first=await supabase.auth.getUser();if(first.error||first.data.user?.id!==user)return;const session=await supabase.auth.getSession();const token=session.data.session?.access_token;if(!token)return;const response=await fetch("/api/client/projects",{headers:{Authorization:"Bearer "+token},cache:"no-store"});if(!response.ok){if(response.status===403){if(revision===refreshRevision.current){setProjects([]);setWorkspace(null);setClientName("");setClientAvatar("");}throw Error("O acesso ao portal está indisponível para esta conta.");}throw Error("Não foi possível atualizar as tarefas.");}const payload=await response.json();const actor=await supabase.auth.getUser();if(revision===refreshRevision.current&&actor.data.user?.id===user&&!actor.error&&Array.isArray(payload.projects)){setProjects(payload.projects);setError("");}}catch(cause){if(revision===refreshRevision.current)setError(cause instanceof Error?cause.message:"Falha ao atualizar o projeto.");}},[authenticatedUserId,sessionBlocked]);
  useEffect(()=>()=>{refreshRevision.current++;},[authenticatedUserId,sessionBlocked]);
  usePortalRefresh(refreshProjects,!!authenticatedUserId&&!sessionBlocked);
  function openModule(module:MenuId,projectId?:string,contentId?:string){setTaskFilter(undefined);if(module==="execution"&&projectId&&contentId)setFocusedTask({projectId,taskId:contentId,nonce:Date.now()});setSelectedProjectId(current=>portalTarget(projects,current,projectId));setFocusedContent(module==="content"?(contentId??null):null);setTab(module);setMobileMenu(false);}
@@ -158,7 +162,7 @@ export default function ClientAreaPage(){
        {projects.length>1&&["planning","content","campaigns","meetings"].includes(tab)&&<label className="mb-5 block text-sm font-semibold">Projeto<select value={scopedProjects[0]?.id??""} onChange={e=>setSelectedProjectId(e.target.value)} className="rv-ds-client-field ml-3 max-w-full rounded-xl border border-[#E3E7F0] bg-white p-3">{projects.map(p=><option key={p.id} value={p.id}>{p.title}</option>)}</select></label>}
        {error&&<div role="alert" className="mb-5 rounded-xl bg-red-50 p-4 text-sm text-red-700">{error}<button type="button" onClick={()=>window.location.reload()} className="ml-3 rounded-lg border border-red-200 px-3 py-2 font-semibold">Tentar novamente</button></div>}
        {loading?<div className="rounded-2xl border border-[#E3E7F0] bg-white p-7 text-sm text-[#697386]">Carregando seu ambiente...</div>:
-       !workspace?<p className="rounded-xl bg-white p-6 text-sm">Seus serviços não puderam ser carregados. Atualize a página.</p>:
+       !workspace?(error?null:<p className="rounded-xl bg-white p-6 text-sm">Seus serviços não puderam ser carregados. Atualize a página.</p>):
        tab!=="overview"&&!workspace.modules.includes(tab as never)&&!(tab==="execution"&&clientActionEnabled)?<p className="rounded-xl bg-white p-6 text-sm">Este serviço não está disponível para sua conta.</p>:
        tab==="overview"?<ClientOverview assignmentUserId={clientActionEnabled?authenticatedUserId??undefined:undefined} projects={projects} workspace={workspace} clientName={clientName} personName={account.profile?.displayName} personAvatarUrl={account.avatar||clientAvatar||undefined} onNavigate={openModule} openTaskFilter={filter=>{openModule("execution");setTaskFilter(filter);}}/>:
        tab==="planning"?<ClientPlanning key={scopedProjects[0]?.id??"no-project"} projects={scopedProjects}/>:

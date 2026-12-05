@@ -77,7 +77,26 @@ const a=await browserFor(admin), c=await browserFor(client);
 const shot=async(page,name)=>{await page.screenshot({path:join(evidence,name+".png"),animations:"disabled"});report.captures.push(name);};
 const button=(root,name)=>root.getByRole("button",{name,exact:true});
 const goto=(page,path)=>page.goto(app+path);
-const portal=async name=>{const response=c.waitForResponse(value=>value.url().endsWith("/api/client/projects"));await goto(c,"/cliente");await response;await c.getByRole("heading").first().waitFor();await shot(c,name);};
+async function portal(name,expected="visible"){
+ const pending=c.waitForResponse(value=>value.url().endsWith("/api/client/projects"));
+ await goto(c,"/cliente");
+ const response=await pending;
+ assert.equal(response.status(),expected==="blocked"?403:200);
+ if(expected==="blocked"){
+  await c.getByText("O acesso ao portal está indisponível para esta conta.",{exact:true}).waitFor();
+  assert.equal(await button(c,"Planejamento").count(),0);
+  assert.equal(await c.getByText("Aurora Consultoria",{exact:true}).count(),0);
+ }else{
+  const view=button(c,"Planejamento");
+  await view.click();
+  if(expected==="empty"){
+   await c.getByText("Nenhum planejamento está vinculado à sua conta.",{exact:true}).waitFor();
+  }else{
+   await c.getByText("Análise da Empresa",{exact:true}).first().waitFor();
+  }
+ }
+ await shot(c,name);
+}
 try{
  await portal("01-portal-ativo");
  for(const [section,name] of [["clients","Tabela de clientes"],["projects","Tabela de projetos"]]){
@@ -122,16 +141,18 @@ try{
  await a.getByText("SQL Editor",{exact:true}).scrollIntoViewIfNeeded();await shot(a,"13-procedimento-manual");
  note("browser real, navegação horizontal, quatro abas, criação V5, editor e acesso");
  await transition("client",id,"pause");await listed(true);await portal("14-portal-pausado");await transition("client",id,"activate");
- await transition("project",project,"archive");await listed(false);await portal("15-portal-projeto-arquivado");
+ await transition("project",project,"archive");await listed(false);await portal("15-portal-projeto-arquivado","empty");
  await request(admin,"/api/admin/project?id="+project,{status:404});
  assert.deepEqual(await must(client.caller.from("planning_projects").select("id").eq("id",project),"RLS"),[]);
  await goto(a,"/admin?section=archived");await a.getByText(title,{exact:true}).waitFor();await shot(a,"16-arquivados");
  await button(a,"Mais ações para "+title).click();await button(a,"Recuperar").click();
  await a.getByText("Registro atualizado.").waitFor();await listed(true);await shot(a,"17-restauracao");
  await transition("client",id,"archive");await list(client,403);await request(client,"/api/client/workspace",{status:403});
- await request(client,"/api/assets/resolve",{method:"POST",body:{ids:[avatar.id]},status:403});await portal("18-portal-cliente-arquivado");
+ await request(client,"/api/assets/resolve",{method:"POST",body:{ids:[avatar.id]},status:403});
+ assert.deepEqual(await must(client.caller.from("clients").select("id").eq("id",id),"archived client RLS"),[]);
+ await portal("18-portal-cliente-arquivado","blocked");
  await request(admin,"/api/admin/project?id="+project);
- await transition("client",id,"trash");await list(client,403);await portal("19-portal-cliente-na-lixeira");
+ await transition("client",id,"trash");await list(client,403);await portal("19-portal-cliente-na-lixeira","blocked");
  await transition("client",id,"purge",{confirmation:"EXCLUIR",status:409});
  await transition("client",id,"restore");await list(client,403);await transition("client",id,"restore");await listed(true);
  note("transições, independência e bloqueio da origem");

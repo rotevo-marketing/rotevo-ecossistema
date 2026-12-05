@@ -11,7 +11,7 @@ const fixtureProjects=[
  {id:"project-trash",client_id:"tenant-a",title:"Trash",slug:"trash",description:null,status:"archived",updated_at:"",trashed_at:"2026-12-05T00:00:00Z",data:{}},
  {id:"project-b",client_id:"tenant-b",title:"B",slug:"b",description:null,status:"in_progress",updated_at:"",trashed_at:null,data:{}}
 ];
-function harness({bearer="Bearer token",profileRole="client",clientId="tenant-a",reset=false,authenticated=true,workspacePresent=true,workspaceModules=["planning"]}={}){
+function harness({bearer="Bearer token",profileRole="client",clientId="tenant-a",reset=false,authenticated=true,directoryStatus=200,workspacePresent=true,workspaceModules=["planning"]}={}){
  const calls=[];
  const query=table=>{
   const filters=[];
@@ -46,6 +46,7 @@ function harness({bearer="Bearer token",profileRole="client",clientId="tenant-a"
  const response={json:(body,{status=200,headers={}}={})=>({status,body,headers})};
  const module={exports:{}};
  const mocks={
+  "@/lib/operations/directoryAccess":{directoryClientAccess:async()=>directoryStatus},
   "@/lib/security/clientTaskPolicy":{clientTaskVisible:t=>t?.kind==="task"&&!t.deletedAt&&!t.archivedAt&&t.clientVisibility!=="confidential"},
   "@/lib/operations/model":{workspaceForClient:data=>data&&Array.isArray(data.modules)?data:{modules:[],contracts:[],folders:[]}},
   "next/server":{NextResponse:response,NextRequest:class{}},
@@ -107,4 +108,10 @@ test("missing client workspace never grants modules by fallback",async()=>{
  assert.equal(response.status,200);
  assert.deepEqual(Array.from(response.body.projects[0].data.modules),[]);
  assert.equal(h.calls.some(c=>c.table==="client_workspaces"),true);
+});
+
+test("unavailable client is refused before privileged lookups",async()=>{
+ const h=harness({directoryStatus:403});
+ assert.equal((await h.GET(h.request)).status,403);
+ assert.equal(h.calls.some(call=>call.table==="planning_projects"||call.table==="client_workspaces"),false);
 });

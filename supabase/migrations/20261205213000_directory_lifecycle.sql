@@ -195,6 +195,9 @@ $$;
 revoke all on function rotevo_operations.directory_client_open(uuid) from public,anon,authenticated;
 grant execute on function rotevo_operations.directory_client_open(uuid) to authenticated;
 
+create policy directory_active_client_read on public.clients as restrictive for select to authenticated
+ using ((status<>'archived' and trashed_at is null) or
+  not exists(select 1 from public.profiles u where u.id=(select auth.uid()) and u.role='client'));
 create policy directory_active_project_read on public.planning_projects as restrictive for select to authenticated
  using (status<>'archived' and (
   not exists(select 1 from public.profiles u where u.id=(select auth.uid()) and u.role='client')

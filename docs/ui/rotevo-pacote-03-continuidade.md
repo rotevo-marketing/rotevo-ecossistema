@@ -106,3 +106,6 @@ Workflow 47460777567: guard, npm ci e TypeScript aprovados; build falhou em sele
 
 ## P04 — correção do cenário de homologação
 Workflow 47460986465: guard, TypeScript e build SUCCESS; SQL integrado instalado integralmente no laboratório, candidatos inéditos e isolamento inicial passaram. Falha na contagem (NaN em vez de 1): fixture provisionava clientes com p_enroll_notifications:false, incompatível com requisito de notification_pilot_users.enabled de can_view_event_v2. Corrigido somente o cenário sintético para habilitar notificações; nenhuma flexibilização de autorização ou alteração do SQL de negócio. Build aprovado preservado: job compilation não repete build para este commit exclusivamente de fixture/documentação (verificação do diff contra SHA aprovado). Novo resultado SQL pendente.
+
+## Homologação visual integrada P03/P04
+Workflow 47461578406: ambos jobs SUCCESS, build anterior preservado e SQL aprovado. Novo workflow visual isolado baseado na Issue #41, com capturas em seis larguras e contas sintéticas, sem execução dos testes anteriores. Build local necessário para servir Chromium com flags e endereço loopback. Candidato funcional imutável d31a1b0; somente infraestrutura de evidência adicionada. Aprovação visual depende de inspeção das capturas reais. Sem deployment ou aplicação remota.

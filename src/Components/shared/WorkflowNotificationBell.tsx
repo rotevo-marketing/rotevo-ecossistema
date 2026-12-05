@@ -85,36 +85,36 @@ function NotificationInbox({userId,onOpenContent,onOpenTask,onOpenAssignedAction
  return <div className="relative">
   <button ref={trigger} type="button" title={error||"Notificações"} aria-label={availability==="error"?"Notificações indisponíveis":availability==="forbidden"?"Notificações não habilitadas":unread>0?"Notificações: "+unread+" não lidas":"Notificações"} aria-haspopup="dialog" aria-expanded={open}
    onClick={()=>{setOpen(v=>!v);if(!open)void refresh();}}
-   className="relative inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-[#525B70] hover:bg-[#F5F3FF] focus-visible:outline-2 focus-visible:outline-[#6D35F5]">
+   className="relative inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-[#525B70] hover:bg-[#EDF5FF] focus-visible:outline-2 focus-visible:outline-[#0073EA]">
    <RotevoTablerIcon name="bell" size={19} stroke={1.65}/>
    {(availability==="error"||availability==="forbidden")&&<span aria-hidden="true" className="absolute -right-1 -top-1 rounded-full bg-[#A83E3E] px-1 text-[10px] text-white">!</span>}
-   {unread>0&&<span data-rv-tone="violet" aria-hidden="true" className="absolute -right-1 -top-1 rounded-full bg-[#6D35F5] px-1 text-[10px] font-semibold leading-4 text-white">{unread>9?"9+":unread}</span>}
+   {unread>0&&<span aria-hidden="true" className="absolute -right-1 -top-1 rounded-full bg-[#D83A52] px-1 text-[10px] font-semibold leading-4 text-white">{unread>9?"9+":unread}</span>}
   </button>
-  <dialog ref={dialog} aria-label="Central de notificações" onCancel={()=>setOpen(false)} onClose={()=>{setOpen(false);trigger.current?.focus();}} className="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-dvh w-[min(440px,100vw)] max-w-none border-l border-[#E3E7F0] bg-white p-4 shadow-xl backdrop:bg-[#090D1C]/25">
+  <dialog ref={dialog} aria-label="Central de notificações" onCancel={()=>setOpen(false)} onClose={()=>{setOpen(false);trigger.current?.focus();}} className="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-dvh w-[min(600px,100vw)] max-w-none border-l border-[#E3E7F0] bg-white p-4 shadow-xl backdrop:bg-[#090D1C]/25">
    <div className="flex items-center justify-between border-b border-[#EFF1F5] pb-2">
-    <h3 className="text-sm font-semibold text-[#30394A]">Notificações</h3>
-    <button type="button" onClick={()=>setOpen(false)} className="cursor-pointer px-2 py-1 text-xs text-[#697386]">Fechar</button>
+    <h3 className="text-2xl font-medium text-[#30394A]">Notificações</h3>
+    <button type="button" onClick={()=>setOpen(false)} aria-label="Fechar" className="cursor-pointer px-2 py-1 text-xs text-[#697386]"><RotevoTablerIcon name="x" size={20}/></button>
    </div>
-   <div role="group" aria-label="Tipos de notificações" className="my-3 flex flex-wrap gap-1">{([["all","Todas"],["mentions","Com menção"],["assigned","Atribuídas a mim"]] as const).map(([id,title])=><button key={id} type="button" aria-pressed={tab===id} onClick={()=>setTab(id)} className={"rounded px-2 py-2 text-xs "+(tab===id?"bg-[#E6F0FC] text-[#0058B5] font-semibold":"text-[#525B70]")}>{title}</button>)}</div>
-   <div className="flex flex-wrap items-center gap-2"><input type="search" aria-label="Pesquisar notificações" placeholder="Pesquisar..." value={search} onChange={e=>setSearch(e.target.value)} className="min-w-0 flex-1 rounded border px-2 py-2 text-sm"/><label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={onlyUnread} onChange={e=>setOnlyUnread(e.target.checked)}/>Não lidas</label></div>
-   <p className="mt-2 text-xs text-[#697386]">Pesquisa e filtros em todo o histórico autorizado.</p>
+   <div role="group" aria-label="Tipos de notificações" className="my-3 flex flex-wrap gap-1">{([["all","Todas"],["mentions","Com menção"],["assigned","Atribuídas a mim"]] as const).map(([id,title])=><button key={id} type="button" aria-pressed={tab===id} onClick={()=>setTab(id)} className={"border-b-2 px-3 py-2 text-sm "+(tab===id?"border-[#0073EA] text-[#0058B5] font-medium":"border-transparent text-[#525B70]")}>{title}</button>)}</div>
+   <div className="flex flex-wrap items-center gap-2"><input type="search" aria-label="Pesquisar notificações" placeholder="Pesquisar..." value={search} onChange={e=>setSearch(e.target.value)} className="min-w-0 flex-1 rounded border px-2 py-2 text-sm"/><label className="flex items-center gap-1 text-xs"><input type="checkbox" role="switch" className="rv-aj-switch" checked={onlyUnread} onChange={e=>setOnlyUnread(e.target.checked)}/>Apenas não lidas</label></div>
+
    {error&&<p role="alert" className="mt-2 text-xs text-[#A83E3E]">{error}</p>}
    {availability==="loading"&&<p role="status" className="py-3 text-xs">Carregando notificações...</p>}
    {availability==="error"&&<button type="button" className="my-2 rounded border px-3 py-2 text-xs" onClick={()=>void refresh()}>Tentar novamente</button>}
    <ol className="max-h-[calc(100dvh-240px)] overflow-y-auto">
-    {filtered.map(n=><li key={n.notification_id} className="border-b border-[#EFF1F5] py-3 last:border-0">
-     <p className="text-xs font-semibold text-[#344056]">{label(n)}{!n.read_at&&<span className="ml-2 inline-block h-1.5 w-1.5 rounded-full bg-[#6D35F5]" aria-label="Não lida"/>}</p>
+    {filtered.map(n=><li key={n.notification_id} className={"mb-1 rounded p-3 "+(n.read_at?"bg-white":"bg-[#EDF5FF]")}>
+     <p className="text-xs font-semibold text-[#344056]">{label(n)}{!n.read_at&&<span className="ml-2 inline-block h-1.5 w-1.5 rounded-full bg-[#0073EA]" aria-label="Não lida"/>}</p>
      <p className="mt-1 truncate text-xs text-[#697386]">{n.project_title}</p>
      <p className="mt-1 text-[11px] text-[#8B95A5]">{new Date(n.occurred_at).toLocaleString("pt-BR")}</p>
-     {(n.action_id?onOpenAssignedAction:(n.event_phase==="task"?onOpenTask:onOpenContent))&&n.project_id&&(n.action_id||n.resource_id)&&<button type="button" onClick={()=>{if(n.event_type==="message_sent")requestConversationFocus(n.project_id,n.action_id?"assignment":n.event_phase==="task"?"task":"content",n.action_id||n.resource_id);setOpen(false);if(n.action_id)onOpenAssignedAction?.(n.project_id,n.action_id);else if(n.event_phase==="task")onOpenTask?.(n.project_id,n.resource_id);else onOpenContent?.(n.project_id,n.resource_id);}} className="mt-2 mr-3 inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-[#5949D1] focus-visible:outline-2 focus-visible:outline-[#6D35F5]"><RotevoTablerIcon name="external-link" size={14} stroke={1.6}/> {n.action_id?"Ver atribuição":n.event_phase==="task"?"Ver tarefa":"Ver conteúdo"}</button>}
-     {!n.read_at&&<button type="button" disabled={loading} onClick={()=>void read(n)} className="mt-2 inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-[#5949D1] disabled:opacity-50">
+     {(n.action_id?onOpenAssignedAction:(n.event_phase==="task"?onOpenTask:onOpenContent))&&n.project_id&&(n.action_id||n.resource_id)&&<button type="button" onClick={()=>{if(n.event_type==="message_sent")requestConversationFocus(n.project_id,n.action_id?"assignment":n.event_phase==="task"?"task":"content",n.action_id||n.resource_id);setOpen(false);if(n.action_id)onOpenAssignedAction?.(n.project_id,n.action_id);else if(n.event_phase==="task")onOpenTask?.(n.project_id,n.resource_id);else onOpenContent?.(n.project_id,n.resource_id);}} className="mt-2 mr-3 inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-[#0058B5] focus-visible:outline-2 focus-visible:outline-[#0073EA]"><RotevoTablerIcon name="external-link" size={14} stroke={1.6}/> {n.action_id?"Ver atribuição":n.event_phase==="task"?"Ver tarefa":"Ver conteúdo"}</button>}
+     {!n.read_at&&<button type="button" disabled={loading} onClick={()=>void read(n)} className="mt-2 inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-[#0058B5] disabled:opacity-50">
       <RotevoTablerIcon name="check" size={14} stroke={1.6}/> Marcar como lida
      </button>}
     </li>)}
    </ol>
    {more&&<button type="button" disabled={pageBusy} onClick={()=>void loadMore()} className="my-2 rounded border px-3 py-2 text-xs">{pageBusy?"Carregando...":"Carregar mais"}</button>}
    {!filtered.length&&!error&&availability==="ready"&&<p className="py-6 text-center text-xs text-[#697386]">Nenhuma notificação nesta seleção.</p>}
-   <p className="border-t border-[#EFF1F5] pt-2 text-[11px] text-[#8B95A5]">Marcar como lida não encerra uma pendência. O acesso ao item será validado novamente.</p>
+
   </dialog>
  </div>;
 }

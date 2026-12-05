@@ -1025,3 +1025,19 @@ html[data-rotevo-appearance="dark"] .rv-ui3 {
  .rv-ui3 .rv-ui3-editorial-calendar .rv-ui3-editorial-task-list > table { display:table; width:1120px; min-width:1120px !important; table-layout:fixed; }
  .rv-ui3 .rv-ui3-editorial-calendar .rv-ui3-editorial-task-list > table :is(th,td) { word-break:normal; overflow-wrap:normal; }
 }
+
+/* AJ refinements: scoped compact metrics and table alignment */
+.rv-aj-metrics {display:flex;gap:20px;align-items:center;overflow-x:auto;border-bottom:1px solid #e1e3e8;padding:6px 0;}
+.rv-aj-metrics .rv-ds-metric {display:flex!important;align-items:center;gap:7px;flex:none;min-height:32px!important;padding:0 6px!important;border:0!important;background:transparent!important;box-shadow:none!important;border-radius:0!important;}
+.rv-aj-metrics .rv-overview-metric-icon {background:transparent!important;color:#676879!important;width:auto!important;height:auto!important;}
+.rv-aj-metrics .rv-overview-metric-copy {display:flex!important;flex-direction:row!important;align-items:center;gap:7px;white-space:nowrap;}
+.rv-aj-metrics .rv-overview-metric-copy strong {font-size:13px!important;color:#323338!important;}
+.rv-aj-metrics .rv-overview-metric-label {font-size:13px!important;}
+.rv41-team-table th[data-task-column] {text-align:center;white-space:nowrap;padding:0 4px;}
+.rv41-team-table th[data-task-column] svg {display:none;}
+.rv41-team-table td[data-task-column="comments"] {width:48px;text-align:center;}
+.rv41-team-table td[data-task-column="due"],.rv41-team-table td[data-task-column="launch"],.rv41-team-table td[data-task-column="priority"] {white-space:nowrap;}
+.rv-aj-switch {appearance:none;width:30px;height:17px;border-radius:12px;background:#c5c7d0;position:relative;cursor:pointer;}
+.rv-aj-switch:before {content:"";position:absolute;width:13px;height:13px;background:white;border-radius:50%;top:2px;left:2px;}
+.rv-aj-switch:checked {background:#0073ea;}
+.rv-aj-switch:checked:before {left:15px;}

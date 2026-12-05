@@ -68,10 +68,7 @@ export default function AdminOperationsOverview({projects,userId=null,userName="
       {!financial&&<p className="mt-3 text-xs text-[#697386]">{financialError||"Consultando lançamentos financeiros autorizados…"}</p>}
       <p className="mt-3 text-[11px] text-[#697386]">Valores baseados nos registros do Financeiro; recebimentos exigem baixa confirmada.</p>
      </section>
-     <section className={surface} aria-labelledby="daily-projects">
-      <div className="flex items-center justify-between gap-3"><h3 id="daily-projects" className="flex items-center gap-2 text-sm font-semibold"><RotevoTablerIcon name="report" size={18} stroke={1.6}/> Projetos que exigem atenção</h3><button type="button" onClick={onOpenProjects} className={simpleAction} aria-label="Acessar projetos"><RotevoTablerIcon name="external-link" size={16} stroke={1.6}/></button></div>
-      {model.projectAttention.length?<ul className="mt-3 grid gap-2 md:grid-cols-2">{model.projectAttention.slice(0,4).map(({project,items})=><li key={project.id} className="rounded-lg border border-[#EDF0F6] p-3"><div className="flex items-center justify-between gap-2"><p className="min-w-0 wrap-anywhere text-sm font-medium">{overviewProjectHref(project)?<a className="rv-overview-link" href={overviewProjectHref(project)!}>{project.title}</a>:project.title}</p><span className="rv-overview-count shrink-0">{items.length} {items.length===1?"pendência":"pendências"}</span></div>{overviewClient(project)?.name!==project.title&&<p className="mt-1 text-xs text-[#676879]">{overviewClient(project)?.name}</p>}<p className="mt-2 line-clamp-2 text-xs text-[#525B70]">{items[0].reasons.join(" · ")}</p></li>)}</ul>:<p className="mt-3 text-xs text-[#697386]">Nenhum projeto com pendência confirmada.</p>}
-     </section>
+
      {model.invalidDates>0&&<p role="status" className="text-xs text-[#697386]">Algumas datas inválidas não foram incluídas nos indicadores.</p>}
     </>}
    </main>;

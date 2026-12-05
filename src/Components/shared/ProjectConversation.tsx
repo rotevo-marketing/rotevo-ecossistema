@@ -26,6 +26,7 @@ function ConversationPanel({projectId,resourceType,resourceId,readOnly=false,app
  useEffect(()=>{if(!consumeConversationFocus(projectId,resourceType,resourceId))return;const root=feedRef.current;const layout=root?.closest(".rv-record-layout,.rv-ds-journey");if(!layout)return;const buttons=Array.from(layout.querySelectorAll<HTMLButtonElement>("nav button"));const target=buttons.find(button=>["Colaboração","Conversa"].includes(button.textContent?.trim()??"")&&button.getClientRects().length>0);target?.click();const side=Array.from(layout.querySelectorAll<HTMLButtonElement>(".rv-record-collaboration-header button,.rv-journey-views button")).find(button=>button.textContent?.trim()==="Conversa"&&button.getClientRects().length>0);side?.click();},[projectId,resourceType,resourceId]);
  const [messages,setMessages]=useState<Message[]>([]);
  const [body,setBody]=useState("");
+ const [selectedMentions,setSelectedMentions]=useState<{user_id:string;display_name:string}[]>([]);
  const [mentionOpen,setMentionOpen]=useState(false);
  const [mentionError,setMentionError]=useState("");
  const [candidates,setCandidates]=useState<{user_id:string;display_name:string}[]>([]);
@@ -79,14 +80,15 @@ function ConversationPanel({projectId,resourceType,resourceId,readOnly=false,app
    const {data:actor,error:identityError}=await supabase.auth.getUser();
    const expectedAuthorUserId=mountedAuthor.current;
    if(identityError||!expectedAuthorUserId||actor.user?.id!==expectedAuthorUserId)throw Error("A conta mudou. Reabra o painel antes de enviar.");
-   const message=body.trim();
+   const message=(body.trim()+" "+selectedMentions.map(p=>"@"+p.display_name+"@{"+p.user_id+"}").join(" ")).trim();
+   if(message.length>3000)throw Error("Mensagem e menções excedem o limite.");
    const previous=messageRequest.current;
    const key=previous?.body===message?previous.key:crypto.randomUUID();
    if(resourceType==="assignment")messageRequest.current={body:message,key};
-   await request("/api/collaboration/messages","POST",{projectId,resourceType,resourceId,body:body.trim(),expectedAuthorUserId,
+   await request("/api/collaboration/messages","POST",{projectId,resourceType,resourceId,body:message,expectedAuthorUserId,
     ...(resourceType==="assignment"?{requestKey:key}:{})});
    messageRequest.current=null;
-   setBody("");await reload();
+   setBody("");setSelectedMentions([]);await reload();
   }catch(e){setError(e instanceof Error?e.message:"Não foi possível enviar a mensagem. Seu texto foi preservado.");}
   finally{pendingSend.current=false;setSaving(false);}
  }
@@ -137,7 +139,8 @@ function ConversationPanel({projectId,resourceType,resourceId,readOnly=false,app
   {error&&<div className="mt-3 flex flex-wrap items-center justify-between gap-2"><p role="alert" className="text-xs text-red-700">{error}</p><button type="button" onClick={()=>{setLoading(true);void reload();}} className="rounded-lg border border-[#CFD4DF] px-3 py-2 text-xs font-semibold">Tentar novamente</button></div>}
   {!readOnly&&<form className="rv-work-message-composer mt-4 space-y-2" onSubmit={send}>
    <div className="flex items-center gap-2"><button type="button" disabled={saving||legacyBusy} aria-expanded={mentionOpen} onClick={()=>mentionOpen?setMentionOpen(false):void loadMentions()} className="rounded border px-2 py-1 text-xs font-medium">@ Mencionar</button></div>
-   {mentionOpen&&<div className="max-h-40 overflow-y-auto rounded border p-2">{mentionBusy?<p role="status" className="text-xs">Consultando participantes...</p>:mentionError?<p role="alert" className="text-xs">{mentionError}</p>:candidates.length?candidates.map(person=><button key={person.user_id} type="button" className="block w-full rounded px-2 py-1 text-left text-xs hover:bg-[#E6F0FC]" onClick={()=>{setBody(current=>{const next=current+" @"+person.display_name+"@{"+person.user_id+"} ";return next.length<=3000?next:current;});setMentionOpen(false);}}>{person.display_name}</button>):<p className="text-xs">Nenhum destinatário elegível no histórico desta conversa.</p>}</div>}
+   {mentionOpen&&<div className="max-h-40 overflow-y-auto rounded border p-2">{mentionBusy?<p role="status" className="text-xs">Consultando participantes...</p>:mentionError?<p role="alert" className="text-xs">{mentionError}</p>:candidates.length?candidates.map(person=><button key={person.user_id} type="button" className="block w-full rounded px-2 py-1 text-left text-xs hover:bg-[#E6F0FC]" onClick={()=>{setSelectedMentions(current=>current.some(p=>p.user_id===person.user_id)||current.length>=10?current:[...current,person]);setMentionOpen(false);}}>{person.display_name}</button>):<p className="text-xs">Nenhum destinatário elegível no histórico desta conversa.</p>}</div>}
+   {selectedMentions.length>0&&<div className="flex flex-wrap gap-1">{selectedMentions.map(person=><button key={person.user_id} type="button" disabled={saving} onClick={()=>setSelectedMentions(current=>current.filter(p=>p.user_id!==person.user_id))} className="rounded bg-[#E6F0FC] px-2 py-1 text-xs text-[#0058B5]" aria-label={"Remover menção a "+person.display_name}>@{person.display_name} ×</button>)}</div>}
    <label htmlFor={messageId} className="block text-xs font-semibold">Nova mensagem</label>
    <textarea id={messageId} value={body} maxLength={3000} rows={3} disabled={saving||legacyBusy} onChange={event=>setBody(event.target.value)}
     className="w-full rounded-lg border border-[#CFD4DF] p-3 text-sm focus-visible:outline-2 focus-visible:outline-[#0073EA]" />

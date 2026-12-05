@@ -30,6 +30,9 @@ function NotificationInbox({userId,onOpenContent,onOpenTask,onOpenAssignedAction
  const [tab,setTab]=useState<"all"|"mentions"|"assigned">("all");
  const [search,setSearch]=useState("");
  const [onlyUnread,setOnlyUnread]=useState(false);
+ const [more,setMore]=useState(false);
+ const [pageBusy,setPageBusy]=useState(false);
+ const query=useCallback(()=>new URLSearchParams({limit:"30",classification:"p04",search:search.trim().slice(0,200),filter:tab,unread:String(onlyUnread)}),[search,tab,onlyUnread]);
  const dialog=useRef<HTMLDialogElement>(null);
  const trigger=useRef<HTMLButtonElement>(null);
  useEffect(()=>{const node=dialog.current;if(!node)return;if(open&&!node.open)node.showModal();else if(!open&&node.open)node.close();},[open]);
@@ -50,12 +53,13 @@ function NotificationInbox({userId,onOpenContent,onOpenTask,onOpenAssignedAction
   if(authError||!actor.user||actor.user.id!==expected){
    setNotices([]);setUnread(0);setOpen(false);setAvailability("forbidden");setError("Sessão expirada. Entre novamente.");return;
   }
-   const list=await request<Result>("/api/workflow/notifications?limit=50&classification=p04");
+   const list=await request<Result>("/api/workflow/notifications?"+query());
    if(!isCurrent())return;
-   setNotices(list.notifications);setUnread(list.unreadCount);setAvailability("ready");
+   setNotices(list.notifications);setMore(list.notifications.length===30);setUnread(list.unreadCount);setAvailability("ready");
    setError("");
   }catch(cause){if(isCurrent()){const denied=cause instanceof RequestError&&cause.status===403;setAvailability(denied?"forbidden":"error");setNotices([]);setUnread(0);setError(denied?"Notificações não habilitadas para esta conta.":"Não foi possível atualizar as notificações. Tente novamente.");}}
- },[]);
+ },[query]);
+ async function loadMore(){const last=notices.at(-1);if(!last||pageBusy)return;const seq=revision.current;setPageBusy(true);try{const q=query();q.set("beforeAt",last.occurred_at);q.set("beforeId",last.event_id);const result=await request<Result>("/api/workflow/notifications?"+q);if(seq===revision.current){setNotices(prev=>[...prev,...result.notifications.filter(n=>!prev.some(p=>p.notification_id===n.notification_id))]);setMore(result.notifications.length===30);}}catch{setError("Não foi possível carregar mais notificações.");}finally{setPageBusy(false);}}
  useEffect(()=>{
   const timer=window.setTimeout(()=>void refresh(),0);
   const {data:{subscription}}=supabase.auth.onAuthStateChange((event,session)=>{
@@ -77,7 +81,7 @@ function NotificationInbox({userId,onOpenContent,onOpenTask,onOpenAssignedAction
   finally{setLoading(false);}
  }
  usePortalRefresh(refresh,!!userId);
- const filtered=notices.filter(n=>(!onlyUnread||!n.read_at)&&(tab==="all"||(tab==="mentions"?n.is_mention===true||n.event_type==="mention":n.is_assigned_to_me===true))&&(!search.trim()||(label(n)+" "+n.project_title).toLocaleLowerCase("pt-BR").includes(search.trim().toLocaleLowerCase("pt-BR"))));
+ const filtered=notices;
  return <div className="relative">
   <button ref={trigger} type="button" title={error||"Notificações"} aria-label={availability==="error"?"Notificações indisponíveis":availability==="forbidden"?"Notificações não habilitadas":unread>0?"Notificações: "+unread+" não lidas":"Notificações"} aria-haspopup="dialog" aria-expanded={open}
    onClick={()=>{setOpen(v=>!v);if(!open)void refresh();}}
@@ -92,8 +96,8 @@ function NotificationInbox({userId,onOpenContent,onOpenTask,onOpenAssignedAction
     <button type="button" onClick={()=>setOpen(false)} className="cursor-pointer px-2 py-1 text-xs text-[#697386]">Fechar</button>
    </div>
    <div role="group" aria-label="Tipos de notificações" className="my-3 flex flex-wrap gap-1">{([["all","Todas"],["mentions","Com menção"],["assigned","Atribuídas a mim"]] as const).map(([id,title])=><button key={id} type="button" aria-pressed={tab===id} onClick={()=>setTab(id)} className={"rounded px-2 py-2 text-xs "+(tab===id?"bg-[#E6F0FC] text-[#0058B5] font-semibold":"text-[#525B70]")}>{title}</button>)}</div>
-   <div className="flex flex-wrap items-center gap-2"><input type="search" aria-label="Pesquisar notificações recentes" placeholder="Pesquisar..." value={search} onChange={e=>setSearch(e.target.value)} className="min-w-0 flex-1 rounded border px-2 py-2 text-sm"/><label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={onlyUnread} onChange={e=>setOnlyUnread(e.target.checked)}/>Não lidas</label></div>
-   <p className="mt-2 text-xs text-[#697386]">Exibindo até 50 notificações recentes. Filtros aplicados a esta lista.</p>
+   <div className="flex flex-wrap items-center gap-2"><input type="search" aria-label="Pesquisar notificações" placeholder="Pesquisar..." value={search} onChange={e=>setSearch(e.target.value)} className="min-w-0 flex-1 rounded border px-2 py-2 text-sm"/><label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={onlyUnread} onChange={e=>setOnlyUnread(e.target.checked)}/>Não lidas</label></div>
+   <p className="mt-2 text-xs text-[#697386]">Pesquisa e filtros em todo o histórico autorizado.</p>
    {error&&<p role="alert" className="mt-2 text-xs text-[#A83E3E]">{error}</p>}
    {availability==="loading"&&<p role="status" className="py-3 text-xs">Carregando notificações...</p>}
    {availability==="error"&&<button type="button" className="my-2 rounded border px-3 py-2 text-xs" onClick={()=>void refresh()}>Tentar novamente</button>}
@@ -108,6 +112,7 @@ function NotificationInbox({userId,onOpenContent,onOpenTask,onOpenAssignedAction
      </button>}
     </li>)}
    </ol>
+   {more&&<button type="button" disabled={pageBusy} onClick={()=>void loadMore()} className="my-2 rounded border px-3 py-2 text-xs">{pageBusy?"Carregando...":"Carregar mais"}</button>}
    {!filtered.length&&!error&&availability==="ready"&&<p className="py-6 text-center text-xs text-[#697386]">Nenhuma notificação nesta seleção.</p>}
    <p className="border-t border-[#EFF1F5] pt-2 text-[11px] text-[#8B95A5]">Marcar como lida não encerra uma pendência. O acesso ao item será validado novamente.</p>
   </dialog>

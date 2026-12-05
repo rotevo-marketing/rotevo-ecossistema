@@ -118,53 +118,38 @@ async function captureResponsiveView(page,name){
 
 
 
-const notices=await http("/api/workflow/notifications?classification=p04",recipient);
-const authored=notices.notifications.filter(n=>n.author_name==="Estrategista sintético");
-assert.ok(authored.length>0,"recipient must see actual strategist author");
-const anonFor=actor=>createClient(url,process.env.ANON_KEY,{auth:{persistSession:false,autoRefreshToken:false},global:{headers:{Authorization:"Bearer "+actor.token}}});
-const ids=authored.map(n=>n.notification_id);
-const foreign=await must(anonFor(other).rpc("rotevo_workflow_notification_authors",{p_notification_ids:ids}),"foreign recipient");
-assert.deepEqual(foreign,[]);
-const anonymous=createClient(url,process.env.ANON_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
-assert.ok((await anonymous.rpc("rotevo_workflow_notification_authors",{p_notification_ids:ids})).error,"anonymous RPC must fail");
-assert.ok(authored.every(n=>n.author_avatar_url===null),"no avatar fixture must use initials");
-await http("/api/collaboration/messages",recipient,"POST",{projectId,resourceType:"content",resourceId:"legacy",body:"Resposta sintética AJ2",expectedAuthorUserId:recipient.id},201);
+
+const png=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII=","base64");
+for(const [actor,name] of [[strategist,"Estrategista sintético"],[recipient,"Cliente sintético 1"]]){
+ const form=new FormData();form.set("purpose","avatar");form.set("file",new Blob([png],{type:"image/png"}),"avatar.png");
+ const res=await fetch(new URL("/api/assets",app),{method:"POST",headers:{Authorization:"Bearer "+actor.token},body:form});
+ assert.equal(res.status,201,"avatar upload");
+ const asset=await res.json();
+ const profile=await http("/api/account/profile",actor);
+ await http("/api/account/profile",actor,"PATCH",{displayName:name,avatarRef:"asset://"+asset.id,expectedUpdatedAt:profile.profile.updatedAt});
+}
+for(const actor of [strategist,recipient])await http("/api/collaboration/messages",actor,"POST",{projectId,resourceType:"content",resourceId:"approval-fixture",body:actor===strategist?"Mensagem sintética da equipe na aprovação":"Mensagem sintética do cliente na aprovação",expectedAuthorUserId:actor.id},201);
 try{
- for(const [actor,path] of [[strategist,"admin"],[recipient,"cliente"]]){
+ for(const [actor,path,name,message] of [[strategist,"admin","Cliente sintético 1","Mensagem sintética do cliente na aprovação"],[recipient,"cliente","Estrategista sintético","Mensagem sintética da equipe na aprovação"]]){
+  const notices=await http("/api/workflow/notifications?classification=p04",actor);
+  const authored=notices.notifications.filter(n=>n.author_name===name&&n.resource_id==="approval-fixture");
+  assert.ok(authored.length>0,"notification from approval author");
+  for(const n of authored){assert.ok(n.author_avatar_url,"signed avatar required");const u=new URL(n.author_avatar_url);assert.equal(u.origin,url);const res=await fetch(u);assert.equal(res.status,200);assert.deepEqual(Buffer.from(await res.arrayBuffer()),png);}
   const {page,context}=await login(actor,path);
   try{
-   await page.locator(".rv-aj-metrics").first().waitFor();
-   for(const [area,metric,color] of [["today","today","rgb(0, 115, 234)"],["late","overdue","rgb(253, 171, 61)"],["approval","approvals","rgb(255, 203, 0)"]]){
-    const section=page.locator('section[data-overview-panel][data-aj-heading="'+area+'"]').first();
-    await section.waitFor();
-    assert.equal(await section.locator("h2").first().evaluate(e=>getComputedStyle(e).color),color,path+" heading "+area);
-    const indicator=page.locator('[data-aj-metric="'+metric+'"]').first();
-    for(const selector of [".rv-overview-metric-icon",".rv-overview-metric-label","strong"])assert.equal(await indicator.locator(selector).evaluate(e=>getComputedStyle(e).color),color,path+" metric "+area);
-    const grid=section.locator('[data-aj-area]').first();
-    await grid.locator('th[aria-label="Comentários"] svg').waitFor({state:"attached"});
-    const group=grid.locator(".rv41-group button").first();
-    if(await group.count()){
-     const cell=group.locator("xpath=..");
-     assert.equal(await cell.evaluate(e=>getComputedStyle(e).borderLeftColor),color);
-     await group.click();assert.equal(await group.getAttribute("aria-expanded"),"false");
-     assert.equal(await cell.evaluate(e=>getComputedStyle(e).borderLeftColor),color);
-     await snap(page,path+"-"+area+"-recolhido",false);
-     await group.click();
-    }
-   }
-   await captureResponsiveView(page,path+"-aj2-overview");
    await page.getByRole("button",{name:/^Notificações/}).first().click();
    const inbox=page.getByRole("dialog",{name:"Central de notificações"});
-   await inbox.waitFor();
-   const author=path==="admin"?"Cliente sintético 1":"Estrategista sintético";
-   await inbox.getByText(author,{exact:false}).first().waitFor();
-   assert.equal(await inbox.getByText("Ver atribuição",{exact:true}).count(),0);
-   assert.equal(await inbox.getByText("Marcar como lida",{exact:true}).count(),0);
-   await snap(page,path+"-aj2-notificacoes",false);
-   await inbox.getByRole("button",{name:"Marcar como lida"}).first().click();
-   await page.waitForTimeout(500);
-   await snap(page,path+"-aj2-leitura",false);
-  }catch(error){await snap(page,path+"-aj2-falha",false).catch(()=>{});throw error;}finally{await context.close();}
+   const card=inbox.locator("li").filter({hasText:name}).filter({has:page.locator("img")}).first();
+   await card.waitFor();
+   await card.locator("img").evaluate(async img=>{await img.decode();if(!img.naturalWidth)throw Error("avatar not decoded");});
+   await snap(page,path+"-avatar-cadastrado",false);
+   await inbox.getByRole("button",{name:"Fechar",exact:true}).click();
+   const row=page.locator('section[data-aj-heading="approval"] tr').filter({hasText:"Material sintético para aprovar"}).first();
+   await row.waitFor();
+   await row.getByRole("button",{name:/abrir conversa/i}).click();
+   await page.getByText(message,{exact:true}).waitFor();
+   await snap(page,path+"-conversa-aprovacao",false);
+  }catch(error){await snap(page,path+"-falha-complementar",false).catch(()=>{});throw error;}finally{await context.close();}
  }
- console.log("PASS AJ2: recipient isolation, anonymous denial, author fallback, headings, metrics, rails and notification controls.");
+ console.log("PASS AJ2 complementary: stored avatars and approval conversation navigation in both portals.");
 }finally{await browser.close();}

@@ -1,5 +1,5 @@
 "use client";
-import {UnreadConversationBadge} from "@/Components/shared/UnreadConversations";
+import {UnreadConversationBadge,hasConversationFocus} from "@/Components/shared/UnreadConversations";
 
 import {operationalOrange} from "@/lib/operations/taskPriority";
 import {OperationalRecordLayout,OperationalViewSwitcher} from "@/Components/shared/OperationalWorkspace";
@@ -83,7 +83,7 @@ export default function EditorialCalendar({projects,clientView=false,onNew,onEdi
  const allowLifecycleActions=contentScope!=="completed";
  const [actionMenuKey,setActionMenuKey]=useState<string|null>(null);
  useEffect(()=>{setListSelection([]);},[projectFilter,statusFilter,channelFilter,month,listSearch,contentScope,view]);
- useEffect(()=>{if(!focusItem)return;setContentScope("active");setProjectFilter(focusItem.projectId);setChannelFilter(focusItem.channel?.trim()?getEditorialChannel(focusItem.channel).value:"all");if(focusItem.publishDate)setMonth(focusItem.publishDate.slice(0,7));setView("month");setSelected(null);},[focusItem]);
+ useEffect(()=>{if(!focusItem)return;setContentScope("active");setProjectFilter(focusItem.projectId);setChannelFilter(focusItem.channel?.trim()?getEditorialChannel(focusItem.channel).value:"all");if(focusItem.publishDate)setMonth(focusItem.publishDate.slice(0,7));setView("month");setSelected(hasConversationFocus(focusItem.projectId,"content",focusItem.contentId)?focusItem.projectId+":"+focusItem.contentId:null);},[focusItem]);
  const [clientDecisions,setClientDecisions]=useState<{project_id:string;content_id:string;content_version:string;decision:"approved"|"changes_requested";comment?:string|null;decided_at?:string}[]>([]);
  const [ideaDecisions,setIdeaDecisions]=useState<typeof clientDecisions>([]);
  const items=useMemo(()=>projects.flatMap(p=>(Array.isArray(p.data?.editorialCalendar)?p.data.editorialCalendar:[])

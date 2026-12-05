@@ -6,7 +6,8 @@ import {usePortalRefresh} from "@/hooks/usePortalRefresh";
 import {RotevoTablerIcon} from "@/Components/RotevoTablerIcon";
 type Kind="task"|"content"|"assignment";
 let pending:{projectId:string;resourceType:Kind;resourceId:string;expires:number}|null=null;
-export function requestConversationFocus(projectId:string,resourceType:Kind,resourceId:string){pending={projectId,resourceType,resourceId,expires:Date.now()+3000};}
+export function requestConversationFocus(projectId:string,resourceType:Kind,resourceId:string){pending={projectId,resourceType,resourceId,expires:Date.now()+15000};}
+export function hasConversationFocus(projectId:string,resourceType:Kind,resourceId:string){return !!pending&&pending.expires>=Date.now()&&pending.projectId===projectId&&pending.resourceType===resourceType&&pending.resourceId===resourceId;}
 export function consumeConversationFocus(projectId:string,resourceType:Kind,resourceId:string){if(pending&&pending.expires>=Date.now()&&pending.projectId===projectId&&pending.resourceType===resourceType&&pending.resourceId===resourceId){pending=null;return true;}return false;}
 
 type Count={project_id:string;resource_type:Kind;resource_id:string;unread_count:number};

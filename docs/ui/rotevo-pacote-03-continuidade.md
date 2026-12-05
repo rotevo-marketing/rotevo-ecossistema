@@ -148,3 +148,6 @@ Base documental 1ed54956; produção 536f7a3f. Cartões de notificação clicáv
 
 ## Segunda rodada — proposta de identificação de autores
 RPC aditiva por IDs de notificações do destinatário autenticado, com can_view_event_v2, sem acesso geral ao esquema privado; API assina exclusivamente os assets de avatar retornados pela RPC. Interface usa nome e iniciais como fallback. Proposta SQL em docs/security/sql/aj2-notification-authors-PROPOSAL-ONLY.sql; não aplicada. Necessária validação isolada de tipos, grants, acesso cruzado, avatar e UX; aprovação específica antes da aplicação remota. Aprovações documentais continuam pendentes de infraestrutura de conversa comprovada.
+
+## AJ2 — correção direcionada de navegação editorial
+Workflow 47560983603: avatar cadastrado no Estrategista aprovado; abertura direta da aprovação falhou (artefato 15950068177). Calendário descartava seleção ao receber foco. Correção compartilhada: consulta não consumidora do foco de conversa e seleção do registro correspondente; consumo permanece em ProjectConversation. Janela de navegação 15 segundos. Preserva foco convencional, SQL e permissões. Revalidar exclusivamente abertura nos dois portais e avatar cliente. Documentos estratégicos continuam sem cobertura comprovada. Não publicar antes da homologação e autorização SQL.

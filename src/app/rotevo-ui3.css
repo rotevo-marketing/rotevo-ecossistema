@@ -1091,3 +1091,18 @@ html[data-rotevo-appearance="dark"] .rv-ui3 {
 .rv-ui3 [data-aj-area]:not([data-aj-area=general]) .rv41-group button{border-left:0!important}
 .rv-ui3 th[aria-label="Comentários"]{text-align:center!important;width:48px}
 .rv-ui3 th[aria-label="Comentários"] svg{display:inline-block;vertical-align:middle;color:#676879}
+
+.workspace-project-page.rv-ui3 .rv-aj3-planning-header {
+  padding: .75rem 1rem;
+  gap: .5rem;
+}
+.rv-aj3-planning-header .pw-project-photo {width: 2.5rem; height: 2.5rem;}
+.rv-aj3-planning-header .pw-project-identity h1 {font-size: clamp(1rem, 2.6vw, 1.45rem);}
+.rv-aj3-planning-header .planning-view-switch {
+  --rv-nav-selected: #E8F2FF;
+  --rv-nav-text: #004B9A;
+  --rv-nav-rail: #0073EA;
+  --rv-nav-rail-width: 3px;
+}
+.rv3-modal-new-planning .admin-new-project-v2 h1,
+.rv3-modal-client-access .admin-access-v2 h1 {display:none;}

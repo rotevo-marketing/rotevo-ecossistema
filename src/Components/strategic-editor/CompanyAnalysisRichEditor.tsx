@@ -142,14 +142,14 @@ export default function CompanyAnalysisRichEditor({ label, value, onChange, adva
           setLinkInput(null); editor?.chain().focus().clearNodes().resetAttributes("paragraph", "textAlign").unsetAllMarks().run();
         })}
       </div> : <div className={styles.toolbar} role="group" aria-label={`Formatação de ${label}`}>
-        <button type="button" title="Negrito" aria-label="Negrito" aria-pressed={!!active?.bold} onMouseDown={e => e.preventDefault()} onClick={() => editor?.chain().focus().toggleBold().run()}><b>B</b></button>
-        <button type="button" title="Itálico" aria-label="Itálico" aria-pressed={!!active?.italic} onMouseDown={e => e.preventDefault()} onClick={() => editor?.chain().focus().toggleItalic().run()}><i>I</i></button>
-        <button type="button" title="Sublinhado" aria-label="Sublinhado" aria-pressed={!!active?.underline} onMouseDown={e => e.preventDefault()} onClick={() => editor?.chain().focus().toggleUnderline().run()}><u>U</u></button>
-        <button type="button" title="Lista com marcadores" aria-label="Lista com marcadores" aria-pressed={!!active?.bulletList} onMouseDown={e => e.preventDefault()} onClick={() => editor?.chain().focus().toggleBulletList().run()}>• Lista</button>
-        <button type="button" title="Lista numerada" aria-label="Lista numerada" aria-pressed={!!active?.orderedList} onMouseDown={e => e.preventDefault()} onClick={() => editor?.chain().focus().toggleOrderedList().run()}>1. Lista</button>
-        <button type="button" aria-label="Inserir ou editar link" aria-expanded={linkInput !== null} onMouseDown={e => e.preventDefault()} onClick={() => { setLinkError(false); setLinkInput(linkInput === null ? editor?.getAttributes("link").href ?? "" : null); }}>Link</button>
-        <button type="button" disabled={!active?.link} onMouseDown={e => e.preventDefault()} onClick={() => { setLinkInput(null); editor?.chain().focus().extendMarkRange("link").unsetLink().run(); }}>Remover link</button>
-        <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => { setLinkInput(null); editor?.chain().focus().clearNodes().unsetAllMarks().run(); }}>Limpar formatação</button>
+        {action("Negrito", "bold", () => editor?.chain().focus().toggleBold().run(), !!active?.bold)}
+        {action("Itálico", "italic", () => editor?.chain().focus().toggleItalic().run(), !!active?.italic)}
+        {action("Sublinhado", "underline", () => editor?.chain().focus().toggleUnderline().run(), !!active?.underline)}
+        {action("Lista com marcadores", "list", () => editor?.chain().focus().toggleBulletList().run(), !!active?.bulletList)}
+        {action("Lista numerada", "list-numbers", () => editor?.chain().focus().toggleOrderedList().run(), !!active?.orderedList)}
+        {action("Inserir ou editar link", "link", () => { setLinkError(false); setLinkInput(linkInput === null ? editor?.getAttributes("link").href ?? "" : null); }, linkInput !== null)}
+        {action("Remover link", "unlink", () => { setLinkInput(null); editor?.chain().focus().extendMarkRange("link").unsetLink().run(); }, undefined, !active?.link)}
+        {action("Limpar formatação", "clear-formatting", () => { setLinkInput(null); editor?.chain().focus().clearNodes().unsetAllMarks().run(); })}
       </div>}
       {linkInput !== null && <form className={styles.linkForm} onSubmit={applyLink} noValidate>
         <label className={styles.field}>Endereço do link<input autoFocus type="url" value={linkInput} maxLength={2048} aria-invalid={linkError} placeholder="https://" onChange={event => { setLinkInput(event.target.value); setLinkError(false); }} /></label>

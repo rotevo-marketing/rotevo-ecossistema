@@ -59,7 +59,7 @@ export async function PATCH(req:NextRequest){
   }
  }
  const {data:existing,error:existingError}=await admin.from("planning_projects")
-   .select("data,updated_at").eq("id",b.projectId).maybeSingle();
+   .select("data,updated_at").eq("id",b.projectId).is("trashed_at",null).maybeSingle();
  if(existingError)return fail(503);
  if(!existing||existing.updated_at!==b.expectedUpdatedAt)return fail(409);
 const previousStages=(existing.data as Record<string,unknown>|null)?.planningStages;
@@ -280,7 +280,7 @@ const previousStages=(existing.data as Record<string,unknown>|null)?.planningSta
  const nextAt=new Date().toISOString();
  const {data:updated,error:updateError}=await admin.from("planning_projects")
    .update({data:b.data,updated_at:nextAt}).eq("id",b.projectId)
-   .eq("updated_at",b.expectedUpdatedAt)
+   .eq("updated_at",b.expectedUpdatedAt).is("trashed_at",null)
    .select("id,updated_at,data").maybeSingle();
  if(updateError)return fail(503);
  if(!updated)return fail(409);

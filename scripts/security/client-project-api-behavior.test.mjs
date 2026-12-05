@@ -7,8 +7,9 @@ import ts from "typescript";
 const source=readFileSync(new URL("../../src/app/api/client/projects/route.ts",import.meta.url),"utf8");
 const transpiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
 const fixtureProjects=[
- {id:"project-a",client_id:"tenant-a",title:"A",slug:"a",description:null,status:"in_progress",updated_at:"",data:{}},
- {id:"project-b",client_id:"tenant-b",title:"B",slug:"b",description:null,status:"in_progress",updated_at:"",data:{}}
+ {id:"project-a",client_id:"tenant-a",title:"A",slug:"a",description:null,status:"in_progress",updated_at:"",trashed_at:null,data:{}},
+ {id:"project-trash",client_id:"tenant-a",title:"Trash",slug:"trash",description:null,status:"archived",updated_at:"",trashed_at:"2026-12-05T00:00:00Z",data:{}},
+ {id:"project-b",client_id:"tenant-b",title:"B",slug:"b",description:null,status:"in_progress",updated_at:"",trashed_at:null,data:{}}
 ];
 function harness({bearer="Bearer token",profileRole="client",clientId="tenant-a",reset=false,authenticated=true,workspacePresent=true,workspaceModules=["planning"]}={}){
  const calls=[];
@@ -17,6 +18,8 @@ function harness({bearer="Bearer token",profileRole="client",clientId="tenant-a"
   const q={
    select(){return q},
    eq(k,v){filters.push([k,v]);return q},
+   is(k,v){filters.push([k,v]);return q},
+   neq(k,v){filters.push(["not "+k,v]);return q},
    in(k,v){filters.push([k,v]);return q},
    maybeSingle:async()=>{
     calls.push({table,filters:[...filters]});
@@ -27,7 +30,7 @@ function harness({bearer="Bearer token",profileRole="client",clientId="tenant-a"
    },
    order:async()=>{
     calls.push({table,filters:[...filters]});
-    if(table==="planning_projects")return {data:fixtureProjects.filter(p=>filters.every(([k,v])=>k!=="client_id"||p.client_id===v)),error:null};
+    if(table==="planning_projects")return {data:fixtureProjects.filter(p=>filters.every(([k,v])=>k.startsWith("not ")?p[k.slice(4)]!==v:p[k]===v)),error:null};
     return {data:[],error:null};
    }
   };

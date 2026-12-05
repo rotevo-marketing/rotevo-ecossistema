@@ -22,7 +22,7 @@ export async function GET(req:NextRequest){
  if(!profile||!["client","strategist"].includes(profile.role))return fail(403);
  const {data:project,error:projectError}=await admin.from("planning_projects")
  .select("id,client_id,title,slug,description,status,data,clients(id,name,slug)")
- .eq("slug",slug).maybeSingle();
+ .eq("slug",slug).is("trashed_at",null).maybeSingle();
  if(projectError)return fail(503);
  if(!project)return fail(404);
  if(profile.role==="client"&&(!profile.client_id||profile.client_id!==project.client_id))return fail(404);

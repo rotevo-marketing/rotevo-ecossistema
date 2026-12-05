@@ -20,13 +20,14 @@ function fixture({authorization="Bearer fixture",requestedId=id,authenticated=tr
    const filters=[];
    const q={select(fields){accesses.push({table,fields});return q},
     eq(field,value){filters.push([field,value]);return q},
+    is(field,value){filters.push([field,value]);return q},
     async maybeSingle(){
      accesses.push({table,filters:[...filters]});
      if(table==="profiles")return {data:{role:profileRole},error:null};
      if(table==="team_members")return {data:{role:memberRole,active:memberActive},error:null};
      if(table==="team_project_assignments")return {data:assigned?{project_id:id}:null,error:null};
      if(table==="team_member_permissions")return {data:permitted?{permission:"projects.read"}:null,error:null};
-     if(table==="planning_projects")return {data:exists&&filters.some(([k,v])=>k==="id"&&v===id)?project:null,error:null};
+     if(table==="planning_projects")return {data:exists&&filters.some(([k,v])=>k==="id"&&v===id)&&filters.some(([k,v])=>k==="trashed_at"&&v===null)?project:null,error:null};
      return {data:null,error:null};
     }
    };return q;

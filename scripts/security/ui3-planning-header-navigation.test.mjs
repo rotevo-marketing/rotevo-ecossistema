@@ -27,8 +27,10 @@ test("single contextual header preserves distinct publish and access semantics",
  const page=read("src/app/admin/planejamentos/[clientSlug]/page.tsx");
  const planning=read("src/Components/strategic-editor/PlanningV5.tsx");
  assert.match(page,/className="planning-header-actions"/);
- assert.match(page,/aria-label="Mais opções do planejamento"/);
+ assert.match(page,/DirectoryMenu label="Mais opções do planejamento"/);
  assert.match(page,/Configurar acesso/);
+ assert.match(page,/onClick=\{\(\)=>setPresenting\(true\)\}/);
+ assert.match(page,/preview=\{presenting \|\| planningTab === "preview"\}/);
  assert.match(page,/Abrir apresentação/);
  assert.match(page,/Leitura progressiva habilitada/);
  assert.match(page,/saveAuthorizedProjectData/);

@@ -52,6 +52,8 @@ export default function NovoPlanejamentoPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [registeredClients,setRegisteredClients]=useState<{id:string;name:string;slug:string;status:string}[]>([]);
+  const [isSaving,setIsSaving] = useState(false);
+  const submitting = useRef(false);
   const [clientId,setClientId]=useState("");
   const [clientsReady,setClientsReady]=useState(false);
   const [clientName, setClientName] = useState("");
@@ -159,12 +161,13 @@ export default function NovoPlanejamentoPage() {
     if (fileInputRef.current) fileInputRef.current.value = "";
   }
 
-  function handleSubmit(event: React.SyntheticEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
 
+    if(submitting.current||isUploading)return;
     if(!clientsReady){setErrorMessage("Aguarde o carregamento dos clientes antes de continuar.");return;}
     if(!clientId&&registeredClients.some(c=>c.name.trim().toLocaleLowerCase("pt-BR")===clientName.trim().toLocaleLowerCase("pt-BR"))){setErrorMessage("Este cliente já está cadastrado. Selecione-o na lista acima.");return;}
-    if (!clientName.trim()) {
+    if (clientName.trim().length < 3) {
       setErrorMessage("Informe o nome do cliente.");
       return;
     }
@@ -179,7 +182,6 @@ export default function NovoPlanejamentoPage() {
       return;
     }
 
-    // Keep the first step consistent with client identifiers and server project limits.
     const finalSlug = projectSlug === clientSlug || projectSlug.startsWith(`${clientSlug}-`)
       ? projectSlug : `${clientSlug}-${projectSlug}`;
     if ((!clientId && clientSlug.length > 65) || finalSlug.length > 180 || projectTitle.trim().length > 180) {
@@ -187,23 +189,23 @@ export default function NovoPlanejamentoPage() {
       return;
     }
 
-    const draft = {
-      planningStructureVersion: PLANNING_V5,
-      clientId:clientId||undefined,
-      clientName: clientName.trim(),
-      clientSlug,
-      projectTitle: projectTitle.trim(),
-      projectSlug,
-      description: description.trim(),
-      coverImageUrl: coverImageUrl.trim(),
-    };
-
-    window.localStorage.setItem(
-      "metodo-epc-new-planning-draft",
-      JSON.stringify(draft)
-    );
-
-    router.push("/admin/novo-planejamento/modulos");
+    submitting.current=true;
+    setIsSaving(true);
+    setErrorMessage("");
+    try {
+      const result=await request<{project:{id:string;clientSlug:string}}>("/api/admin/project/create","POST",{
+        client_id:clientId||null,
+        ...(!clientId?{client_name:clientName.trim(),client_slug:clientSlug}:{}),
+        title:projectTitle.trim(),slug:finalSlug,description:description.trim()||null,status:"draft",
+        data:{planningStructureVersion:PLANNING_V5,coverImageUrl:coverImageUrl.trim()||null},
+      });
+      window.localStorage.removeItem("metodo-epc-new-planning-draft");
+      router.push(`/admin/planejamentos/${encodeURIComponent(result.project.clientSlug)}?projectId=${encodeURIComponent(result.project.id)}`);
+    } catch (cause) {
+      setErrorMessage(cause instanceof Error?cause.message:"Não foi possível criar o planejamento.");
+      submitting.current=false;
+      setIsSaving(false);
+    }
   }
 
   return (
@@ -228,14 +230,14 @@ export default function NovoPlanejamentoPage() {
       </header>
 
       <style jsx global>{` .admin-new-project-v2, .admin-new-project-v2 h1, .admin-new-project-v2 h2, .admin-new-project-v2 h3 { font-family: var(--font-body), Arial, Helvetica, sans-serif !important; } `}</style>
-      <section className="mx-auto max-w-4xl px-5 pb-20 pt-10 sm:px-8 lg:px-10">
-        <div className="rounded border border-[#E3E6ED] bg-white p-5 shadow-sm sm:p-7 lg:p-8">
+      <section className="mx-auto max-w-4xl px-5 pb-8 pt-5 sm:px-8 lg:px-10">
+        <div className="rounded border border-[#E3E6ED] bg-white p-4 shadow-sm sm:p-5">
           <h1 className="text-[30px] leading-[38px] font-bold tracking-[-0.02em] text-[#090D1C]">
-            Criar novo projeto
+            Novo planejamento
           </h1>
 
           <p className="mt-3 max-w-2xl text-sm leading-6 text-[#525B70]">
-            Preencha as informações iniciais do cliente para começar seu planejamento estratégico.
+            Planejamento Rotevo V5 em rascunho.
           </p>
 
           {errorMessage && (
@@ -244,7 +246,7 @@ export default function NovoPlanejamentoPage() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="mt-8 space-y-6">
+          <form onSubmit={handleSubmit} className="mt-4 space-y-3">
             {/* Nome do cliente */}
             <div>
               <label className="mb-4 block text-sm font-medium">Cliente cadastrado<select value={clientId} onChange={e=>{setClientId(e.target.value);setClientName(registeredClients.find(c=>c.id===e.target.value)?.name??"");}} className="mt-2 block w-full rounded border border-slate-200 bg-white p-3"><option value="">Cadastrar uma nova empresa</option>{registeredClients.filter(c=>c.status!=="archived").map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
@@ -258,13 +260,9 @@ export default function NovoPlanejamentoPage() {
                 value={clientName}
                 onChange={(e) => setClientName(e.target.value)}
                 placeholder="Ex: Cliente Demo"
-                className="w-full rounded border border-[#E3E7F0] px-4 py-3 outline-none transition focus:border-[#0073EA] focus:ring-2 focus:ring-[#0073EA]/15"
+                className="w-full rounded border border-[#E3E7F0] px-3 py-2 outline-none transition focus:border-[#0073EA] focus:ring-2 focus:ring-[#0073EA]/15"
               />
-              {clientSlug && (
-                <p className="mt-2 text-xs text-slate-400">
-                  Slug do cliente: {clientSlug}
-                </p>
-              )}
+
             </div>
 
             {/* Título do planejamento */}
@@ -278,7 +276,7 @@ export default function NovoPlanejamentoPage() {
                 value={projectTitle}
                 onChange={(e) => setProjectTitle(e.target.value)}
                 placeholder="Ex: Planejamento Estratégico 2026"
-                className="w-full rounded border border-[#E3E7F0] px-4 py-3 outline-none transition focus:border-[#0073EA] focus:ring-2 focus:ring-[#0073EA]/15"
+                className="w-full rounded border border-[#E3E7F0] px-3 py-2 outline-none transition focus:border-[#0073EA] focus:ring-2 focus:ring-[#0073EA]/15"
               />
               {projectSlug && (
                 <p className="mt-2 text-xs text-slate-400">
@@ -299,7 +297,7 @@ export default function NovoPlanejamentoPage() {
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={isUploading}
-                  className="flex w-full cursor-pointer flex-col items-center justify-center gap-3 rounded border-2 border-dashed border-[#CDD3E0] bg-[#F8F9FC] px-6 py-10 text-center transition hover:border-slate-300 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="flex w-full cursor-pointer flex-col items-center justify-center gap-3 rounded border-2 border-dashed border-[#CDD3E0] bg-[#F8F9FC] px-4 py-4 text-center transition hover:border-slate-300 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {isUploading ? (
                     <>
@@ -381,20 +379,11 @@ export default function NovoPlanejamentoPage() {
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Ex: Planejamento estratégico inicial do cliente."
-                className="w-full rounded border border-[#E3E7F0] px-4 py-3 outline-none transition focus:border-[#0073EA] focus:ring-2 focus:ring-[#0073EA]/15"
+                className="w-full rounded border border-[#E3E7F0] px-3 py-2 outline-none transition focus:border-[#0073EA] focus:ring-2 focus:ring-[#0073EA]/15"
               />
             </div>
 
             {/* Info box */}
-            <div className="rounded bg-[#F6F7FB] p-5 ring-1 ring-[#E3E7F0]">
-              <p className="text-sm font-semibold text-slate-700">
-                Próxima etapa
-              </p>
-              <p className="mt-2 text-sm leading-6 text-slate-600">
-                Depois de avançar, você escolherá quais módulos entram no
-                planejamento deste cliente.
-              </p>
-            </div>
 
             {/* Actions */}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -407,10 +396,10 @@ export default function NovoPlanejamentoPage() {
 
               <button
                 type="submit"
-                disabled={isUploading}
+                disabled={isUploading||isSaving||!clientsReady}
                 className="inline-flex cursor-pointer items-center justify-center rounded bg-[#0073EA] px-7 py-3 text-sm font-semibold text-white transition hover:bg-[#0058B5] disabled:cursor-not-allowed disabled:opacity-60"
               >
-                Escolher documentos
+                {isSaving?"Criando…":"Criar planejamento"}
               </button>
             </div>
           </form>

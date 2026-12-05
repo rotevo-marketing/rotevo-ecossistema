@@ -27,7 +27,7 @@ export async function GET(req:NextRequest) {
   // These independent reads share the same verified tenant scope.
   const [{data:projects,error:projectError},workspace,clientInfo]=await Promise.all([
     admin.from("planning_projects").select("id,client_id,title,slug,description,status,updated_at,data")
-      .eq("client_id",profile.client_id).order("updated_at",{ascending:false}),
+      .eq("client_id",profile.client_id).is("trashed_at", null).neq("status", "archived").order("updated_at",{ascending:false}),
     admin.from("client_workspaces").select("data").eq("client_id",profile.client_id).maybeSingle(),
     admin.from("clients").select("cover_image_url").eq("id",profile.client_id).maybeSingle(),
   ]);

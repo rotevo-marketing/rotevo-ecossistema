@@ -10,6 +10,9 @@ import { useRouter } from "next/navigation";
 import { RotevoLogo } from "@/Components/RotevoLogo";
 import { RotevoTablerIcon, type RotevoIconName } from "@/Components/RotevoTablerIcon";
 import AdminOperationsOverview from "@/Components/admin/AdminOperationsOverview";
+import DirectoryLifecycle from "@/Components/admin/DirectoryLifecycle";
+import {actionClass, ContactAvatar, DirectoryMenu, DirectoryMetrics, fieldClass, tableClass} from "@/Components/admin/DirectoryControls";
+import {changeDirectoryRecord, resolveDirectoryPhotos, type DirectoryAction} from "@/lib/operations/directoryLifecycle";
 import AdminUserMenu from "@/Components/admin/AdminUserMenu";
 import WorkflowNotificationBell from "@/Components/shared/WorkflowNotificationBell";
 import CentralTarefas from "@/Components/admin/CentralTarefas";
@@ -58,6 +61,7 @@ type ClientRecord = {
   id: string;
   name: string;
   slug: string;
+  cover_image_url?: string | null;
 };
 
 type ProjectData = {
@@ -89,36 +93,14 @@ type PlanningProject = {
   clients: ClientRecord | ClientRecord[] | null;
 };
 
-function formatDate(date: string) {
-  return new Intl.DateTimeFormat("pt-BR").format(new Date(date));
-}
-
-function getStatusLabel(status: PlanningProject["status"]) {
-  if (status === "draft") return "Em produção";
-  if (status === "in_progress") return "Em andamento";
-  if (status === "published") return "Publicado";
-  return "Arquivado";
-}
-
-function getStatusClass(status: PlanningProject["status"]) {
-  if (status === "published") {
-    return "bg-emerald-100 text-emerald-700";
-  }
-
-  if (status === "draft") {
-    return "bg-slate-100 text-slate-600";
-  }
-
-  if (status === "in_progress") {
-    return "bg-slate-100 text-slate-600";
-  }
-
-  if (status === "archived") {
-    return "bg-slate-200 text-slate-500";
-  }
-
-  return "bg-slate-100 text-slate-600";
-}
+const projectDate = new Intl.DateTimeFormat("pt-BR", {dateStyle:"short",timeStyle:"short",timeZone:"America/Sao_Paulo"});
+const projectStatus = {
+  draft: {label:"Em produção", color:"#0073EA", text:"#fff"},
+  in_progress: {label:"Em produção", color:"#0073EA", text:"#fff"},
+  published: {label:"Publicado", color:"#00854D", text:"#fff"},
+  archived: {label:"Arquivado", color:"#676879", text:"#fff"},
+};
+const lifecycleLabel = {archived:"Arquivados",trash:"Lixeira"};
 
 function getProjectClient(project: PlanningProject) {
   if (Array.isArray(project.clients)) {
@@ -158,23 +140,9 @@ export default function AdminPage() {
     return()=>window.cancelAnimationFrame(frame);
   },[]);
   const [statusFilter, setStatusFilter] = useState<"all" | "draft" | "published">("all");
-  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
-  useEffect(()=>{
-    if(!openMenuId)return;
-    const handleKey=(event:KeyboardEvent)=>{
-      if(event.key!=="Escape")return;
-      event.preventDefault();
-      const target=document.getElementById("project-actions-trigger-"+openMenuId);
-      setOpenMenuId(null);
-      target?.focus();
-    };
-    const handlePointer=(event:PointerEvent)=>{
-      if(event.target instanceof Element&&!event.target.closest("[data-project-actions]"))setOpenMenuId(null);
-    };
-    document.addEventListener("keydown",handleKey);
-    document.addEventListener("pointerdown",handlePointer);
-    return()=>{document.removeEventListener("keydown",handleKey);document.removeEventListener("pointerdown",handlePointer);};
-  },[openMenuId]);
+  const [projectOrder,setProjectOrder]=useState("updated");
+  const [projectPhotos,setProjectPhotos]=useState<Record<string,string>>({});
+  const [projectActionError,setProjectActionError]=useState("");
   const [workspaceTab,setWorkspaceTab]=useState("overview");
   const [notificationTarget,setNotificationTarget]=useState<{projectId:string;contentId:string;nonce:number}|null>(null);
   const [notificationTaskTarget,setNotificationTaskTarget]=useState<{projectId:string;taskId:string;nonce:number;fromCampaign?:boolean;assignment?:boolean}|null>(null);
@@ -182,14 +150,14 @@ export default function AdminPage() {
   useEffect(()=>{
     const readSection=()=>{
       const section=new URLSearchParams(window.location.search).get("section");
-      setWorkspaceTab(NAV_ITEMS.some(item=>item.id===section)?section!:"overview");
+      setWorkspaceTab(section==="archived"||section==="trash"||NAV_ITEMS.some(item=>item.id===section)?section!:"overview");
     };
     readSection();
     window.addEventListener("popstate",readSection);
     return()=>window.removeEventListener("popstate",readSection);
   },[]);
   function navigateWorkspace(section:string){
-    if(!NAV_ITEMS.some(item=>item.id===section))return;
+    if(section!=="archived"&&section!=="trash"&&!NAV_ITEMS.some(item=>item.id===section))return;
     if(section===workspaceTab)return;
     const url=new URL(window.location.href);
     url.searchParams.set("section",section);
@@ -222,22 +190,27 @@ export default function AdminPage() {
     return()=>window.removeEventListener("keydown",closeOnEscape);
   },[mobileMenu]);
 
-  const totalProjects = projects.length;
-
-  const inProgressProjects = useMemo(() => {
-    return projects.filter((project) => project.status === "draft" || project.status === "in_progress").length;
-  }, [projects]);
-
-  const publishedProjects = useMemo(() => {
-    return projects.filter((project) => project.status === "published").length;
-  }, [projects]);
-
-  const visibleProjects = useMemo(() => projects.filter((project) => {
-    if (statusFilter === "draft" && project.status !== "draft" && project.status !== "in_progress") return false;
-    if (statusFilter === "published" && project.status !== "published") return false;
-    const text = ((getProjectClient(project)?.name ?? "") + " " + project.title).toLocaleLowerCase("pt-BR");
-    return text.includes(searchTerm.trim().toLocaleLowerCase("pt-BR"));
-  }), [projects, statusFilter, searchTerm]);
+  const listedProjects=useMemo(()=>projects.filter(project=>project.status!=="archived"),[projects]);
+  const inProgressProjects=listedProjects.filter(project=>project.status!=="published").length;
+  const publishedProjects=listedProjects.length-inProgressProjects;
+  const visibleProjects=useMemo(()=>listedProjects.filter(project=>{
+    if(statusFilter==="draft"&&project.status==="published")return false;
+    if(statusFilter==="published"&&project.status!=="published")return false;
+    const searchable=[getProjectClient(project)?.name,project.title].join(" ").toLocaleLowerCase("pt-BR");
+    return searchable.includes(searchTerm.trim().toLocaleLowerCase("pt-BR"));
+  }).sort((a,b)=>projectOrder==="title"?a.title.localeCompare(b.title,"pt-BR"):
+    projectOrder==="client"?(getProjectClient(a)?.name??"").localeCompare(getProjectClient(b)?.name??"","pt-BR"):
+    Date.parse(b.updated_at)-Date.parse(a.updated_at)),[listedProjects,statusFilter,searchTerm,projectOrder]);
+  const projectPhotoIds=useMemo(()=>[...new Set(listedProjects.flatMap(project=>{
+    const url=getProjectClient(project)?.cover_image_url;
+    return url?.startsWith("asset://")?[url.slice(8)]:[];
+  }))].sort().join(","),[listedProjects]);
+  useEffect(()=>{
+    if(workspaceTab!=="projects"||!projectPhotoIds)return;
+    let cancelled=false;
+    void resolveDirectoryPhotos(projectPhotoIds.split(",")).then(links=>{if(!cancelled)setProjectPhotos(links);});
+    return ()=>{cancelled=true;};
+  },[workspaceTab,projectPhotoIds]);
 
   useEffect(() => {
     loadAdminData();
@@ -335,6 +308,16 @@ export default function AdminPage() {
     setIsLoading(false);
   }
 
+  async function refreshDirectoryProjects() {
+    if (!userId) return;
+    try {
+      const result = await fetchAdminProjects(userId);
+      if (result.projects) setProjects(result.projects);
+    } catch {
+      setProjectActionError("A alteração foi salva. Atualize a lista de projetos para conferir.");
+    }
+  }
+
   async function handleLogout() {
     await supabase.auth.signOut();
     window.localStorage.removeItem("metodo-epc-strategist-auth");
@@ -342,47 +325,18 @@ export default function AdminPage() {
     router.push("/estrategista/login");
   }
 
-  async function handleDeleteProject(project: PlanningProject) {
-    const client = getProjectClient(project);
-    const clientName = client?.name ?? "este cliente";
-
-    const confirmed = window.confirm(
-      `Tem certeza que deseja excluir o planejamento de ${clientName}? Essa ação não pode ser desfeita.`
-    );
-
-    if (!confirmed) {
-      return;
-    }
-
-    setIsDeletingId(project.id);
-    setErrorMessage("");
-    setSuccessMessage("");
-
+  async function changeProjectLifecycle(project:PlanningProject,action:DirectoryAction) {
+    if(isDeletingId||isPublishingId)return;
+    if(action==="trash"&&!window.confirm("Mover este planejamento para a lixeira por 30 dias? O cadastro do cliente permanece disponível."))return;
+    setIsDeletingId(project.id);setProjectActionError("");setSuccessMessage("");
     try {
-      const {data:session,error:sessionError}=await supabase.auth.getSession();
-      const token=session.session?.access_token;
-      if(sessionError||!token)throw new Error("Sessão expirada.");
-      const response=await fetch("/api/admin/project/delete",{
-        method:"DELETE",headers:{"Content-Type":"application/json",Authorization:`Bearer ${token}`},
-        body:JSON.stringify({projectId:project.id,expectedUpdatedAt:project.updated_at,confirmed:true}),
-        cache:"no-store"
-      });
-      if(response.status===409)throw new Error("Este planejamento foi alterado ou excluído em outra sessão. Recarregue a página.");
-      if(!response.ok)throw new Error("Não foi possível excluir o planejamento autorizado.");
-      const result=await response.json();
-      if(result?.deletedId!==project.id)throw new Error("Não foi possível confirmar a exclusão.");
-    }catch(error){
-      setErrorMessage(error instanceof Error?error.message:"Não foi possível excluir o planejamento.");
-      setIsDeletingId("");
-      return;
-    }
-
-    setProjects((currentProjects) =>
-      currentProjects.filter((currentProject) => currentProject.id !== project.id)
-    );
-
-    setSuccessMessage("Planejamento excluído com sucesso.");
-    setIsDeletingId("");
+      await changeDirectoryRecord("project",project,action);
+      if(action==="trash")setProjects(current=>current.filter(item=>item.id!==project.id));
+      else setProjects(current=>current.map(item=>item.id===project.id?{...item,status:"archived"}:item));
+      setSuccessMessage(action==="trash"?"Planejamento movido para a lixeira.":"Planejamento arquivado.");
+    } catch(cause) {
+      setProjectActionError(cause instanceof Error?cause.message:"Não foi possível atualizar o planejamento.");
+    } finally {setIsDeletingId("");}
   }
 
   async function handlePublishProject(
@@ -392,7 +346,7 @@ export default function AdminPage() {
     const action=newStatus==="published"?"Publicar a apresentação deste projeto para os clientes autorizados? Esta ação não publica automaticamente documentos estratégicos individuais.":"Retornar este projeto a rascunho e retirar a apresentação do acesso do cliente?";
     if(!window.confirm(action))return;
     setIsPublishingId(project.id);
-    setErrorMessage("");
+    setProjectActionError("");
     setSuccessMessage("");
 
     try {
@@ -410,7 +364,7 @@ export default function AdminPage() {
       if(!result?.project||typeof result.project.updated_at!=="string")throw new Error("Resposta inválida ao atualizar o status.");
       setProjects(current=>current.map(p=>p.id===project.id?{...p,status:newStatus,updated_at:result.project.updated_at}:p));
     }catch(error){
-      setErrorMessage(error instanceof Error?error.message:"Não foi possível atualizar o status.");
+      setProjectActionError(error instanceof Error?error.message:"Não foi possível atualizar o status.");
       setIsPublishingId("");
       return;
     }
@@ -442,7 +396,7 @@ export default function AdminPage() {
             <button type="button" aria-label="Abrir menu do estrategista" aria-expanded={mobileMenu} onClick={()=>setMobileMenu(!mobileMenu)} className="cursor-pointer rounded-lg border border-[#DCE1EB] px-3 py-2 text-xs lg:hidden"><RotevoTablerIcon name="menu-2" size={19} stroke={1.7}/><span className="sr-only">Menu</span></button>
             <button type="button" aria-haspopup="dialog" onClick={()=>setPlanningOpen(true)} className="rv-aj-new-plan rv-ui2-heading-primary inline-flex h-8 shrink-0 items-center justify-center gap-2 rounded bg-[#0073EA] px-3 text-xs font-semibold text-white hover:bg-[#0058B5]"><RotevoTablerIcon name="square-rounded-plus" size={17} stroke={1.7}/><span className="rv-aj-new-plan-label">Novo planejamento</span></button>
             {process.env.NEXT_PUBLIC_ROTEVO_NOTIFICATIONS_ENABLED==="true"&&userId&&!sessionBlocked&&<WorkflowNotificationBell userId={userId} onOpenAssignedAction={(projectId,taskId)=>{if(!projects.some(project=>project.id===projectId)||!confirmDiscardChanges())return;navigateWorkspace("tasks");setNotificationTaskTarget({projectId,taskId,assignment:true,nonce:Date.now()});}} onOpenContent={openWorkflowContent} onOpenTask={openWorkflowTask}/>}
-            <AdminUserMenu email={userEmail} name={userName} avatarUrl={userAvatar} onLogout={handleLogout}/>
+            <AdminUserMenu email={userEmail} name={userName} avatarUrl={userAvatar} onLogout={handleLogout} onLifecycle={view=>{if(confirmDiscardChanges())navigateWorkspace(view);}}/>
           </div>
         </div>
       </header>
@@ -456,81 +410,61 @@ export default function AdminPage() {
       {mobileMenu&&<aside className="rv-ui3-mobile-nav w-full border-b border-[#E3E7F0] bg-white p-4 lg:hidden"><div className="space-y-2">{NAV_ITEMS.map(item=><button key={item.id} type="button" onClick={()=>{if(item.id!==workspaceTab&&!confirmDiscardChanges())return;navigateWorkspace(item.id);setMobileMenu(false)}} aria-current={workspaceTab===item.id?"page":undefined} className={`block w-full cursor-pointer p-3 text-left text-sm ${workspaceTab===item.id?"bg-[var(--rv-nav-selected)] text-[var(--rv-nav-text)]":"text-[#4A5266] hover:bg-[#F6F7FB]"}`}>{item.label}</button>)}</div></aside>}
       <div className={`min-w-0 flex-1 ${mobileMenu?"hidden lg:block":""}`}>
       <section className="rv-ui2-workspace mx-auto w-full max-w-[1580px] px-4 pb-14 pt-7 sm:px-6 lg:px-8">
-        {workspaceTab!=="overview"&&<header className="rv-page-heading rv-ui2-workspace-heading"><div className="rv-ui2-heading-copy"><h1>{NAV_ITEMS.find(item=>item.id===workspaceTab)?.label}</h1></div></header>}
+        {workspaceTab!=="overview"&&<header className="rv-page-heading rv-ui2-workspace-heading"><div className="rv-ui2-heading-copy"><h1>{workspaceTab==="archived"||workspaceTab==="trash"?lifecycleLabel[workspaceTab]:NAV_ITEMS.find(item=>item.id===workspaceTab)?.label}</h1></div></header>}
         {errorMessage && !isLoading && <div role="alert" className="mt-7 rounded-xl border border-red-200 bg-red-50 p-5"><p className="text-sm font-semibold text-red-800">{errorMessage}</p><p className="mt-2 text-xs text-red-700">Os totais e os vínculos de projetos não podem ser apresentados enquanto a consulta estiver indisponível.</p><button type="button" onClick={()=>void loadAdminData()} className="mt-3 rounded-lg bg-[#0B142A] px-4 py-2 text-sm font-semibold text-white">Tentar novamente</button></div>}
         {workspaceTab==="overview" && <div className="mt-8"><AdminOperationsOverview onChanged={(id,data,updatedAt)=>setProjects(prev=>prev.map(p=>p.id===id?{...p,data,updated_at:updatedAt}:p))} projects={projects} userId={userId} userName={userName} state={isLoading?"loading":overviewForbidden?"forbidden":errorMessage?"error":"ready"} onOpenProjects={()=>navigateWorkspace("projects")} onOpenTasks={()=>navigateWorkspace("tasks")} onOpenMeetings={()=>navigateWorkspace("meetings")} onOpenContent={()=>navigateWorkspace("content")} onOpenFinance={()=>navigateWorkspace("finance")} onOpenNotification={openWorkflowContent} onOpenTaskNotification={openWorkflowTask}/></div>}
-        {workspaceTab==="projects" && !errorMessage && <>
-        <section aria-labelledby="projects-heading" className="rv-ds-module rv-ui2-section rv-ui3-projects-surface mt-3 bg-white">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <h2 id="projects-heading" className="sr-only">Planejamentos cadastrados</h2>
-              <p className="text-xs text-[#687487]">{isLoading?"Carregando...":totalProjects} planejamentos · {inProgressProjects} em produção · {publishedProjects} publicados</p>
+        {(workspaceTab==="archived"||workspaceTab==="trash") && !isLoading &&
+          <DirectoryLifecycle key={workspaceTab} view={workspaceTab} onChange={()=>void refreshDirectoryProjects()}/>}
+        {workspaceTab==="projects" && !errorMessage && <section aria-label="Planejamentos cadastrados" className="mt-4 min-w-0 space-y-3">
+          <DirectoryMetrics selected={statusFilter} onSelect={value=>setStatusFilter(value as typeof statusFilter)} items={[
+            {id:"all",label:"Planejamentos",value:isLoading?"…":listedProjects.length},
+            {id:"draft",label:"Em produção",value:isLoading?"…":inProgressProjects},
+            {id:"published",label:"Publicados",value:isLoading?"…":publishedProjects},
+          ]}/>
+          <div className="space-y-3 rounded-md border border-[#E3E6ED] bg-white p-3">
+            <div className="flex flex-wrap gap-2">
+              <input id="admin-search" type="search" aria-label="Buscar cliente ou planejamento" placeholder="Buscar cliente ou planejamento" value={searchTerm} onChange={e=>setSearchTerm(e.target.value)} className={fieldClass+" grow"}/>
+              <select aria-label="Filtrar planejamentos" className={fieldClass} value={statusFilter} onChange={e=>setStatusFilter(e.target.value as typeof statusFilter)}>
+                <option value="all">Todos</option><option value="draft">Em produção</option><option value="published">Publicados</option>
+              </select>
+              <select aria-label="Ordenar planejamentos" className={fieldClass} value={projectOrder} onChange={e=>setProjectOrder(e.target.value)}>
+                <option value="updated">Última atualização</option><option value="title">Título A–Z</option><option value="client">Cliente A–Z</option>
+              </select>
             </div>
-            {!isLoading && <span className="shrink-0 text-xs text-[#697386]">{visibleProjects.length} de {projects.length}</span>}
+            {projectActionError&&<p role="alert" className="rounded bg-red-50 p-3 text-sm text-red-800">{projectActionError}</p>}
+            {successMessage&&<p role="status" className="rounded bg-emerald-50 p-3 text-sm text-emerald-800">{successMessage}</p>}
+            {isLoading?<p role="status">Carregando planejamentos…</p>:!visibleProjects.length?<p className="rounded bg-[#F6F7FB] p-3 text-sm text-[#525B70]">Nenhum planejamento encontrado.</p>:
+              <div className="overflow-x-auto rounded-md border border-[#E3E6ED]">
+                <table className={tableClass}>
+                  <thead><tr><th scope="col"><span className="sr-only">Ações</span></th><th scope="col">Cliente</th><th scope="col">Planejamento</th><th scope="col">Situação</th><th scope="col">Última atualização</th></tr></thead>
+                  <tbody>{visibleProjects.map(project=>{
+                    const client=getProjectClient(project);
+                    const name=client?.name??"Cliente sem nome";
+                    const slug=client?.slug??"demo";
+                    const editor="/admin/planejamentos/"+encodeURIComponent(slug)+"?projectId="+encodeURIComponent(project.id);
+                    const ref=client?.cover_image_url;
+                    const photo=ref?.startsWith("asset://")?projectPhotos[ref.slice(8)]:ref;
+                    const status=projectStatus[project.status];
+                    const busy=!!isDeletingId||!!isPublishingId;
+                    return <tr key={project.id}>
+                      <td className="w-14"><DirectoryMenu label={"Mais ações para "+project.title}>{close=><>
+                        <Link className={actionClass} href={editor} onClick={close}><RotevoTablerIcon name="file-text" size={16}/>Editar planejamento</Link>
+                        <Link className={actionClass} href={editor+"&present=1"} onClick={close}><RotevoTablerIcon name="player-play" size={16}/>Apresentar</Link>
+                        <Link className={actionClass} href={`/admin/planejamentos/${encodeURIComponent(slug)}/acesso?projectId=${encodeURIComponent(project.id)}`} onClick={close}><RotevoTablerIcon name="key" size={16}/>Configurar acesso</Link>
+                        {(project.status==="draft"||project.status==="published")&&<button type="button" className={actionClass} disabled={busy} onClick={()=>{close();void handlePublishProject(project,project.status==="published"?"draft":"published");}}>{project.status==="published"?"Voltar para rascunho":"Publicar"}</button>}
+                        <button type="button" className={actionClass} disabled={busy||slug==="demo"} onClick={()=>{close();void changeProjectLifecycle(project,"archive");}}><RotevoTablerIcon name="archive" size={16}/>Arquivar planejamento</button>
+                        <button type="button" className={actionClass+" text-red-700"} disabled={busy||slug==="demo"} onClick={()=>{close();void changeProjectLifecycle(project,"trash");}}><RotevoTablerIcon name="trash" size={16}/>Mover para a lixeira</button>
+                      </>}</DirectoryMenu></td>
+                      <td><span className="flex items-center gap-2"><ContactAvatar name={name} url={photo}/>{name}</span></td>
+                      <td><Link className="font-semibold text-[#0058B5] hover:underline" href={editor}>{project.title}</Link></td>
+                      <td><span className="inline-flex min-h-7 items-center whitespace-nowrap rounded px-2 text-xs font-semibold" style={{background:status.color,color:status.text}}>{status.label}</span></td>
+                      <td><time dateTime={project.updated_at} className="whitespace-nowrap text-xs text-[#525B70]">{projectDate.format(new Date(project.updated_at))}</time></td>
+                    </tr>;
+                  })}</tbody>
+                </table>
+              </div>}
           </div>
-          <div className="rv-ui3-projects-filters mt-3 flex flex-col gap-3 border-b border-[#E3E6ED] pb-3 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex flex-wrap gap-1" role="group" aria-label="Filtrar planejamentos">
-              {([{value:"all",label:"Todos"},{value:"draft",label:"Em produção"},{value:"published",label:"Publicados"}] as const).map(f=><button key={f.value} type="button" aria-pressed={statusFilter===f.value} onClick={()=>{setStatusFilter(f.value);setOpenMenuId(null)}} className={"rv-ds-admin-filter min-h-9 cursor-pointer rounded-lg px-3 py-2 text-xs font-medium "+(statusFilter===f.value?"bg-[#EDEAFF] text-[#5949D1]":"text-[#687487] hover:bg-[#F6F7FB]")}>{f.label}</button>)}
-            </div>
-            <label className="flex w-full items-center gap-2 lg:max-w-[330px]"><span className="sr-only">Buscar cliente ou planejamento</span><input id="admin-search" type="search" placeholder="Buscar cliente ou planejamento..." value={searchTerm} onChange={e=>setSearchTerm(e.target.value)} className="rv-ds-admin-field min-h-10 w-full rounded-lg border border-[#E3E6ED] bg-white px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-[#6C5CE7]"/></label>
-          </div>
-          {errorMessage && <div role="alert" className="mt-6 rounded-xl bg-red-50 p-4 text-sm text-red-700">{errorMessage}</div>}
-          {successMessage && <div role="status" className="mt-6 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-700">{successMessage}</div>}
-          {isLoading && <p role="status" className="mt-6 text-sm text-[#697386]">Carregando planejamentos...</p>}
-          {!isLoading && projects.length===0 && <div className="mt-6 rounded-xl border border-dashed border-[#E3E7F0] p-8 text-center"><h3 className="text-lg font-semibold">Nenhum planejamento encontrado</h3><p className="mt-2 text-sm text-[#697386]">Crie seu primeiro planejamento para começar.</p><button type="button" aria-haspopup="dialog" onClick={()=>setPlanningOpen(true)} className="mt-4 inline-block rounded-xl bg-[#0B142A] px-5 py-3 text-sm font-semibold text-white">Novo planejamento</button></div>}
-          {!isLoading && projects.length>0 && visibleProjects.length===0 && <div className="mt-6 rounded-xl border border-dashed border-[#E3E7F0] p-8 text-center"><h3 className="font-semibold">Nenhum resultado encontrado</h3><p className="mt-2 text-sm text-[#697386]">Tente outro nome ou filtro.</p><button type="button" onClick={()=>{setSearchTerm("");setStatusFilter("all");}} className="mt-3 cursor-pointer text-sm font-semibold text-[#5123C5] underline">Limpar filtros</button></div>}
-          {!isLoading && visibleProjects.length>0 && (
-            <div className="rv-ui2-project-list rv-ui3-project-list mt-2 divide-y divide-[#E3E6ED]">
-              {visibleProjects.map((project) => {
-                const client=getProjectClient(project);
-                const clientName=client?.name ?? "Cliente sem nome";
-                const clientSlug=client?.slug ?? "demo";
-                const imageUrl=project.data?.coverImageUrl ?? "";
-                const deleting=isDeletingId===project.id;
-                const publishing=isPublishingId===project.id;
-                const demo=clientSlug==="demo";
-                const menuOpen=openMenuId===project.id;
-                return (
-                  <article key={project.id} className="rv-ui2-project-row rv-ui3-project-row relative bg-white px-2 py-3 transition-colors hover:bg-[#FAFBFE] sm:px-3">
-                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                      <div className="flex min-w-0 flex-1 items-start gap-3">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#F3F1FC] text-xs font-semibold text-[#6251CA]">
-                          {imageUrl ? <img src={imageUrl} alt="" className="h-full w-full object-cover" /> : <span aria-hidden="true">{clientName.split(" ").slice(0,2).map(w=>w.charAt(0).toUpperCase()).join("")}</span>}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="break-words text-[13px] leading-5 font-semibold">{clientName}</h3>
-                            <span data-rv-tone={project.status==="published"?"green":project.status==="draft"?"violet":"neutral"} className={"rounded-full px-2.5 py-1 text-xs font-medium " + getStatusClass(project.status)}>{getStatusLabel(project.status)}</span>
-                          </div>
-                          <p className="mt-1 break-words text-sm text-[#525B70]">{project.title}</p>
-                          {project.description && <p className="mt-1 line-clamp-2 text-xs text-[#697386]">{project.description}</p>}
-                          <p className="mt-1 text-[11px] text-[#687487]">Atualizado em {formatDate(project.updated_at)}</p>
-                        </div>
-                      </div>
-                      <div className="flex shrink-0 items-center gap-2 self-end sm:self-center">
-                        <Link href={"/admin/planejamentos/"+clientSlug+"?projectId="+encodeURIComponent(project.id)} className="inline-flex min-h-9 items-center rounded-lg border border-[#E3E6ED] px-3 py-2 text-xs font-medium text-[#323647] hover:bg-[#F6F7FB]">Editar planejamento</Link>
-                        <div className="relative" data-project-actions>
-                          <button type="button" id={"project-actions-trigger-"+project.id} aria-controls={"project-actions-menu-"+project.id} aria-expanded={menuOpen} aria-label={"Mais ações para "+clientName} onClick={()=>setOpenMenuId(menuOpen?null:project.id)} className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-[#E3E6ED] text-xl hover:bg-[#F6F7FB]"><span aria-hidden="true">⋯</span></button>
-                          {menuOpen && (
-                            <div id={"project-actions-menu-"+project.id} className="absolute right-0 top-full z-20 mt-2 w-56 rounded-xl border border-[#E3E7F0] bg-white p-1.5 shadow-xl">
-                              <Link href={"/apresentacao/"+project.slug+"?from=projects"} className="block rounded-lg px-3 py-2.5 text-sm hover:bg-[#F6F7FB]">Ver apresentação</Link>
-                              <Link href={"/admin/planejamentos/"+clientSlug+"/acesso"} className="block rounded-lg px-3 py-2.5 text-sm hover:bg-[#F6F7FB]">Configurar acesso</Link>
-                              {project.status==="draft" && <button type="button" disabled={publishing||deleting} onClick={()=>{setOpenMenuId(null);handlePublishProject(project,"published");}} className="block w-full cursor-pointer rounded-lg px-3 py-2.5 text-left text-sm hover:bg-[#F6F7FB] disabled:opacity-40">{publishing?"Publicando...":"Publicar"}</button>}
-                              {project.status==="published" && <button type="button" disabled={publishing||deleting} onClick={()=>{setOpenMenuId(null);handlePublishProject(project,"draft");}} className="block w-full cursor-pointer rounded-lg px-3 py-2.5 text-left text-sm hover:bg-[#F6F7FB] disabled:opacity-40">{publishing?"Atualizando...":"Voltar para rascunho"}</button>}
-                              <div className="my-1 border-t border-[#E3E7F0]" />
-                              <button type="button" disabled={deleting||demo} onClick={()=>{setOpenMenuId(null);handleDeleteProject(project);}} className="block w-full cursor-pointer rounded-lg px-3 py-2.5 text-left text-sm text-red-700 hover:bg-red-50 disabled:opacity-40">{deleting?"Excluindo...":demo?"Modelo protegido":"Excluir"}</button>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          )}
-        </section>
-        </>}
+        </section>}
         {workspaceTab==="content" && !isLoading && <EditorialManager projects={projects} onOpenTask={openTask} notificationTarget={notificationTarget} onChanged={(id,data,updatedAt)=>setProjects(prev=>prev.map(p=>p.id===id?{...p,data,updated_at:updatedAt}:p))}/>}
         {workspaceTab==="clients" && !isLoading && <ClientsDirectory projects={projects}/>}
         {workspaceTab==="team" && !isLoading && <TeamDirectory/>}
@@ -540,7 +474,7 @@ export default function AdminPage() {
 
         {workspaceTab==="campaigns" && !isLoading && <CampaignsHub projects={projects.map(p=>({...p,data:p.data??{}}))} onOpenContent={openWorkflowContent} onOpenTask={openTask} onChanged={(id,data,updatedAt)=>setProjects(prev=>prev.map(p=>p.id===id?{...p,data,updated_at:updatedAt}:p))}/>}
         {workspaceTab==="finance" && !isLoading && userEmail && <FinanceHub/>}
-        {workspaceTab!=="finance" && workspaceTab!=="campaigns" && workspaceTab!=="projects" && workspaceTab!=="overview" && workspaceTab!=="tasks" && workspaceTab!=="content" && workspaceTab!=="clients" && workspaceTab!=="team" && workspaceTab!=="onboarding" && workspaceTab!=="meetings" && <section className="mt-8 rounded-2xl border border-[#E3E7F0] bg-white p-6"><h2 className="text-lg font-semibold">{workspaceTab==="tasks"?"Central de tarefas":workspaceTab==="clients"?"Gestão de clientes":"Área em preparação"}</h2><p className="mt-3 text-sm leading-6 text-[#525B70]">{workspaceTab==="tasks"?"O cadastro de entregas já está disponível dentro de cada projeto. A consulta centralizada por cliente e responsável será conectada nesta área.":workspaceTab==="clients"?"Os clientes vinculados aos projetos podem ser acessados na seção Projetos. A ficha administrativa individual será integrada nesta área.":"Esta seção será integrada aos registros e permissões existentes. Não há dados fictícios ou funcionalidades simuladas."}</p><button type="button" onClick={()=>navigateWorkspace("projects")} className="mt-4 cursor-pointer text-sm font-semibold text-[#6D35F5]">Ver projetos →</button></section>}
+        {workspaceTab!=="finance" && workspaceTab!=="campaigns" && workspaceTab!=="projects" && workspaceTab!=="overview" && workspaceTab!=="tasks" && workspaceTab!=="content" && workspaceTab!=="clients" && workspaceTab!=="team" && workspaceTab!=="onboarding" && workspaceTab!=="meetings" && workspaceTab!=="archived" && workspaceTab!=="trash" && <section className="mt-8 rounded-2xl border border-[#E3E7F0] bg-white p-6"><h2 className="text-lg font-semibold">{workspaceTab==="tasks"?"Central de tarefas":workspaceTab==="clients"?"Gestão de clientes":"Área em preparação"}</h2><p className="mt-3 text-sm leading-6 text-[#525B70]">{workspaceTab==="tasks"?"O cadastro de entregas já está disponível dentro de cada projeto. A consulta centralizada por cliente e responsável será conectada nesta área.":workspaceTab==="clients"?"Os clientes vinculados aos projetos podem ser acessados na seção Projetos. A ficha administrativa individual será integrada nesta área.":"Esta seção será integrada aos registros e permissões existentes. Não há dados fictícios ou funcionalidades simuladas."}</p><button type="button" onClick={()=>navigateWorkspace("projects")} className="mt-4 cursor-pointer text-sm font-semibold text-[#6D35F5]">Ver projetos →</button></section>}
 
       </section>
       </div>

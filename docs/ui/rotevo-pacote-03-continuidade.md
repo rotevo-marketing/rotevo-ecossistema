@@ -154,3 +154,34 @@ Workflow 47560983603: avatar cadastrado no Estrategista aprovado; abertura diret
 
 ## AJ2 — homologação, autorização e publicação efetiva — 2026-12-05
 Candidato funcional a0d2947a3d3eb19470fab5ad33c7b92dca85a3a3. Homologação principal 47558940275 SUCCESS, artefato 15948827241 (19 capturas); complementar 47561714122 SUCCESS, artefato 15950860022 (3 capturas), confirmação de avatar cadastrado no cliente e abertura direta de conversas nas aprovações editoriais em ambos os portais. Responsável confirmou AJ-03 compacto e aprovou ressalvas: conversas documentais adiadas; contraste laranja/amarelo preservado conforme paleta aprovada; avatar sintético de 1 px comprova carregamento funcional, não avaliação estética de foto real. Preflight reconciliou 107 commits já publicados e 4 posteriores, sem divergência ancestral; dez colunas e can_view_event_v2(uuid,uuid) confirmadas pelo catálogo, sem consultar dados de negócio. SQL exclusivo autorizado docs/security/sql/aj2-notification-authors-PROPOSAL-ONLY.sql blob 88612f6ee042d6db35d4f5731265117931fb59e3 aplicado com sucesso pelo conector sob nome aj2_notification_authors; assinatura, definição, search_path vazio, anon sem EXECUTE e authenticated com EXECUTE verificados. Main avançada por fast-forward de 181dc4af379858ec9d6075c76c35f337c4190d9f ao candidato, sem force. Deployment único Production dpl_2P7NgwDsNrXrcGcaCCwyLoB2cYcE READY, SHA exato confirmado e promovido sem rebuild. Três domínios app.rotevo.com.br, app.metodoepc.com.br e metodo-epc.vercel.app conferidos individualmente após promoção. Rollback anterior dpl_M1oCREnr2sNrCGzgNVihL6fGtGMp READY, SHA 536f7a3f5a2c8d0175c24aba6c195e4f5d91be11. Logs error/fatal do novo deployment sem registros na janela 2026-12-05T19:59:37.611Z–20:14:37.611Z; não equivale a aceite operacional autenticado em produção. Um deployment nesta rodada, zero intermediários, uma aplicação SQL autorizada, nenhuma reexecução. git.deploymentEnabled=false preservado. Este registro posterior é exclusivamente documental, não altera o SHA publicado. Próxima etapa: revisão operacional pelo responsável, um ajuste por vez, sem ampliar escopo ou publicar sem autorização.
+
+## Terceira rodada • Clientes e Projetos • 05/12/2026
+
+Base reconciliada em 17199a0e3027a11bc544455ee5cf1b52f54be18f, um registro documental sobre a0d2947a3d3eb19470fab5ad33c7b92dca85a3a3. Produção conferida no deployment dpl_2P7NgwDsNrXrcGcaCCwyLoB2cYcE, READY. O deployment dpl_M1oCREnr2sNrCGzgNVihL6fGtGMp permanece disponível como versão histórica. O estado operacional abaixo se refere à branch feat/rotevo-clientes-projetos-aj3.
+
+| Ajuste | Implementação |
+| --- | --- |
+| AJ-01 | Tabela de clientes com indicadores clicáveis, avatares, e-mail, contagem de projetos, pesquisa, filtros, ordenação e menu à esquerda. |
+| AJ-02 | Pausa e reativação, arquivo reversível, lixeira de 30 dias, recuperação, purga controlada e auditoria. Tela de Arquivados e Lixeira no menu do perfil. Cliente e planejamento seguem ciclos independentes. |
+| AJ-03 | Cadastro compacto, foto ou logomarca, cabeçalho e contatos com ícones, projetos vinculados e abas Serviços, Contratos, Drive e Acesso com visual padronizado. |
+| AJ-04 | Tabela de projetos com título que abre o planejamento específico, foto do cliente, indicadores clicáveis, cores aprovadas, atualização real, pesquisa, filtros, ordenação e menu contextual. |
+| AJ-05 | Criação direta de rascunho V5 com cliente existente ou nova empresa, mantendo capa e descrição. O endereço antigo da segunda etapa redireciona para o formulário único. |
+| AJ-06 | Cabeçalho compacto, menu de documentos recolhível, seleção com fundo azul-claro e tarja azul, abas Editar e Visualizar e controles de formatação Tabler. Catálogo V5, editor e transições editoriais existentes preservados. |
+| AJ-07 | Modo Apresentar amplia o conteúdo atual e inicia com menu de documentos recolhido. A abertura e o fechamento não disparam publicação ou salvamento, e a seleção e o rascunho permanecem na sessão. |
+| AJ-08 | Painel lateral e menus contextualizados, campos compactos e mensagem de acesso em fundo claro. Fluxo manual Supabase e associação pelo client_id preservados. |
+
+Fontes recuperadas: versão anterior deste registro, decisões textuais da conversa “Terceira rodada de refinamentos”, guia de identidade, Monday 11/12 e ClickUp 07/08. Os arquivos interativos dos protótipos e os documentos canônicos de estado da plataforma não estavam disponíveis nas fontes recuperadas. A conferência visual usou as especificações aprovadas e o design existente.
+
+A migration 20261205213000_directory_lifecycle.sql foi testada em PGlite 0.6.1. Blob Git 7007b49d226c9a3e3c666778a97a6f4a1c9e1bba. O laboratório verificou as 18 FKs diretas conhecidas e consultou recursivamente as dependências indiretas. Validou recuperação, retenção, exclusão controlada, conflito de versão, autenticação administrativa, auditoria, RLS, dependências e criação V5 atômica. Os arquivos de teste estão em scripts/security/aj3-directory-lifecycle-isolated.mjs, scripts/security/aj3-directory-api.test.mjs e scripts/security/aj3-directory-browser.mjs.
+
+A publicação depende de nova autorização, reconciliação do catálogo real e conferência do backup. Não houve SQL remoto, implantação, Preview, edição de dados reais, variáveis, secrets ou main nesta rodada. Consulte docs/operations/rotevo-aj3-publicacao-rollback.md.
+
+Pacotes internos concluídos na branch de avaliação:
+
+- P01 • Controles compartilhados das tabelas, indicadores, avatares e menus.
+- P02 • Clientes, ficha do cliente, Projetos e criação direta de planejamento.
+- P03 • Editor, Apresentar e painel de acesso.
+- P04 • Ciclo de vida administrativo, migração, proteções e auditoria.
+- P05 • Build, TypeScript, contratos de API, regressão, testes de persistência SQL e Chromium.
+
+Validação automatizada: build Next.js com TypeScript aprovado, quatro testes específicos da API aprovados, regressão selecionada com 107 aprovações em 113 testes e as mesmas seis falhas reproduzidas no commit-base. Lint dos novos controles e rotas selecionadas aprovado. O Chromium executou o aplicativo compilado com respostas isoladas da infraestrutura, em 1440, 768 e 390 px, e gerou 16 capturas. Os testes SQL executaram separadamente em PostgreSQL descartável. Não houve simulação de aceite em produção nem teste ponta a ponta com Auth e Storage reais do Supabase.

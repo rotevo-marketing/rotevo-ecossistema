@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
+import {RotevoTablerIcon} from "@/Components/RotevoTablerIcon";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { RotevoLogo } from "@/Components/RotevoLogo";
 import { supabase } from "@/lib/supabase";
@@ -62,9 +63,9 @@ function CopyButton({ value, label }: { value: string; label?: string }) {
   );
 }
 
-function MonoBlock({ children }: { children: React.ReactNode }) {
+function MonoBlock({children, light = false}: {children: React.ReactNode; light?: boolean}) {
   return (
-    <div className="overflow-x-auto rounded-2xl bg-slate-950 px-6 py-5 text-sm leading-7 text-emerald-300">
+    <div className={"overflow-x-auto rounded-md border px-4 py-3 text-sm leading-6 "+(light?"border-[#CBDCF0] bg-[#F4F8FE] text-[#27364A]":"border-[#E3E6ED] bg-slate-950 text-emerald-300")}>
       <pre className="whitespace-pre-wrap font-mono">{children}</pre>
     </div>
   );
@@ -225,15 +226,15 @@ function AcessoClienteContent() {
         </div>
       </header>
 
-      <section className="mx-auto w-full max-w-6xl flex-1 px-5 pb-24 pt-9 sm:px-8 lg:px-10">
+      <section className="mx-auto w-full max-w-6xl flex-1 px-5 pb-8 pt-4 sm:px-8 lg:px-10">
         {isLoading && (
-          <div className="rounded-xl border border-[#E3E6ED] bg-white p-5 shadow-sm sm:p-7">
+          <div className="rounded-md border border-[#E3E6ED] bg-white p-3 sm:p-4">
             <p className="text-slate-500">Carregando...</p>
           </div>
         )}
 
         {!isLoading && errorMessage && (
-          <div className="rounded-xl border border-[#E3E6ED] bg-white p-5 shadow-sm sm:p-7">
+          <div className="rounded-md border border-[#E3E6ED] bg-white p-3 sm:p-4">
             <p className="text-sm font-bold text-red-600">Atenção</p>
             <h1 className="mt-4 text-2xl font-bold tracking-[-0.04em]">{errorMessage}</h1>
             <Link
@@ -246,11 +247,11 @@ function AcessoClienteContent() {
         )}
 
         {!isLoading && project && client && (
-          <div className="space-y-6">
+          <div className="space-y-3">
             {/* ── Header card ──────────────────────────────────────────────── */}
-            <div className="rounded-xl border border-[#E3E6ED] bg-white p-5 shadow-sm sm:p-7">
-              <h1 className="text-[30px] font-bold leading-[38px] tracking-[-0.02em]">
-                Configurar acesso
+            <div className="rounded-md border border-[#E3E6ED] bg-white p-3 sm:p-4">
+              <h1 className="flex items-center gap-2 text-lg font-semibold">
+                <RotevoTablerIcon name="key" size={19}/>Configurar acesso
               </h1>
               <p className="mt-3 max-w-2xl text-sm leading-6 text-[#525B70]">
                 Crie o acesso do cliente diretamente por aqui. O usuário é criado no Supabase Auth e o perfil é configurado automaticamente, sem necessidade de acessar o painel do Supabase.
@@ -258,12 +259,12 @@ function AcessoClienteContent() {
             </div>
 
             {/* ── Client data ───────────────────────────────────────────────── */}
-            <div className="rounded-xl border border-[#E3E6ED] bg-white p-5 shadow-sm sm:p-7">
+            <div className="rounded-md border border-[#E3E6ED] bg-white p-3 sm:p-4">
               <p className="text-sm font-bold text-[#090D1C]">
                 Dados do cliente e planejamento
               </p>
 
-              <div className="mt-6 divide-y divide-slate-100">
+              <div className="mt-2 divide-y divide-slate-100">
                 <DataRow label="Cliente" value={client.name} copyable />
                 <DataRow label="Slug do cliente" value={client.slug} copyable />
                 <DataRow label="ID do cliente (client_id)" value={client.id} copyable mono />
@@ -278,7 +279,7 @@ function AcessoClienteContent() {
             </div>
 
             {/* ── Credentials ──────────────────────────────────────────────── */}
-            <div className="rounded-xl border border-[#E3E6ED] bg-white p-5 shadow-sm sm:p-7">
+            <div className="rounded-md border border-[#E3E6ED] bg-white p-3 sm:p-4">
               <p className="text-sm font-bold text-[#090D1C]">
                 Credenciais de acesso
               </p>
@@ -286,40 +287,42 @@ function AcessoClienteContent() {
                 Defina o e-mail e a senha provisória. A senha não é armazenada pela plataforma. Ela é exibida nesta tela durante a criação do acesso.
               </p>
 
-              <div className="mt-6 grid gap-5 sm:grid-cols-2">
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="block text-sm font-semibold text-slate-700">
+                  <label htmlFor="access-client-email" className="block text-sm font-semibold text-slate-700">
                     E-mail do cliente
                   </label>
                   <div className="mt-2 flex gap-2">
                     <input
+                      id="access-client-email"
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="email@cliente.com"
                       disabled={createSuccess}
-                      className="flex-1 rounded-xl border border-[#E3E7F0] bg-[#F8F9FC] px-4 py-3 text-sm text-slate-950 placeholder-slate-400 focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-black/10 disabled:opacity-60"
+                      className="min-w-0 flex-1 rounded-md border border-[#E3E7F0] bg-[#F8F9FC] px-3 py-2 text-sm text-slate-950 placeholder-slate-400 focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-black/10 disabled:opacity-60"
                     />
                     {email && <CopyButton value={email} label="Copiar e-mail" />}
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-slate-700">
+                  <label htmlFor="access-client-password" className="block text-sm font-semibold text-slate-700">
                     Senha provisória
                   </label>
                   <div className="mt-2 flex gap-2">
                     <input
+                      id="access-client-password"
                       type="text"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       disabled={createSuccess}
-                      className="flex-1 rounded-xl border border-[#E3E7F0] bg-[#F8F9FC] px-4 py-3 text-sm text-[#090D1C] focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-black/10 disabled:opacity-60"
+                      className="min-w-0 flex-1 rounded-md border border-[#E3E7F0] bg-[#F8F9FC] px-3 py-2 text-sm text-[#090D1C] focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-black/10 disabled:opacity-60"
                     />
                     <CopyButton value={password} label="Copiar senha" />
                   </div>
                   <p className="mt-1.5 text-xs text-slate-400">
-                    Gerada como: primeiro nome em minúsculo + @2026
+                    Senha temporária gerada automaticamente.
                   </p>
                 </div>
               </div>
@@ -386,7 +389,7 @@ function AcessoClienteContent() {
             </div>
 
             {/* ── Client message ────────────────────────────────────────────── */}
-            <div className="rounded-xl border border-[#E3E6ED] bg-white p-5 shadow-sm sm:p-7">
+            <div className="rounded-md border border-[#E3E6ED] bg-white p-3 sm:p-4">
               <p className="text-sm font-bold text-[#090D1C]">
                 Mensagem para o cliente
               </p>
@@ -395,7 +398,7 @@ function AcessoClienteContent() {
               </p>
 
               <div className="mt-5">
-                <MonoBlock>{clientMessage}</MonoBlock>
+                <MonoBlock light>{clientMessage}</MonoBlock>
               </div>
 
               <div className="mt-3 flex justify-end">
@@ -404,7 +407,7 @@ function AcessoClienteContent() {
             </div>
 
             {/* ── Manual fallback ───────────────────────────────────────────── */}
-            <div className="rounded-xl border border-[#E3E6ED] bg-white p-5 shadow-sm sm:p-7">
+            <div className="rounded-md border border-[#E3E6ED] bg-white p-3 sm:p-4">
               <button
                 type="button"
                 onClick={() => setShowManual((v) => !v)}
@@ -418,7 +421,7 @@ function AcessoClienteContent() {
                     Criar manualmente pelo Supabase
                   </h2>
                 </div>
-                <span className="text-slate-400">{showManual ? "▲" : "▼"}</span>
+                <RotevoTablerIcon name={showManual?"chevron-up":"chevron-down"} size={18}/>
               </button>
 
               {showManual && (

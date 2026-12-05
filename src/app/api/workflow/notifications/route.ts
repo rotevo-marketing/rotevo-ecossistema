@@ -37,7 +37,7 @@ export async function GET(req:NextRequest){
  if(includeCount!==null&&includeCount!=="true"&&includeCount!=="false")return respond({error:"Filtro inválido."},400);
  if(limit>50||limit<1||only!==null&&only!=="true"&&only!=="false")return respond({error:"Filtro inválido."},400);
  const [list,count]=await Promise.all([
-  session.client.rpc("rotevo_workflow_list_notifications_v2",{p_limit:limit,p_unread_only:only==="true"}),
+  session.client.rpc(req.nextUrl.searchParams.get("classification")==="p04"?"rotevo_workflow_list_notifications_p04":"rotevo_workflow_list_notifications_v2",{p_limit:limit,p_unread_only:only==="true"}),
   includeCount==="false"?Promise.resolve({data:null,error:null}):session.client.rpc("rotevo_workflow_unread_notification_count")
  ]);
  if(list.error||count.error)return respond({error:"Não foi possível consultar notificações."},503);

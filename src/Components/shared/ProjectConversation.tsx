@@ -26,6 +26,10 @@ function ConversationPanel({projectId,resourceType,resourceId,readOnly=false,app
  useEffect(()=>{if(!consumeConversationFocus(projectId,resourceType,resourceId))return;const root=feedRef.current;const layout=root?.closest(".rv-record-layout,.rv-ds-journey");if(!layout)return;const buttons=Array.from(layout.querySelectorAll<HTMLButtonElement>("nav button"));const target=buttons.find(button=>["Colaboração","Conversa"].includes(button.textContent?.trim()??"")&&button.getClientRects().length>0);target?.click();const side=Array.from(layout.querySelectorAll<HTMLButtonElement>(".rv-record-collaboration-header button,.rv-journey-views button")).find(button=>button.textContent?.trim()==="Conversa"&&button.getClientRects().length>0);side?.click();},[projectId,resourceType,resourceId]);
  const [messages,setMessages]=useState<Message[]>([]);
  const [body,setBody]=useState("");
+ const [mentionOpen,setMentionOpen]=useState(false);
+ const [mentionError,setMentionError]=useState("");
+ const [candidates,setCandidates]=useState<{user_id:string;display_name:string}[]>([]);
+ const [mentionBusy,setMentionBusy]=useState(false);
  const [loading,setLoading]=useState(true);
  const [saving,setSaving]=useState(false);
  const [olderLoading,setOlderLoading]=useState(false);
@@ -50,6 +54,10 @@ function ConversationPanel({projectId,resourceType,resourceId,readOnly=false,app
  const invalidateReads=useCallback(()=>{readRevision.current++;},[]);
  useEffect(()=>{const timer=window.setTimeout(()=>void reload(),0);return()=>{window.clearTimeout(timer);invalidateReads();};},[reload,invalidateReads]);
  usePortalRefresh(reload);
+ async function loadMentions(){
+  if(mentionBusy)return;setMentionOpen(true);setMentionBusy(true);setMentionError("");setCandidates([]);
+  try{const expected=mountedAuthor.current;const result=await request<{candidates:{user_id:string;display_name:string}[];userId:string}>(path+"&mentions=true");const {data}=await supabase.auth.getUser();if(!expected||data.user?.id!==expected||result.userId!==expected)throw Error("Sessão alterada.");setCandidates(result.candidates);}catch{setMentionError("Não foi possível consultar participantes.");}finally{setMentionBusy(false);}
+ }
  async function loadOlder(){
   if(!nextCursor||olderLoading)return;
   setOlderLoading(true);setError("");
@@ -121,13 +129,15 @@ function ConversationPanel({projectId,resourceType,resourceId,readOnly=false,app
        <time dateTime={message.created_at} className="text-[11px] font-normal text-[#606D82]">{messageTime.format(new Date(message.created_at))}</time>
        {message.content_version&&<span className="text-[11px] font-normal text-[#606D82]">Versão {message.content_version}</span>}
       </div>
-      <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed text-[#344056]">{message.body}</p>
+      <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed text-[#344056]">{message.body.replace(/@\{[0-9a-f-]{36}\}/gi,"")}</p>
      </div>
     </div></li>;})}
     {!messages.length&&<li className="text-xs text-[#697386]">Nenhuma mensagem registrada.</li>}
    </ol></div>}
   {error&&<div className="mt-3 flex flex-wrap items-center justify-between gap-2"><p role="alert" className="text-xs text-red-700">{error}</p><button type="button" onClick={()=>{setLoading(true);void reload();}} className="rounded-lg border border-[#CFD4DF] px-3 py-2 text-xs font-semibold">Tentar novamente</button></div>}
   {!readOnly&&<form className="rv-work-message-composer mt-4 space-y-2" onSubmit={send}>
+   <div className="flex items-center gap-2"><button type="button" disabled={saving||legacyBusy} aria-expanded={mentionOpen} onClick={()=>mentionOpen?setMentionOpen(false):void loadMentions()} className="rounded border px-2 py-1 text-xs font-medium">@ Mencionar</button></div>
+   {mentionOpen&&<div className="max-h-40 overflow-y-auto rounded border p-2">{mentionBusy?<p role="status" className="text-xs">Consultando participantes...</p>:mentionError?<p role="alert" className="text-xs">{mentionError}</p>:candidates.length?candidates.map(person=><button key={person.user_id} type="button" className="block w-full rounded px-2 py-1 text-left text-xs hover:bg-[#E6F0FC]" onClick={()=>{setBody(current=>{const next=current+" @"+person.display_name+"@{"+person.user_id+"} ";return next.length<=3000?next:current;});setMentionOpen(false);}}>{person.display_name}</button>):<p className="text-xs">Nenhum destinatário elegível no histórico desta conversa.</p>}</div>}
    <label htmlFor={messageId} className="block text-xs font-semibold">Nova mensagem</label>
    <textarea id={messageId} value={body} maxLength={3000} rows={3} disabled={saving||legacyBusy} onChange={event=>setBody(event.target.value)}
     className="w-full rounded-lg border border-[#CFD4DF] p-3 text-sm focus-visible:outline-2 focus-visible:outline-[#0073EA]" />

@@ -91,7 +91,7 @@ async function authorize(req:NextRequest,params:Params,write:boolean){
  }
  if(!canAccessConversation({role:profile.role,userClientId:profile.client_id,projectClientId:project.client_id,workspaceModules:modules,projectData:project.data,resourceType:params.resourceType,resourceId:params.resourceId,teamActive,assigned,permissions}))
   return {status:403 as const};
- return {admin,userId:identity.user.id,role:profile.role as string,projectClientId:project.client_id as string,contentVersion:params.resourceType==="content"?sharedContentVersion(project.data,params.resourceId):null};
+ return {admin,auth,userId:identity.user.id,role:profile.role as string,projectClientId:project.client_id as string,contentVersion:params.resourceType==="content"?sharedContentVersion(project.data,params.resourceId):null};
 }
 
 
@@ -150,6 +150,11 @@ export async function GET(req:NextRequest){
  if(!params)return fail(400);
  const session=await authorize(req,params,false);
  if("status" in session && typeof session.status==="number")return fail(session.status);
+ if(req.nextUrl.searchParams.get("mentions")==="true"){
+  if(!session.auth)return fail(503);
+  const {data,error}=await session.auth.rpc("rotevo_workflow_mention_candidates",{p_project_id:params.projectId,p_resource_type:params.resourceType,p_resource_id:params.resourceId});
+  return error?fail(503):safe({candidates:data??[],userId:session.userId});
+ }
  const cursor=decodeCursor(req.nextUrl.searchParams.get("cursor"));
  if(cursor===false)return fail(400);
  let query=session.admin.from("rotevo_collaboration_messages")
@@ -175,6 +180,14 @@ export async function POST(req:NextRequest){
  if("status" in session && typeof session.status==="number")return fail(session.status);
  const expectedAuthor=(raw as Record<string,unknown>).expectedAuthorUserId;
  if(expectedAuthor!==undefined&&(typeof expectedAuthor!=="string"||expectedAuthor!==session.userId))return fail(409);
+ const mentionIds=[...new Set(Array.from(body.matchAll(/@\{([0-9a-f-]{36})\}/gi),m=>m[1].toLowerCase()))];
+ if(mentionIds.length){
+  if(mentionIds.length>10||expectedAuthor!==session.userId||!session.auth)return fail(400);
+  const candidates=await session.auth.rpc("rotevo_workflow_mention_candidates",{p_project_id:params.projectId,p_resource_type:params.resourceType,p_resource_id:params.resourceId});
+  if(candidates.error)return fail(503);
+  const allowed=new Set((candidates.data??[]).map((row:{user_id:string})=>row.user_id));
+  if(mentionIds.some(id=>!allowed.has(id)))return fail(403);
+ }
  if(params.resourceType==="assignment"){
   const key=(raw as Record<string,unknown>).requestKey;
   if(!isUuid(key)||expectedAuthor!==session.userId||!session.auth)return fail(400);

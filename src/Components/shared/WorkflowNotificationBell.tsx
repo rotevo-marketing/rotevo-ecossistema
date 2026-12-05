@@ -9,11 +9,11 @@ import {RotevoTablerIcon} from "@/Components/RotevoTablerIcon";
 type Notice={
  notification_id:string;event_id:string;project_id:string;project_title:string;
  resource_id:string;resource_version:string|null;event_type:string;
- event_phase:string|null;action_id?:string|null;occurred_at:string;read_at:string|null;
+ event_phase:string|null;is_mention?:boolean;is_assigned_to_me?:boolean;action_id?:string|null;occurred_at:string;read_at:string|null;
 };
 type Result={notifications:Notice[];unreadCount:number};
 const label=(n:Notice)=>{
- if(n.event_type==="mention")return "Você foi mencionado";
+ if(n.is_mention||n.event_type==="mention")return "Você foi mencionado";
  if(n.event_type==="approval_requested")return n.event_phase==="idea"?"Ideia aguardando sua aprovação":"Conteúdo aguardando sua aprovação";
  if(n.event_type==="approval_approved")return "Versão aprovada pelo cliente";
  if(n.event_type==="adjustments_requested")return "Cliente solicitou ajustes";
@@ -50,7 +50,7 @@ function NotificationInbox({userId,onOpenContent,onOpenTask,onOpenAssignedAction
   if(authError||!actor.user||actor.user.id!==expected){
    setNotices([]);setUnread(0);setOpen(false);setAvailability("forbidden");setError("Sessão expirada. Entre novamente.");return;
   }
-   const list=await request<Result>("/api/workflow/notifications?limit=50");
+   const list=await request<Result>("/api/workflow/notifications?limit=50&classification=p04");
    if(!isCurrent())return;
    setNotices(list.notifications);setUnread(list.unreadCount);setAvailability("ready");
    setError("");
@@ -77,7 +77,7 @@ function NotificationInbox({userId,onOpenContent,onOpenTask,onOpenAssignedAction
   finally{setLoading(false);}
  }
  usePortalRefresh(refresh,!!userId);
- const filtered=notices.filter(n=>(!onlyUnread||!n.read_at)&&(tab==="all"||(tab==="mentions"?n.event_type==="mention":n.event_type==="assignment_changed"))&&(!search.trim()||(label(n)+" "+n.project_title).toLocaleLowerCase("pt-BR").includes(search.trim().toLocaleLowerCase("pt-BR"))));
+ const filtered=notices.filter(n=>(!onlyUnread||!n.read_at)&&(tab==="all"||(tab==="mentions"?n.is_mention===true||n.event_type==="mention":n.is_assigned_to_me===true))&&(!search.trim()||(label(n)+" "+n.project_title).toLocaleLowerCase("pt-BR").includes(search.trim().toLocaleLowerCase("pt-BR"))));
  return <div className="relative">
   <button ref={trigger} type="button" title={error||"Notificações"} aria-label={availability==="error"?"Notificações indisponíveis":availability==="forbidden"?"Notificações não habilitadas":unread>0?"Notificações: "+unread+" não lidas":"Notificações"} aria-haspopup="dialog" aria-expanded={open}
    onClick={()=>{setOpen(v=>!v);if(!open)void refresh();}}

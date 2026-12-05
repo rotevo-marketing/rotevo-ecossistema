@@ -124,7 +124,7 @@ export const teamJourneyLabels:Record<string,string>={
 };
 const journeyColors:Record<string,string>={
  pending:"#C4C4C4",in_progress:"#FDAB3D",submitted:"#579BFC",in_review:"#A25DDC",
- correction_requested:"#D97706",validated:"#00C875",cancelled:"#838B98"
+ correction_requested:"#FFD58A",validated:"#00C875",cancelled:"#838B98"
 };
 export function clientActionColor(status:string,team=false){
  const presentedStatus=team?status:status==="in_review"?"submitted":status==="correction_requested"?"in_progress":status;

@@ -134,12 +134,13 @@ export function DailyTaskCenters({day,userId,onOpenTasks,approvals,onOpenApprova
  const overviewStates=["pending","in_progress","submitted","in_review","correction_requested","validated"] as const;
  const dueCount=(deadline:Scope["deadline"])=>props.projects.reduce((count,project)=>count+(project.data?.executionTimeline??[]).filter(task=>ownDeadline(project,task,{title:"",day,deadline,userId,anchor:""})).length,0);
  const [reviewCount,setReviewCount]=useState<number|"—">("—");
+ const [reviewOpen,setReviewOpen]=useState(false);
  const unknown=sources.assignmentSource.loading||!!sources.assignmentSource.error;
  return <>
   <section aria-label="Indicadores operacionais" className="rv-aj-metrics">
    <OperationalMetric title="Para hoje" icon="calendar-due" color="#2458C6" value={executionUnavailable?"-":dueCount("today")} href="#team-today"/>
    <OperationalMetric title="Atrasadas" icon="alert-circle" color="#C91C29" value={executionUnavailable?"-":dueCount("overdue")} href="#team-overdue" emphasized/>
-   <OperationalMetric title="Aprovações" icon="checklist" color="#885A07" value={reviewCount} href="#team-approvals"/>
+   <OperationalMetric title="Aprovações" icon="checklist" color="#885A07" value={typeof reviewCount==="number"&&approvalsSource==="ready"?reviewCount+approvals.length:"—"} href="#team-approvals"/>
   </section>
   <section aria-label="Responsabilidades dos clientes" className="rv-aj-metrics">
    {overviewStates.map(status=><OperationalMetric key={status} title={teamJourneyLabels[status]} icon={status==="validated"?"circle-check":"list-check"}
@@ -148,8 +149,7 @@ export function DailyTaskCenters({day,userId,onOpenTasks,approvals,onOpenApprova
   </section>
   <TaskCenter {...props} sources={sources} scope={{title:"Para hoje",deadline:"today",day,userId,onOpenTasks,anchor:"team-today"}}/>
   <TaskCenter {...props} sources={sources} scope={{title:"Atrasadas",deadline:"overdue",day,userId,onOpenTasks,anchor:"team-overdue"}}/>
-  <div id="team-approvals" tabIndex={-1} className="scroll-mt-4"><ClientActionReviewPanel projects={props.projects.filter(activeProject)} onReviewed={sources.assignmentSource.refresh} onCount={setReviewCount}/></div>
-  <TaskCenter {...props} sources={sources} approvals={approvals} onOpenApprovals={onOpenApprovals} approvalsSource={approvalsSource}/>
+  <div id="team-approvals" tabIndex={-1} className="scroll-mt-4"><TaskCenter {...props} sources={sources} approvals={approvals} onOpenApprovals={onOpenApprovals} approvalsSource={approvalsSource}/><button type="button" className="rv-overview-action mt-2" aria-expanded={reviewOpen} onClick={()=>setReviewOpen(v=>!v)}>Revisar entregas dos clientes{typeof reviewCount==="number"?" ("+reviewCount+")":""}</button><div hidden={!reviewOpen}><ClientActionReviewPanel projects={props.projects.filter(activeProject)} onReviewed={sources.assignmentSource.refresh} onCount={setReviewCount}/></div></div>
  </>;
 }
 
@@ -158,7 +158,7 @@ function TaskCenter({projects,onChanged,onOpenContent,onOpenAssignedContent,noti
  const id=useId();
  const [internalReviewCount,setInternalReviewCount]=useState<number|"—">("—");
  const embedded=!!scope||!!approvals;
- const title=scope?.title??(approvals?"Aprovações com o cliente":"Central de tarefas");
+ const title=scope?.title??(approvals?"Aprovações":"Central de tarefas");
  const {members,clientPhotos,teamReady,currentUserId,assignmentSource}=sources;
  const [projectId,setProjectId]=useState("all"),[owner,setOwner]=useState("all"),[status,setStatus]=useState("all"),[priority,setPriority]=useState("all");
  const [selectedSection,setSection]=useState<"active"|"completed"|"archived"|"trash">("active");

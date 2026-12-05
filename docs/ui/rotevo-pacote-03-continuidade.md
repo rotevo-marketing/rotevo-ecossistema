@@ -127,3 +127,6 @@ Agenda semanal do Estrategista com fonte já autorizada, horário de São Paulo,
 
 ## AJ — correção da primeira compilação
 Workflow 47471610952: guard e npm ci aprovados; TypeScript falhou exclusivamente por inferência de flatMap em WeeklyAgenda (segmentos com horário numérico ou nulo), build não iniciado. Corrigida tipagem explícita sem any. Ajustado token laranja e preservação da grade de tabelas em mobile. Nova compilação requerida. Avatares e consolidação da fila de aprovações ainda pendentes; não publicar parcial.
+
+## AJ — quinto incremento
+Workflow 47471817114 aprovado integralmente (guard, TypeScript, build). Consolidação visual das aprovações: fila de revisão acessível por botão expansível dentro da área, preservando RPC e contagem autorizada; contador agrega aprovações editoriais/documentais e entregas somente quando ambas fontes confirmadas. Token correction_requested alterado para âmbar suave #FFD58A. Notificações com ícones contextuais; identificação de autor e fotografia continuam pendentes porque RPC atual não fornece ator autorizado. Não foi ampliado acesso a perfis. Necessária validação do novo código e inspeção visual; não publicar parcial.

@@ -214,3 +214,14 @@ Os seis resultados já reproduzidos na base ficam registrados, conforme solicita
 6. V5 registry has 3 internal items and 16 unique presentation pages.
 
 Não foi aberta correção para essas seis asserções. A homologação complementar usa uma execução direcionada. Consulte o workflow AJ3 complementar isolado e o procedimento de publicação e rollback para o status e limites da validação.
+
+### Resultado final da homologação complementar
+
+Candidato funcional homologado: 84698955fecf9611ff1adb5d2ed59837baa838dc. GitHub Actions 47575896487, job 145849011158, concluído com sucesso. Artefato 15956481882, com 26 PNGs e o manifesto resultado.json. SHA-256 do ZIP 92e2d1680cf392ae33b95eda84fba0fe2f59c39fe118a8054ca81a2b567f9f33.
+
+- Supabase Auth, PostgREST, PostgreSQL e Storage reais executados em instância descartável sem vínculo com produção, com dados sintéticos. A instância foi descartada ao final.
+- A comparação visual em Chromium incluiu estados carregados do Portal ativo, pausado, com projeto arquivado, e com cadastro arquivado ou na lixeira. Conferidos também os controles das tabelas em largura de 390 px, as quatro abas da ficha e o procedimento manual.
+- A purga antecipada exigiu confirmação. O caso com idade sintética superior a 30 dias rejeitou a restauração e aceitou a purga confirmada do rascunho vazio. A purga do cliente com recursos vinculados foi recusada.
+- TypeScript, lint focado, 27 testes direcionados e laboratório PostgreSQL adicional aprovados. As seis falhas históricas permanecem documentadas acima e ficaram fora da correção.
+- Procedimento de contingência exercitado em loopback com resposta 503 e sem encaminhamento ao build anterior. A configuração da borda nos domínios reais é parte do preflight autorizado.
+- O candidato fica elegível para avaliação de publicação controlada. A aplicação do SQL definitivo, a conferência de catálogo e backup de produção e a operação de publicação permanecem etapas de autorização separada.

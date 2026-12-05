@@ -124,3 +124,6 @@ Indicadores cliente, coluna de comentários cliente, balão compartilhado inclus
 
 ## AJ — terceiro incremento
 Agenda semanal do Estrategista com fonte já autorizada, horário de São Paulo, duração real e painel diário; workflow exclusivo de compilação com guard de migrations e configuração de deployment. Restam avatar autorizado, consolidação segura de aprovações, revisão visual e correções de compilação. Não publicar parcial.
+
+## AJ — correção da primeira compilação
+Workflow 47471610952: guard e npm ci aprovados; TypeScript falhou exclusivamente por inferência de flatMap em WeeklyAgenda (segmentos com horário numérico ou nulo), build não iniciado. Corrigida tipagem explícita sem any. Ajustado token laranja e preservação da grade de tabelas em mobile. Nova compilação requerida. Avatares e consolidação da fila de aprovações ainda pendentes; não publicar parcial.

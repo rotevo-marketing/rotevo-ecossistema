@@ -14,7 +14,7 @@ export default function WeeklyAgenda({entries,onOpen}:{entries:Entry[];onOpen?:(
  const [now,setNow]=useState(()=>Date.now()),[selected,setSelected]=useState(()=>date(Date.now()));
  useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),60000);return()=>clearInterval(t)},[]);
  const days=Array.from({length:7},(_,i)=>add(monday(selected),i));
- const segments=entries.flatMap(({item,context})=>{
+ const segments=entries.flatMap<Entry & {day:string;start:number|null;end:number|null}>(({item,context})=>{
  const interval=meetingInterval(item.date,item.time??"",item.timing);
  if(!interval||item.timing?.allDay)return [{item,context,day:item.date,start:null,end:null}];
  return days.flatMap(day=>{if(day<date(interval.start)||day>date(interval.end))return [];const start=day===date(interval.start)?minute(clock(interval.start)):0,end=day===date(interval.end)?minute(clock(interval.end)):1440;return end>start?[{item,context,day,start,end}]:[];});

@@ -27,9 +27,18 @@ async function identity(label) {
  const {session} = await must(anon.auth.signInWithPassword({email,password}), "synthetic login");
  return {id:user.id,email,password,token:session.access_token};
 }
+const teamFile=join(process.env.RUNNER_TEMP,"p04-visual-team.json");
+if(process.argv.includes("--seed-team")){
 const strategist = await identity("strategy");
 await must(service.from("profiles").insert({id:strategist.id,email:strategist.email,full_name:"Estrategista sintético",role:"strategist"}),"team profile");
 await must(service.from("team_members").insert({user_id:strategist.id,display_name:"Estrategista sintético",role:"admin",active:true}),"team member");
+
+ await writeFile(teamFile,JSON.stringify(strategist),{mode:0o600});
+ console.log("Synthetic strategist prepared.");
+ process.exit(0);
+}
+const strategist=JSON.parse(await readFile(teamFile,"utf8"));
+assert.match(strategist.id,/^[0-9a-f-]{36}$/);
 const recipient = await identity("recipient"), other = await identity("another");
 const date = new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
 const past=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(Date.now()-86400000));
@@ -104,42 +113,42 @@ async function captureResponsiveView(page,name){
  await page.evaluate(y=>window.scrollTo({top:y,behavior:"instant"}),scroll);
 }
 
+// Send a real synthetic reply so the strategist has a mention in the inbox.
+await http("/api/collaboration/messages",recipient,"POST",{projectId,resourceType:"content",resourceId:"legacy",body:"Revisão sintética @{"+strategist.id+"}",expectedAuthorUserId:recipient.id},201);
 try{
  for(const [actor,path,navName] of [[strategist,"admin","Menu do estrategista"],[recipient,"cliente","Navegação do portal"]]){
   const {page,context}=await login(actor,path);
   try{
-   const account=page.locator("[data-rv-account-menu]").first();
-   const trigger=account.locator("button").first();
-   await trigger.waitFor();
-   await captureResponsiveView(page,path+"-cabecalho");
-   await trigger.click();
-   await account.getByText(/sintético/i).first().waitFor();
-   await captureResponsiveView(page,path+"-perfil");
-   await page.keyboard.press("Escape");
-   const bell=page.getByRole("button",{name:/^Notificações/}).first();
-   await bell.click();
-   const inbox=page.getByRole("dialog",{name:"Central de notificações"});
-   await inbox.waitFor();
-   await inbox.getByRole("button",{name:"Com menção",exact:true}).click();
-   await captureResponsiveView(page,path+"-notificacoes-mencoes");
-   await inbox.getByRole("button",{name:"Todas",exact:true}).click();
-   await captureResponsiveView(page,path+"-notificacoes");
-   await page.keyboard.press("Escape");
-   const nav=page.getByRole("navigation",{name:navName});
-   await nav.getByRole("button",{name:"Tarefas",exact:true}).click();
-   const tasks=page.getByRole("region",{name:"Central de tarefas",exact:true});
-   await tasks.waitFor();
-   await captureResponsiveView(page,path+"-tarefas");
-   await page.getByRole("button",{name:"Kanban",exact:true}).first().click();
-   await captureResponsiveView(page,path+"-kanban");
-   await nav.getByRole("button",{name:"Conteúdo",exact:true}).click();
-   await page.getByText("Conteúdo sintético legado",{exact:true}).first().waitFor();
-   await captureResponsiveView(page,path+"-editorial");
-   await page.getByText("Conteúdo sintético legado",{exact:true}).first().click();
-   await captureResponsiveView(page,path+"-conteudo-aberto");
-   const composer=page.getByRole("button",{name:"@ Mencionar",exact:true}).first();
-   if(await composer.isVisible()){await composer.click();await captureResponsiveView(page,path+"-mencoes");}
+   if(path==="admin"){
+    const notice=await http("/api/workflow/notifications?classification=p04&filter=mentions",actor);
+    assert.ok(notice.notifications.some(n=>n.is_mention),"strategist synthetic mention must be returned");
+    await page.getByRole("button",{name:/^Notificações/}).first().click();
+    const inbox=page.getByRole("dialog",{name:"Central de notificações"});
+    await inbox.getByRole("button",{name:"Com menção",exact:true}).click();
+    await inbox.getByText("Você foi mencionado",{exact:true}).first().waitFor();
+    await captureResponsiveView(page,"admin-notificacoes-corrigidas");
+    await page.keyboard.press("Escape");
+   }
+   await page.getByRole("navigation",{name:navName}).getByRole("button",{name:"Conteúdo",exact:true}).click();
+   const calendar=page.locator(".rv-ui3-editorial-calendar").first();
+   await calendar.waitFor();
+   await captureResponsiveView(page,path+"-editorial-mes");
+   await calendar.getByRole("button",{name:"Lista",exact:true}).click();
+   const title=calendar.getByRole("button",{name:/Conteúdo sintético legado/}).first();
+   await title.waitFor();
+   await captureResponsiveView(page,path+"-editorial-lista");
+   await page.setViewportSize({width:390,height:900});
+   const grid=calendar.locator(".rv-ui3-editorial-task-list");
+   const metrics=await grid.evaluate(el=>{const table=el.querySelector("table");return {container:el.clientWidth,table:table.getBoundingClientRect().width,scroll:el.scrollWidth,viewport:innerWidth,document:document.documentElement.scrollWidth};});
+   assert.ok(metrics.table>=1120&&metrics.scroll>metrics.container&&metrics.document<=metrics.viewport,"readable scrollable editorial table "+JSON.stringify(metrics));
+   await grid.evaluate(el=>{el.scrollLeft=0;});
+   await snap(page,path+"-editorial-mobile-titulo",false);
+   await grid.evaluate(el=>{el.scrollLeft=el.scrollWidth;});
+   await snap(page,path+"-editorial-mobile-colunas",false);
+   await page.setViewportSize({width:1440,height:960});
+   await title.click();
+   await captureResponsiveView(page,path+"-editorial-detalhe");
   }finally{await context.close();}
  }
- console.log("PASS: visual capture and viewport bounds for both synthetic portals");
+ console.log("PASS: focused strategist notifications and editorial desktop/mobile in both portals");
 }catch(error){if(lastPage)await snap(lastPage,"falha-visual",false).catch(()=>{});throw error;}finally{await browser.close();}

@@ -109,3 +109,6 @@ Workflow 47460986465: guard, TypeScript e build SUCCESS; SQL integrado instalado
 
 ## Homologação visual integrada P03/P04
 Workflow 47461578406: ambos jobs SUCCESS, build anterior preservado e SQL aprovado. Novo workflow visual isolado baseado na Issue #41, com capturas em seis larguras e contas sintéticas, sem execução dos testes anteriores. Build local necessário para servir Chromium com flags e endereço loopback. Candidato funcional imutável d31a1b0; somente infraestrutura de evidência adicionada. Aprovação visual depende de inspeção das capturas reais. Sem deployment ou aplicação remota.
+
+## P03/P04 — correção visual focal
+Artefato 15907187672 (90 arquivos) preservado. Workflow 47462986311 falhou na localização do conteúdo legado no cliente. Nova execução focal: estrategista sintético provisionado antes do build e habilitado somente no banco descartável e allowlist local; captura editorial seleciona explicitamente Lista, sem depender do texto do calendário mensal; tabela editorial mobile mantém largura mínima e rolagem interna. Candidato original d31a1b0 preservado; único delta funcional CSS, ainda não homologado. Nenhuma alteração SQL de produção, deploy ou repetição dos testes P04.

@@ -29,7 +29,7 @@ jobs:
       - name: Verify immutable candidate inputs
         run: |
           git merge-base --is-ancestor d31a1b0ac5beb76faaa5e9b130ec62e199378bf3 HEAD
-          git diff --exit-code d31a1b0ac5beb76faaa5e9b130ec62e199378bf3 HEAD -- src supabase package.json package-lock.json vercel.json docs/security/sql
+          git diff --exit-code d31a1b0ac5beb76faaa5e9b130ec62e199378bf3 HEAD -- src supabase package.json package-lock.json vercel.json docs/security/sql ':(exclude)src/app/rotevo-ui3.css'
           node -e 'require("node:assert/strict").equal(require("./vercel.json").git.deploymentEnabled,false)'
       - uses: supabase/setup-cli@v1
         with:
@@ -94,6 +94,9 @@ jobs:
           export NEXT_PUBLIC_ROTEVO_GOOGLE_CALENDAR_ENABLED='true'
           export NEXT_PUBLIC_ROTEVO_WORKFLOW_APPROVALS_ENABLED='true'
           unset VERCEL_ENV SUPABASE_ACCESS_TOKEN
+          node scripts/security/ui3-p03-p04-visual.mjs --seed-team
+          export ROTEVO_NOTIFICATIONS_PILOT_USER_IDS="$(node -e 'const u=require(process.env.RUNNER_TEMP+"/p04-visual-team.json");if(!/^[0-9a-f-]{36}$/.test(u.id))process.exit(1);process.stdout.write(u.id)')"
+          docker exec supabase_db_portal-final-local psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c "insert into rotevo_workflow.notification_pilot_users(user_id,enabled) values ('$ROTEVO_NOTIFICATIONS_PILOT_USER_IDS',true) on conflict(user_id) do update set enabled=true"
           npm run build > "$RUNNER_TEMP/portal-build.log" 2>&1 || { tail -n 80 "$RUNNER_TEMP/portal-build.log"; exit 1; }
           npm run start -- --hostname 127.0.0.1 > "$RUNNER_TEMP/portal-next.log" 2>&1 &
           next_pid=$!

@@ -83,7 +83,7 @@ async function portal(name,expected="visible"){
  const response=await pending;
  assert.equal(response.status(),expected==="blocked"?403:200);
  if(expected==="blocked"){
-  await c.getByText("O acesso ao portal está indisponível para esta conta.",{exact:true}).waitFor();
+  await c.getByRole("alert").filter({hasText:"O acesso ao portal está indisponível para esta conta."}).waitFor();
   assert.equal(await button(c,"Planejamento").count(),0);
   assert.equal(await c.getByText("Aurora Consultoria",{exact:true}).count(),0);
  }else{

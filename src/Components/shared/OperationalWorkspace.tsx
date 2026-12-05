@@ -1,4 +1,6 @@
 "use client";
+import {UnreadConversationBadge} from "@/Components/shared/UnreadConversations";
+
 import {useId,useRef,useState,type FormEvent,type ReactNode} from "react";
 import {RotevoTablerIcon,type RotevoIconName} from "@/Components/RotevoTablerIcon";
 import type {ExecutionItem} from "@/Components/cliente/ProjectTimeline";
@@ -156,7 +158,7 @@ export function UnifiedSubtaskList({project,parent,version,onOpen,clientEnabled}
  const rows=[...internal.map(row=>({key:"task:"+row.id,title:row.title,owner:row.owner||"Sem responsável",status:stage[row.status??"planned"],due:row.dueDate,priority:row.priority,done:row.status==="completed",open:onOpen?()=>onOpen(row.id):undefined})),...external.map((row:ProjectAssignment)=>({key:"client:"+row.id,title:row.subtask?.title??assignmentLabels[row.actionType]??"Subtarefa do cliente",owner:row.responsible||"Cliente",status:assignmentStatusLabels[row.status]??row.status,due:row.dueDate,priority:row.priority??undefined,done:row.status==="validated",open:()=>setActiveAssignment(row.id)}))];
  const incomplete=clientEnabled&&(source.loading||!!source.error);
  return <div className="space-y-2">{incomplete?<p role="status" className="rv-work-muted">Progresso parcial: atribuições do cliente ainda não confirmadas.</p>:<p className="rv-work-muted">{rows.filter(row=>row.done).length} de {rows.length} subtarefas concluídas</p>}
- {!!rows.length&&<ul className="rv-work-related">{rows.map(row=><li key={row.key}>{row.open?<button type="button" onClick={row.open}>{row.title}</button>:<strong>{row.title}</strong>}<span>{row.owner} · {row.status}{row.due?" · "+row.due.split("-").reverse().join("/"):""}</span><TaskPriorityCell value={row.priority} compact/></li>)}</ul>}
+ {!!rows.length&&<ul className="rv-work-related">{rows.map(row=><li key={row.key}>{row.open?<button type="button" onClick={row.open}>{row.title}</button>:<strong>{row.title}</strong>}<UnreadConversationBadge projectId={project.id} resourceType={row.key.startsWith("client:")?"assignment":"task"} resourceId={row.key.slice(row.key.indexOf(":")+1)} onOpen={row.open}/><span>{row.owner} · {row.status}{row.due?" · "+row.due.split("-").reverse().join("/"):""}</span><TaskPriorityCell value={row.priority} compact/></li>)}</ul>}
  {activeAssignment&&external.some(row=>row.id===activeAssignment)&&<StrategistAssignmentDetails items={external.filter(row=>row.id===activeAssignment)} project={{id:project.id,title:"Registro de origem"}} title="" initialId={activeAssignment} onClose={()=>setActiveAssignment(null)} onReviewed={source.refresh}/>}
  </div>;
 }

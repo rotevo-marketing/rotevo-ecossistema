@@ -20,6 +20,8 @@ function ConversationPanel({projectId,resourceType,resourceId,readOnly=false,app
  projectId:string;resourceType:"task"|"content"|"assignment";resourceId:string;readOnly?:boolean;approval?:Approval;contentDetails?:boolean;renderLegacyActions?:(composer:SharedDecisionComposer)=>React.ReactNode;
 }){
  const messageId=useId();
+ const feedRef=useRef<HTMLElement>(null);
+ const acknowledged=useRef(new Set<string>());
  const [messages,setMessages]=useState<Message[]>([]);
  const [body,setBody]=useState("");
  const [loading,setLoading]=useState(true);
@@ -42,6 +44,7 @@ function ConversationPanel({projectId,resourceType,resourceId,readOnly=false,app
   catch(e){if(revision===readRevision.current)setError(e instanceof Error?e.message:"Não foi possível carregar a conversa.");}
   finally{if(revision===readRevision.current)setLoading(false);}
  },[path]);
+ useEffect(()=>{if(process.env.NEXT_PUBLIC_ROTEVO_NOTIFICATIONS_ENABLED!=="true"||!messages.length)return;let active=true;let busy=false;const visible=new Set<string>();const observer=new IntersectionObserver(entries=>{for(const entry of entries){const id=(entry.target as HTMLElement).dataset.messageId;if(id){if(entry.isIntersecting)visible.add(id);else visible.delete(id);}}},{threshold:0.5});feedRef.current?.querySelectorAll("[data-message-id]").forEach(node=>observer.observe(node));const timer=window.setInterval(async()=>{if(!active||busy||document.visibilityState!=="visible")return;const ids=[...visible].filter(id=>!acknowledged.current.has(id)).slice(0,100);if(!ids.length)return;busy=true;try{const {data}=await supabase.auth.getUser();if(!active||!mountedAuthor.current||data.user?.id!==mountedAuthor.current)return;await request("/api/workflow/notifications","PATCH",{kind:"conversation",projectId,resourceType,resourceId,messageIds:ids,expectedAuthorUserId:mountedAuthor.current});if(active)ids.forEach(id=>acknowledged.current.add(id));}catch{/* retain unread on failure */}finally{busy=false;}},1500);return()=>{active=false;observer.disconnect();window.clearInterval(timer);};},[messages,projectId,resourceType,resourceId]);
  const invalidateReads=useCallback(()=>{readRevision.current++;},[]);
  useEffect(()=>{const timer=window.setTimeout(()=>void reload(),0);return()=>{window.clearTimeout(timer);invalidateReads();};},[reload,invalidateReads]);
  usePortalRefresh(reload);
@@ -98,7 +101,7 @@ function ConversationPanel({projectId,resourceType,resourceId,readOnly=false,app
   }catch(e){setError(e instanceof Error?e.message:"Não foi possível registrar a decisão.");}
   finally{pendingDecision.current=false;setSaving(false);}
  }
- return <section aria-label="Conversa sobre este item" className="rv-ds-conversation rv-work-conversation rounded-xl border border-[#E3E7F0] p-4">
+ return <section ref={feedRef} aria-label="Conversa sobre este item" className="rv-ds-conversation rv-work-conversation rounded-xl border border-[#E3E7F0] p-4">
   {!contentDetails&&<><h3 className="text-sm font-bold">Conversa sobre este item</h3>
   <p className="mt-1 text-xs text-[#697386]">Mensagens separadas das decisões de aprovação.</p></>}
   {loading?<p role="status" className="mt-3 text-sm">Carregando mensagens...</p>:
@@ -106,7 +109,7 @@ function ConversationPanel({projectId,resourceType,resourceId,readOnly=false,app
     {messages.map((message,index)=>{
      const day=messageDay.format(new Date(message.created_at));
      const previous=messages[index-1];
-     return <li key={message.id} className="rv-work-message">
+     return <li key={message.id} data-message-id={message.id} className="rv-work-message">
      {(!previous||messageDay.format(new Date(previous.created_at))!==day)&&<p className="rv-work-message-day"><time dateTime={message.created_at}>{day}</time></p>}
      <div className="flex items-start gap-2.5 py-2">
      <TaskAvatar name={message.author_name} src={message.author_avatar_url} size={30}/>

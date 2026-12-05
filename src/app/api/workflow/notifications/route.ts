@@ -25,6 +25,11 @@ async function authorized(req:NextRequest){
 export async function GET(req:NextRequest){
  const session=await authorized(req);
  if("status" in session&&typeof session.status==="number")return respond({error:session.status===403?"Notificações não habilitadas para esta conta.":"Não foi possível consultar notificações."},session.status);
+ if(req.nextUrl.searchParams.get("conversations")==="true"){
+ const result=await session.client.rpc("rotevo_workflow_unread_conversations");
+ if(result.error)return respond({error:"Contadores indisponíveis."},503);
+ return respond({counts:result.data??[],userId:session.userId},200);
+ }
  const raw=req.nextUrl.searchParams.get("limit"),only=req.nextUrl.searchParams.get("unread");
  if(raw!==null&&!/^[1-9][0-9]?$/.test(raw))return respond({error:"Limite inválido."},400);
  const limit=raw?Number(raw):30;
@@ -43,6 +48,12 @@ export async function PATCH(req:NextRequest){
  if("status" in session&&typeof session.status==="number")return respond({error:"Notificações indisponíveis ou não autorizadas."},session.status);
  let raw:unknown;try{raw=await req.json();}catch{return respond({error:"Dados inválidos."},400);}
  if(!raw||typeof raw!=="object"||Array.isArray(raw))return respond({error:"Dados inválidos."},400);
+ const body=raw as Record<string,unknown>;
+ if(body.kind==="conversation"){
+ if(body.expectedAuthorUserId!==session.userId||!isUuid(body.projectId)||!isUuid(body.resourceId)||!["task","content","assignment"].includes(String(body.resourceType))||!Array.isArray(body.messageIds)||body.messageIds.length<1||body.messageIds.length>100||!body.messageIds.every(isUuid))return respond({error:"Dados inválidos."},400);
+ const result=await session.client.rpc("rotevo_workflow_read_conversation",{p_project_id:body.projectId,p_resource_type:body.resourceType,p_resource_id:body.resourceId,p_message_ids:body.messageIds});
+ return result.error?respond({error:"Leitura indisponível."},503):respond({readCount:result.data},200);
+ }
  const id=(raw as Record<string,unknown>).notificationId,author=(raw as Record<string,unknown>).expectedAuthorUserId;
  if(!isUuid(id)||author!==undefined&&(!isUuid(author)||author!==session.userId))return respond({error:"Sessão alterada ou identificador inválido."},409);
  const {data,error}=await session.client.rpc("rotevo_workflow_mark_notification_read_v2",{p_notification_id:id});

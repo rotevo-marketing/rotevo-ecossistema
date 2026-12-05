@@ -1,0 +1,24 @@
+"use client";
+import {createContext,useContext,useEffect,useState,useCallback,useRef,type ReactNode} from "react";
+import {supabase} from "@/lib/supabase";
+import {request} from "@/lib/operations/api";
+import {usePortalRefresh} from "@/hooks/usePortalRefresh";
+import {RotevoTablerIcon} from "@/Components/RotevoTablerIcon";
+type Kind="task"|"content"|"assignment";
+type Count={project_id:string;resource_type:Kind;resource_id:string;unread_count:number};
+const Context=createContext<Count[]>([]);
+export function UnreadConversationProvider({userId,children}:{userId:string|null;children:ReactNode}){
+ const [rows,setRows]=useState<Count[]>([]);const revision=useRef(0);
+ const refresh=useCallback(async()=>{const seq=++revision.current;if(!userId||process.env.NEXT_PUBLIC_ROTEVO_NOTIFICATIONS_ENABLED!=="true"){setRows([]);return;}try{const {data}=await supabase.auth.getUser();if(data.user?.id!==userId)throw Error("session");const result=await request<{counts:Count[];userId:string}>("/api/workflow/notifications?conversations=true");if(seq===revision.current&&result.userId===userId)setRows(result.counts);}catch{if(seq===revision.current)setRows([]);}},[userId]);
+ useEffect(()=>{void refresh();const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,session)=>{if(session?.user.id!==userId){revision.current++;setRows([]);}});return()=>{revision.current++;subscription.unsubscribe();};},[refresh,userId]);
+ usePortalRefresh(refresh,!!userId);
+ return <Context.Provider value={rows}>{children}</Context.Provider>;
+}
+export function UnreadConversationBadge({projectId,resourceType,resourceId,onOpen}:{projectId:string;resourceType:Kind;resourceId:string;onOpen?:()=>void}){
+ const count=useContext(Context).find(r=>r.project_id===projectId&&r.resource_type===resourceType&&r.resource_id===resourceId)?.unread_count??0;
+ if(!count)return null;
+ const label=count+" comentários não lidos";
+ const content=<><RotevoTablerIcon name="message-circle" size={15}/><span>{count}</span></>;
+ const cls="ml-1 inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-semibold text-[#0058B5] bg-[#E6F0FC]";
+ return onOpen?<button type="button" className={cls} aria-label={label+": abrir conversa"} onClick={onOpen}>{content}</button>:<span className={cls} aria-label={label}>{content}</span>;
+}

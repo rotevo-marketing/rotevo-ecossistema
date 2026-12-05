@@ -1,4 +1,5 @@
 "use client";
+import {UnreadConversationProvider} from "@/Components/shared/UnreadConversations";
 import {usePortalRefresh} from "@/hooks/usePortalRefresh";
 
 import AccountAppearanceBootstrap from "@/Components/operations/AccountAppearanceBootstrap";
@@ -133,7 +134,7 @@ export default function ClientAreaPage(){
      </button>)}
  </nav>;
  if(sessionBlocked)return <main role="status" className="flex min-h-screen items-center justify-center bg-white p-6 text-sm">Sessão alterada. Redirecionando...</main>;
- return <main className="client-portal-v2 rv-ui2 rv-ui3 flex min-h-screen flex-col bg-[#F6F7FB] text-[#090D1C]">
+ return <UnreadConversationProvider key={authenticatedUserId??"none"} userId={authenticatedUserId}><main className="client-portal-v2 rv-ui2 rv-ui3 flex min-h-screen flex-col bg-[#F6F7FB] text-[#090D1C]">
    {process.env.NEXT_PUBLIC_ROTEVO_APPEARANCE_ENABLED==="true"&&<AccountAppearanceBootstrap/>}
    <style jsx global>{` .client-portal-v2,.client-portal-v2 h1,.client-portal-v2 h2,.client-portal-v2 h3{font-family:var(--font-body),Arial,Helvetica,sans-serif!important} `}</style>
    <header className="rv-ui2-topbar sticky top-0 z-40 border-b border-[#E5E8EF] bg-white text-[#303648]"><div className="flex w-full items-center justify-between gap-3 px-5 py-3">
@@ -178,5 +179,5 @@ export default function ClientAreaPage(){
      </div>
    </div>
    <footer className="rv-ui2-footer mt-auto shrink-0 border-t border-[#E6E9F0] bg-white"><div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-xs font-normal text-[#7A8392] sm:px-8"><span>© 2026 Rotevo. Todos os direitos reservados.</span><span>Rotevo Estratégia &amp; Consultoria</span></div></footer>
- </main>;
+ </main></UnreadConversationProvider>;
 }

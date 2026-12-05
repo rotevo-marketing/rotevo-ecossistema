@@ -1,4 +1,5 @@
 "use client";
+import {UnreadConversationProvider} from "@/Components/shared/UnreadConversations";
 import {clientTaskVisible} from "@/lib/security/clientTaskPolicy";
 import {confirmDiscardChanges} from "@/hooks/useUnsavedChanges";
 import "./rotevo-ui2.css";
@@ -425,7 +426,7 @@ export default function AdminPage() {
 
   if(sessionBlocked)return <main role="status" className="flex min-h-screen items-center justify-center bg-white p-6 text-sm">Sessão alterada. Redirecionando...</main>;
   return (
-    <main className="admin-v2 rv-ui2 rv-ui3 flex min-h-screen flex-col bg-[#F6F7FB] text-[#090D1C]">
+    <UnreadConversationProvider key={userId??"none"} userId={userId}><main className="admin-v2 rv-ui2 rv-ui3 flex min-h-screen flex-col bg-[#F6F7FB] text-[#090D1C]">
       <style jsx global>{`
         .admin-v2,
         .admin-v2 h1,
@@ -553,6 +554,6 @@ export default function AdminPage() {
       </div>
       <footer className="rv-ui2-footer mt-auto shrink-0 border-t border-[#E6E9F0] bg-white"><div className="mx-auto flex max-w-[1580px] flex-col gap-2 px-5 py-4 text-xs font-normal text-[#7A8392] sm:flex-row sm:justify-between sm:px-8 lg:px-10"><span>© 2026 Rotevo. Todos os direitos reservados.</span><span>Rotevo Estratégia & Consultoria</span></div></footer>
       {planningOpen&&<NovoPlanejamentoDialog onClose={()=>setPlanningOpen(false)}/>}
-    </main>
+    </main></UnreadConversationProvider>
   );
 }

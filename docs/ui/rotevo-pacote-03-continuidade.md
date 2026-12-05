@@ -145,3 +145,6 @@ Workflow 47474593672 aprovado; artefato 15913795314, SHA256 43a7a8ee4a59c92b8146
 
 ## Segunda rodada AJ-01 a AJ-03 — implementação parcial
 Base documental 1ed54956; produção 536f7a3f. Cartões de notificação clicáveis, ação de leitura separada sem links textuais; identidade do autor ainda indisponível no RPC privado, sem inferência nem alteração de permissões. Títulos e indicadores com tokens aprovados; tarja aplicada à célula de agrupamento; cabeçalhos de comentários e aprovações editoriais incluídos. Documentos estratégicos não possuem conversa de conteúdo comprovada; não simular acesso. Validação pendente, contraste laranja/amarelo sobre branco abaixo de AA. Não publicar parcial nem executar SQL remoto.
+
+## Segunda rodada — proposta de identificação de autores
+RPC aditiva por IDs de notificações do destinatário autenticado, com can_view_event_v2, sem acesso geral ao esquema privado; API assina exclusivamente os assets de avatar retornados pela RPC. Interface usa nome e iniciais como fallback. Proposta SQL em docs/security/sql/aj2-notification-authors-PROPOSAL-ONLY.sql; não aplicada. Necessária validação isolada de tipos, grants, acesso cruzado, avatar e UX; aprovação específica antes da aplicação remota. Aprovações documentais continuam pendentes de infraestrutura de conversa comprovada.

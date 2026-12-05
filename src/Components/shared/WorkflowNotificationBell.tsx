@@ -7,6 +7,7 @@ import {requestConversationFocus} from "./UnreadConversations";
 import {RotevoTablerIcon} from "@/Components/RotevoTablerIcon";
 
 type Notice={
+ author_name?:string|null;author_avatar_url?:string|null;
  notification_id:string;event_id:string;project_id:string;project_title:string;
  resource_id:string;resource_version:string|null;event_type:string;
  event_phase:string|null;is_mention?:boolean;is_assigned_to_me?:boolean;action_id?:string|null;occurred_at:string;read_at:string|null;
@@ -106,7 +107,7 @@ function NotificationInbox({userId,onOpenContent,onOpenTask,onOpenAssignedAction
      const navigate=()=>{if(!canOpen)return;if(n.event_type==="message_sent"||n.is_mention)requestConversationFocus(n.project_id,n.action_id?"assignment":n.event_phase==="task"?"task":"content",n.action_id||n.resource_id);setOpen(false);if(n.action_id)onOpenAssignedAction?.(n.project_id,n.action_id);else if(n.event_phase==="task")onOpenTask?.(n.project_id,n.resource_id);else onOpenContent?.(n.project_id,n.resource_id);};
      return <li key={n.notification_id} className={"group relative mb-1 flex items-start gap-2 rounded "+(n.read_at?"bg-white":"bg-[#D7E9FC]")}>
       <button type="button" disabled={!canOpen} onClick={navigate} className="min-w-0 flex-1 p-3 text-left disabled:cursor-default focus-visible:outline-2 focus-visible:outline-[#0073EA]">
-       <span className="block text-sm font-medium text-[#323338]">{label(n)}</span>
+       <span className="flex items-start gap-3">{n.author_name&&<span className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#D0E4FA] text-sm font-medium text-[#0058B5]">{n.author_name.trim().split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase()}{n.author_avatar_url&&<img alt="" src={n.author_avatar_url} className="absolute inset-0 h-full w-full object-cover" onError={e=>{e.currentTarget.style.display="none";}}/>}</span>}<span className="min-w-0"><span className="block text-sm text-[#323338]">{n.author_name&&<strong>{n.author_name} · </strong>}{label(n)}</span></span></span>
        <span className="mt-1 block text-xs text-[#676879]">{n.project_title}</span>
        <span className="mt-1 block text-xs text-[#676879]">{new Date(n.occurred_at).toLocaleString("pt-BR")}</span>
       </button>

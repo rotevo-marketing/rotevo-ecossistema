@@ -44,7 +44,19 @@ export async function GET(req:NextRequest){
   includeCount==="false"?Promise.resolve({data:null,error:null}):session.client.rpc("rotevo_workflow_unread_notification_count")
  ]);
  if(list.error||count.error)return respond({error:"Não foi possível consultar notificações."},503);
- return respond({notifications:list.data??[],...(includeCount==="false"?{}:{unreadCount:count.data??0})},200);
+ const rows=list.data??[];
+ let notifications=rows;
+ if(rows.length&&p04){
+  const authors=await session.client.rpc("rotevo_workflow_notification_authors",{p_notification_ids:rows.map((n:{notification_id:string})=>n.notification_id)});
+  if(!authors.error){
+   const identities=new Map<string,{author_name:string|null;avatar_asset_id:string|null}>((authors.data??[]).map((a:{notification_id:string;author_name:string|null;avatar_asset_id:string|null})=>[a.notification_id,a]));
+   const secret=process.env.SUPABASE_SERVICE_ROLE_KEY,url=process.env.NEXT_PUBLIC_SUPABASE_URL;
+   const signed=new Map<string,string>();
+   if(secret&&url){const admin=createClient(url,secret,{auth:{persistSession:false,autoRefreshToken:false}});const ids=[...new Set([...identities.values()].map(a=>a.avatar_asset_id).filter(isUuid))];if(ids.length){const assets=await admin.from("project_assets").select("id,storage_path").eq("purpose","avatar").in("id",ids);if(!assets.error&&assets.data?.length){const urls=await admin.storage.from("rotevo-private").createSignedUrls(assets.data.map(a=>a.storage_path),3600);if(!urls.error){const byPath=new Map((urls.data??[]).map(a=>[a.path,a.signedUrl]));for(const a of assets.data){const link=byPath.get(a.storage_path);if(link)signed.set(a.id,link);}}}}}
+   notifications=rows.map((n:{notification_id:string})=>{const a=identities.get(n.notification_id);return {...n,author_name:a?.author_name??null,author_avatar_url:a?.avatar_asset_id?signed.get(a.avatar_asset_id)??null:null};});
+  }
+ }
+ return respond({notifications,...(includeCount==="false"?{}:{unreadCount:count.data??0})},200);
 }
 export async function PATCH(req:NextRequest){
  const session=await authorized(req);

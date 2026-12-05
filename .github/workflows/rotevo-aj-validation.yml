@@ -1,0 +1,30 @@
+name: AJ compilacao integrada sem deployment
+on:
+  push:
+    branches: [feat/rotevo-refinamentos-operacao-assistida]
+permissions:
+  contents: read
+jobs:
+  compilation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:54321'
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: 'local-build-placeholder'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Guard baseline
+        run: |
+          git merge-base --is-ancestor f7460c83b33e64554bf8722fb282b29cec37d1c7 HEAD
+          git diff --exit-code f7460c83b33e64554bf8722fb282b29cec37d1c7 HEAD -- vercel.json package.json package-lock.json supabase
+          node -e 'require("node:assert/strict").equal(require("./vercel.json").git.deploymentEnabled,false)'
+      - run: npm ci --no-audit --no-fund
+      - run: npx --no-install tsc --noEmit
+      - run: npm run build

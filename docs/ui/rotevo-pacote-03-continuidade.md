@@ -121,3 +121,6 @@ Escopo aprovado na conversa: notificações 600px, contador vermelho, avatares a
 
 ## AJ — segundo incremento
 Indicadores cliente, coluna de comentários cliente, balão compartilhado inclusive sem não lidas, tarjas por área, alinhamento adicional, modal planejamento e agenda financeira com dados autorizados de invoices in/out. Ainda pendentes: agenda semanal, avatar autorizado, remoção redundância com acesso comprovado, revisão completa de tokens e homologação. Não publicar parcial.
+
+## AJ — terceiro incremento
+Agenda semanal do Estrategista com fonte já autorizada, horário de São Paulo, duração real e painel diário; workflow exclusivo de compilação com guard de migrations e configuração de deployment. Restam avatar autorizado, consolidação segura de aprovações, revisão visual e correções de compilação. Não publicar parcial.

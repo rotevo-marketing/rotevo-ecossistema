@@ -1,5 +1,6 @@
 "use client";
 import {confirmDiscardChanges} from "@/hooks/useUnsavedChanges";
+import WeeklyAgenda from "@/Components/shared/WeeklyAgenda";
 import {useMeetingCalendar} from "@/hooks/useMeetingCalendar";
 import {safeLink} from "@/lib/operations/model";
 import {useCompactLayout} from "@/hooks/useCompactLayout";
@@ -126,6 +127,7 @@ export function AdminMeetingsHub({projects,onChanged,userId,embeddedCalendar,onO
  const closeEditor=()=>{if(!confirmDiscardChanges())return;setEditingProject("");setNewOpen(false);};
  const openProject=(id:string)=>{if(!confirmDiscardChanges())return;setEditingProject(id);setNewOpen(false);};
 
+ if(embeddedCalendar)return <><WeeklyAgenda entries={rows.map(({item,project})=>({item,context:project?client(project)?.name??project.title:"Minha agenda"}))} onOpen={onOpenAgenda}/>{privateError&&<p role="alert">{privateError}<button type="button" onClick={()=>setPrivateReload(v=>v+1)}>Tentar novamente</button></p>}</>;
  return <div className="rv-ds-module rv-ui2-module rv-ui2-meetings rv-ui3-meetings mt-3 space-y-3">
   {privateError&&<div role="alert" className="text-sm">{privateError}<button type="button" className="ml-2 underline" onClick={()=>setPrivateReload(value=>value+1)}>Tentar novamente</button></div>}
   <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-[#E3E6ED] pb-3 text-xs text-[#687487]" aria-label="Resumo da agenda"><span>{filtered.filter(x=>x.item.status==="planned").length} agendadas</span><span>{filtered.filter(x=>x.item.status==="completed").length} realizadas</span><span>{filtered.filter(x=>x.item.status==="cancelled").length} canceladas</span></div>

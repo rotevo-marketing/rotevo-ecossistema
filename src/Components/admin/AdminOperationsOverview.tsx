@@ -1,9 +1,9 @@
 "use client";
 import {useEffect,useMemo,useState} from "react";
-import {balance,brl,todayInBrazil,type FinanceState} from "@/lib/finance/model";
+import {type FinanceState} from "@/lib/finance/model";
 import {supabase} from "@/lib/supabase";
-import {RotevoTablerIcon,type RotevoIconName} from "@/Components/RotevoTablerIcon";
-import {buildOperationsOverview,overviewClient,overviewProjectHref,overviewToday,type OperationsProject,type OverviewDecision,type OverviewSource} from "@/lib/overview/model";
+
+import {buildOperationsOverview,overviewProjectHref,overviewToday,type OperationsProject,type OverviewDecision,type OverviewSource} from "@/lib/overview/model";
 import {loadOverviewDecisions} from "@/lib/overview/approvals";
 import {DailyTaskCenters,type TaskProject} from "./CentralTarefas";
 import {AdminMeetingsHub} from "./OperationalHubs";
@@ -16,7 +16,6 @@ type Props={onChanged:(id:string,data:TaskProject["data"],updatedAt:string)=>voi
 export default function AdminOperationsOverview({projects,userId=null,userName="",state="ready",onChanged,onOpenProjects,onOpenTasks,onOpenMeetings,onOpenContent,onOpenFinance,onOpenNotification,onOpenTaskNotification}:Props){
  const [financial,setFinancial]=useState<FinanceState|null>(null),[financialError,setFinancialError]=useState("");
  useEffect(()=>{if(state!=="ready")return;let alive=true;void import("@/lib/finance/api").then(m=>m.financeRequest(false)).then(data=>{if(alive){setFinancial(data);setFinancialError("");}}).catch(e=>{if(alive)setFinancialError(e instanceof Error?e.message:"Consulta financeira indisponível.");});return()=>{alive=false;};},[state]);
- const financeToday=todayInBrazil(),overdueIncoming=financial?.invoices.filter(i=>i.direction==="in"&&!i.cancelled&&balance(i)>0&&i.due_date<financeToday)??[];
  const [retry,setRetry]=useState(0);
  usePortalRefresh(()=>setRetry(value=>value+1),state==="ready");
  const key=JSON.stringify([projects.map(p=>[p.id,p.updated_at]),retry,state]);
@@ -29,12 +28,6 @@ export default function AdminOperationsOverview({projects,userId=null,userName="
  const source=decisions.key===key?decisions.source:"loading",today=overviewToday();
  const model=useMemo(()=>buildOperationsOverview(projects,userId,decisions.key===key?decisions.rows:[],source,today),[projects,userId,decisions,key,source,today]);
  const ready=state==="ready";
-  const month=today.slice(0,7);
-  const incoming=financial?.invoices.filter(i=>!i.cancelled&&i.direction==="in")??[];
-  const dueReceivables=incoming.filter(i=>balance(i)>0);
-  const dueTotal=dueReceivables.reduce((n,i)=>n+balance(i),0);
-  const paidThisMonth=financial?.settlements.filter(s=>!s.reversed&&s.paid_on.startsWith(month)&&incoming.some(i=>i.id===s.invoice_id)).reduce((n,s)=>n+s.amount_cents,0)??0;
-  const overdueTotal=overdueIncoming.reduce((n,i)=>n+balance(i),0);
   const todayDate=new Intl.DateTimeFormat("pt-BR",{timeZone:"America/Sao_Paulo",weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(new Date());
   const surface="rv-overview-panel";
   const simpleAction="rv-overview-action";

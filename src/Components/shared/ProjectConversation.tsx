@@ -1,12 +1,12 @@
 "use client";
 import {consumeConversationFocus} from "./UnreadConversations";
-import {usePortalRefresh} from "@/hooks/usePortalRefresh";
+import {announceOperationalChange,usePortalRefresh} from "@/hooks/usePortalRefresh";
 
 
 import {useCallback,useEffect,useId,useRef,useState} from "react";
 import {supabase} from "@/lib/supabase";
 import {RotevoTablerIcon} from "@/Components/RotevoTablerIcon";
-import {request} from "@/lib/operations/api";
+import {RequestError,request} from "@/lib/operations/api";
 import {TaskAvatar} from "@/Components/admin/TaskGridCells";
 
 type Message={id:string;author_role:"client"|"staff"|"strategist";author_name:string;author_avatar_url:string|null;content_version?:string|null;body:string;created_at:string};
@@ -38,6 +38,8 @@ function ConversationPanel({projectId,resourceType,resourceId,readOnly=false,app
  const [error,setError]=useState("");
  const [approvalDone,setApprovalDone]=useState<"approved"|"changes_requested"|null>(null);
  const pendingDecision=useRef(false);
+ const [conflict,setConflict]=useState<{version:string;message:string}|null>(null);
+ const decisionConflict=conflict&&conflict.version===approval?.version?conflict.message:null;
  const [legacyBusy,setLegacyBusy]=useState(false);
  const pendingSend=useRef(false);
  const messageRequest=useRef<{body:string;key:string}|null>(null);
@@ -51,7 +53,46 @@ function ConversationPanel({projectId,resourceType,resourceId,readOnly=false,app
   catch(e){if(revision===readRevision.current)setError(e instanceof Error?e.message:"Não foi possível carregar a conversa.");}
   finally{if(revision===readRevision.current)setLoading(false);}
  },[path]);
- useEffect(()=>{if(process.env.NEXT_PUBLIC_ROTEVO_NOTIFICATIONS_ENABLED!=="true"||!messages.length)return;let active=true;let busy=false;const visible=new Set<string>();const observer=new IntersectionObserver(entries=>{for(const entry of entries){const id=(entry.target as HTMLElement).dataset.messageId;if(id){if(entry.isIntersecting&&entry.intersectionRatio>=0.5)visible.add(id);else visible.delete(id);}}},{threshold:0.5});feedRef.current?.querySelectorAll("[data-message-id]").forEach(node=>observer.observe(node));const timer=window.setInterval(async()=>{if(!active||busy||document.visibilityState!=="visible")return;const ids=[...visible].filter(id=>!acknowledged.current.has(id)).slice(0,100);if(!ids.length)return;busy=true;try{const {data}=await supabase.auth.getUser();if(!active||!mountedAuthor.current||data.user?.id!==mountedAuthor.current)return;await request("/api/workflow/notifications","PATCH",{kind:"conversation",projectId,resourceType,resourceId,messageIds:ids,expectedAuthorUserId:mountedAuthor.current});if(active)ids.forEach(id=>acknowledged.current.add(id));}catch{/* retain unread on failure */}finally{busy=false;}},1500);return()=>{active=false;observer.disconnect();window.clearInterval(timer);};},[messages,projectId,resourceType,resourceId]);
+ const acknowledgementRetry=useRef({failures:0,nextAt:0,terminal:false});
+ useEffect(()=>{
+  if(process.env.NEXT_PUBLIC_ROTEVO_NOTIFICATIONS_ENABLED!=="true"||!messages.length)return;
+  let active=true,busy=false;
+  const visible=new Set<string>();
+  const observer=new IntersectionObserver(entries=>{
+   for(const entry of entries){
+    const id=(entry.target as HTMLElement).dataset.messageId;
+    if(!id)continue;
+    if(entry.isIntersecting&&entry.intersectionRatio>=0.5)visible.add(id);
+    else visible.delete(id);
+   }
+  },{threshold:0.5});
+  feedRef.current?.querySelectorAll("[data-message-id]").forEach(node=>observer.observe(node));
+  const timer=window.setInterval(async()=>{
+   const retry=acknowledgementRetry.current;
+   if(!active||busy||retry.terminal||Date.now()<retry.nextAt||document.visibilityState!=="visible")return;
+   const ids=[...visible].filter(id=>!acknowledged.current.has(id)).slice(0,100);
+   if(!ids.length)return;
+   busy=true;
+   try{
+    const {data,error}=await supabase.auth.getUser();
+    if(!active)return;
+    if(error)throw error;
+    if(!mountedAuthor.current||data.user?.id!==mountedAuthor.current){retry.terminal=true;return;}
+    await request("/api/workflow/notifications","PATCH",{kind:"conversation",projectId,resourceType,resourceId,messageIds:ids,expectedAuthorUserId:mountedAuthor.current});
+    if(active)ids.forEach(id=>acknowledged.current.add(id));
+    retry.failures=0;
+    retry.nextAt=0;
+   }catch(error){
+    const status=error instanceof RequestError?error.status:null;
+    if(status!==null&&[400,401,403,404,409].includes(status))retry.terminal=true;
+    else{
+     retry.failures=Math.min(retry.failures+1,6);
+     retry.nextAt=Date.now()+Math.min(60000,1500*2**retry.failures);
+    }
+   }finally{busy=false;}
+  },1500);
+  return()=>{active=false;observer.disconnect();window.clearInterval(timer);};
+ },[messages,projectId,resourceType,resourceId]);
  const invalidateReads=useCallback(()=>{readRevision.current++;},[]);
  useEffect(()=>{const timer=window.setTimeout(()=>void reload(),0);return()=>{window.clearTimeout(timer);invalidateReads();};},[reload,invalidateReads]);
  usePortalRefresh(reload);
@@ -93,7 +134,7 @@ function ConversationPanel({projectId,resourceType,resourceId,readOnly=false,app
   finally{pendingSend.current=false;setSaving(false);}
  }
  async function decide(decision:"approved"|"changes_requested"){
-  if(!approval||loading||saving||pendingSend.current||pendingDecision.current||approvalDone||readOnly)return;
+  if(!approval||!!decisionConflict||loading||saving||pendingSend.current||pendingDecision.current||approvalDone||readOnly)return;
   if(decision==="changes_requested"&&body.trim().length<3){setError("Descreva o ajuste na conversa com pelo menos 3 caracteres.");return;}
   const comment=decision==="changes_requested"?body.trim():null;
   pendingDecision.current=true;
@@ -110,7 +151,13 @@ function ConversationPanel({projectId,resourceType,resourceId,readOnly=false,app
    if(decision==="changes_requested"){setBody("");setSelectedMentions([]);}
    approval.onDecision(decision,comment);
    void reload();
-  }catch(e){setError(e instanceof Error?e.message:"Não foi possível registrar a decisão.");}
+  }catch(e){
+   if(e instanceof RequestError&&e.status===409){
+    setConflict({version:approval.version,message:e.message});
+    announceOperationalChange();
+   }
+   else setError(e instanceof Error?e.message:"Não foi possível registrar a decisão.");
+  }
   finally{pendingDecision.current=false;setSaving(false);}
  }
  return <section ref={feedRef} aria-label="Conversa sobre este item" className="rv-ds-conversation rv-work-conversation rounded-xl border border-[#E3E7F0] p-4">
@@ -152,10 +199,11 @@ function ConversationPanel({projectId,resourceType,resourceId,readOnly=false,app
   </form>}
   {!readOnly&&((approval&&!approvalDone)||renderLegacyActions)&&<section className="rv-work-decision" aria-label="Decisão editorial">
    <h4>Decisão editorial</h4>
+   {decisionConflict&&<p role="status">{decisionConflict} Reabra o conteúdo para conferir o estado atual.</p>}
    <div className="flex flex-wrap gap-2">
-    {!contentDetails&&approval&&!approvalDone&&<button type="button" disabled={saving||loading||body.trim().length<3} onClick={()=>void decide("changes_requested")}
+    {!contentDetails&&approval&&!approvalDone&&<button type="button" disabled={saving||loading||!!decisionConflict||body.trim().length<3} onClick={()=>void decide("changes_requested")}
      className="rounded-lg border border-[#D8DCE5] bg-white px-3 py-2 text-xs font-semibold text-[#344056] disabled:opacity-50">Solicitar ajuste</button>}
-    {approval&&!approvalDone&&<button type="button" disabled={saving||loading} onClick={()=>void decide("approved")}
+    {approval&&!approvalDone&&<button type="button" disabled={saving||loading||!!decisionConflict} onClick={()=>void decide("approved")}
      className="rv-ds-action inline-flex items-center gap-1 rounded-lg bg-[#0073EA] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">
      <RotevoTablerIcon name="check" size={16} stroke={1.7}/> {approval.phase==="idea"?"Aprovar ideia":"Aprovar conteúdo"}
     </button>}

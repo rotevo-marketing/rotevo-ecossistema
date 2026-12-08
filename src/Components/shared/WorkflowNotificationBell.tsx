@@ -60,7 +60,7 @@ function NotificationInbox({userId,onOpenContent,onOpenTask,onOpenAssignedAction
    setError("");
   }catch(cause){if(isCurrent()){const denied=cause instanceof RequestError&&cause.status===403;setAvailability(denied?"forbidden":"error");setNotices([]);setUnread(0);setError(denied?"Notificações não habilitadas para esta conta.":"Não foi possível atualizar as notificações. Tente novamente.");}}
  },[query]);
- async function loadMore(){const last=notices[notices.length-1];if(!last||pageBusy)return;const seq=revision.current;setPageBusy(true);try{const {data:actor,error:authError}=await supabase.auth.getUser();if(authError||actor.user?.id!==identity.current||seq!==revision.current)return;const q=query();q.set("beforeAt",last.occurred_at);q.set("beforeId",last.event_id);const result=await request<Result>("/api/workflow/notifications?"+q);if(seq===revision.current){setNotices(prev=>[...prev,...result.notifications.filter(n=>!prev.some(p=>p.notification_id===n.notification_id))]);setMore(result.notifications.length===30);}}catch{setError("Não foi possível carregar mais notificações.");}finally{setPageBusy(false);}}
+ async function loadMore(){const last=notices[notices.length-1];if(!last||pageBusy)return;const seq=revision.current;setPageBusy(true);try{const {data:actor,error:authError}=await supabase.auth.getUser();if(authError||actor.user?.id!==identity.current||seq!==revision.current)return;const q=query();q.set("includeCount","false");q.set("beforeAt",last.occurred_at);q.set("beforeId",last.event_id);const result=await request<Result>("/api/workflow/notifications?"+q);if(seq===revision.current){setNotices(prev=>[...prev,...result.notifications.filter(n=>!prev.some(p=>p.notification_id===n.notification_id))]);setMore(result.notifications.length===30);}}catch{setError("Não foi possível carregar mais notificações.");}finally{setPageBusy(false);}}
  useEffect(()=>{
   const timer=window.setTimeout(()=>void refresh(),0);
   const {data:{subscription}}=supabase.auth.onAuthStateChange((event,session)=>{
@@ -81,7 +81,7 @@ function NotificationInbox({userId,onOpenContent,onOpenTask,onOpenAssignedAction
   }catch(e){if(identity.current===expected)setError(e instanceof Error?e.message:"Não foi possível marcar como lida.");}
   finally{setLoading(false);}
  }
- usePortalRefresh(refresh,!!userId);
+ usePortalRefresh(refresh,!!userId,60000);
  const filtered=notices;
  return <div className="relative">
   <button ref={trigger} type="button" title={error||"Notificações"} aria-label={availability==="error"?"Notificações indisponíveis":availability==="forbidden"?"Notificações não habilitadas":unread>0?"Notificações: "+unread+" não lidas":"Notificações"} aria-haspopup="dialog" aria-expanded={open}

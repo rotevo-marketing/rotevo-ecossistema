@@ -32,7 +32,7 @@ export async function POST(req:NextRequest){
  const accessToken=header.slice(7).trim();
  const client=createClient(url,anon,{
   auth:{persistSession:false,autoRefreshToken:false},
-  global:{headers:{Authorization:"Bearer "+accessToken}}
+  global:{headers:{Authorization:"Bearer "+accessToken,"X-Client-Info":"rotevo-editorial-next-route/1"}}
  });
  const {data:actor,error:authError}=await client.auth.getUser(accessToken);
  if(authError||!actor.user)return response({error:"Sessão expirada."},401);
@@ -49,6 +49,16 @@ export async function POST(req:NextRequest){
   p_decision:params.decision,
   p_adjustment_body:params.decision==="changes_requested"?params.adjustmentBody:null
  });
+ const conflict=error?.code==="ROTEVO_EDITORIAL_CONFLICT"
+  ? error.message
+  : data?.code==="ROTEVO_EDITORIAL_CONFLICT" ? data.message : null;
+ if(conflict){
+  const messages:Record<string,string>={
+   "No pending idea approval request":"Esta ideia ainda não foi enviada para aprovação pela equipe.",
+   "Editorial decision in progress":"Já existe uma decisão em processamento. Atualize o conteúdo antes de tentar novamente.",
+  };
+  return response({error:messages[conflict]??"Esta versão já mudou. Atualize o conteúdo."},409);
+ }
  if(error){
   if(error.code==="P0001"&&error.message==="rotevo_collaboration_rate_limited")return response({error:"Aguarde um momento antes de reenviar a solicitação."},429);
   if(error.code==="42501")return response({error:"Acesso não autorizado."},403);

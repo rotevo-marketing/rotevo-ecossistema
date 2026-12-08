@@ -110,11 +110,11 @@ test("meeting projection hides private notes and explicitly restricted minutes",
 test("client project endpoint rejects sessions requiring password reset before privileged reads",()=>{
  const route=readFileSync(new URL("../../src/app/api/client/projects/route.ts",import.meta.url),"utf8");
  const guard=route.indexOf("rotevo_password_reset_required");
- const projectRead=route.indexOf('.from("planning_projects")');
+ const projectRead=route.indexOf('.rpc("rotevo_client_operational_projects"');
  assert.ok(guard>=0&&guard<projectRead,"password-reset guard precedes tenant project query");
  assert.match(route,/identity\.user\.app_metadata\?\.rotevo_password_reset_required===true/);
  assert.match(route,/if \(!profile \|\| profile\.role!=="client" \|\| !profile\.client_id\) return fail\(403\)/);
- assert.match(route,/\.eq\("client_id",profile\.client_id\)/);
+ assert.match(route,/p_client_id:profile\.client_id/);
  assert.match(route,/projectForClient\(p,modules\)/);
 });
 

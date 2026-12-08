@@ -10,7 +10,7 @@ const fixtureProjects=[
  {id:"project-a",client_id:"tenant-a",title:"A",slug:"a",description:null,status:"in_progress",updated_at:"",data:{}},
  {id:"project-b",client_id:"tenant-b",title:"B",slug:"b",description:null,status:"in_progress",updated_at:"",data:{}}
 ];
-function harness({bearer="Bearer token",profileRole="client",clientId="tenant-a",reset=false,authenticated=true,workspacePresent=true,workspaceModules=["planning"]}={}){
+function harness({bearer="Bearer token",profileRole="client",clientId="tenant-a",reset=false,authenticated=true,workspacePresent=true,workspaceModules=["planning"],rpcError=null}={}){
  const calls=[];
  const query=table=>{
   const filters=[];
@@ -26,10 +26,9 @@ function harness({bearer="Bearer token",profileRole="client",clientId="tenant-a"
     return {data:null,error:null};
    },
    order:async()=>{
-    calls.push({table,filters:[...filters]});
-    if(table==="planning_projects")return {data:fixtureProjects.filter(p=>filters.every(([k,v])=>k!=="client_id"||p.client_id===v)),error:null};
-    return {data:[],error:null};
-   }
+    calls.push({table,filters:[...filters],legacy:true});
+    return {data:fixtureProjects.filter(p=>filters.every(([k,v])=>k!=="client_id"||p.client_id===v)),error:null};
+   },
   };
   return q;
  };
@@ -37,7 +36,13 @@ function harness({bearer="Bearer token",profileRole="client",clientId="tenant-a"
  const createClient=(_url,key)=>{
   clientCount++;
   return key==="anon-key"?{auth:{getUser:async()=>({data:{user:authenticated?{id:"user-a",app_metadata:{rotevo_password_reset_required:reset}}:null},error:null})}}:{
-   from:query,storage:{from:()=>({createSignedUrls:async()=>({data:[],error:null})})}
+   from:query,
+   rpc:async(name,{p_client_id})=>{
+    assert.equal(name,"rotevo_client_operational_projects");
+    calls.push({table:"planning_projects",filters:[["client_id",p_client_id]]});
+    return rpcError?{data:null,error:{code:rpcError}}:{data:fixtureProjects.filter(p=>p.client_id===p_client_id),error:null};
+   },
+   storage:{from:()=>({createSignedUrls:async()=>({data:[],error:null})})}
   };
  };
  const response={json:(body,{status=200,headers={}}={})=>({status,body,headers})};
@@ -104,4 +109,15 @@ test("missing client workspace never grants modules by fallback",async()=>{
  assert.equal(response.status,200);
  assert.deepEqual(Array.from(response.body.projects[0].data.modules),[]);
  assert.equal(h.calls.some(c=>c.table==="client_workspaces"),true);
+});
+
+
+test("application-first fallback is limited to missing RPC and preserves tenant scope",async()=>{
+ const missing=harness({rpcError:"PGRST202"});
+ const result=await missing.GET(missing.request);
+ assert.deepEqual(Array.from(result.body.projects,x=>x.id),["project-a"]);
+ assert.ok(missing.calls.some(c=>c.legacy&&c.filters.some(([k,v])=>k==="client_id"&&v==="tenant-a")));
+ const denied=harness({rpcError:"42501"});
+ assert.equal((await denied.GET(denied.request)).status,503);
+ assert.equal(denied.calls.some(c=>c.legacy),false);
 });

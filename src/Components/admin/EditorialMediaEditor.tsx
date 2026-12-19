@@ -3,6 +3,7 @@ import {useState} from "react";
 import {uploadMedia} from "@/lib/media/clientUpload";
 import {supabase} from "@/lib/supabase";
 import {MEDIA_LIMITS,readMedia,type EditorialMedia,type MediaSlide} from "@/lib/editorial/media";
+import {readLibrary,useAsset,type LibraryAsset} from "@/lib/editorial/assetLibrary";
 import {externalLink,externalLinkLabel,formatTier} from "@/lib/media/policy";
 
 /** Anexa ativos privados (mesmo armazenamento e mesma autorizacao do restante da plataforma) ao item editorial. */
@@ -12,6 +13,14 @@ export default function EditorialMediaEditor({projectId,format,value,onChange,di
  const [link,setLink]=useState("");
  const addLink=()=>{const url=externalLink(link.trim());if(!url){setError("Use um link https do Google Drive ou do YouTube.");return;}if(media.slides.length>=MEDIA_LIMITS.slides){setError("Limite de "+MEDIA_LIMITS.slides+" itens por conteúdo.");return;}setError("");commit([...media.slides,{id:"l"+Date.now().toString(36),kind:"link",url,title:"Material em "+externalLinkLabel(url)}]);setLink("");};
  const media=readMedia(value)??{slides:[]};
+ const [library,setLibrary]=useState<LibraryAsset[]|null>(null);
+ async function openLibrary(){
+  setError("");try{const token=(await supabase.auth.getSession()).data.session?.access_token;if(!token)throw Error("Sessão expirada. Entre novamente.");
+   const res=await fetch("/api/assets/library?projectId="+encodeURIComponent(projectId),{headers:{Authorization:"Bearer "+token},cache:"no-store"});
+   if(!res.ok)throw Error("Não foi possível carregar a biblioteca do projeto.");setLibrary(readLibrary((await res.json()).assets));
+  }catch(e){setError(e instanceof Error?e.message:"Não foi possível carregar a biblioteca.");}
+ }
+ function reuse(asset:LibraryAsset){const r=useAsset(media,asset,heavy,()=>"s"+Date.now().toString(36)+media.slides.length);if(!r.ok){setError(r.reason);return;}setError("");commit(r.media.slides);}
  const [busy,setBusy]=useState(false),[error,setError]=useState("");
  const commit=(slides:MediaSlide[],coverId=media.coverId,transcript=media.transcript)=>{
   const cover=slides.some(s=>s.id===coverId)?coverId:undefined;
@@ -50,6 +59,13 @@ export default function EditorialMediaEditor({projectId,format,value,onChange,di
   <div className="mt-3 flex flex-wrap items-end gap-2"><label className="min-w-0 flex-1">Link do Google Drive ou YouTube<input type="url" inputMode="url" value={link} disabled={disabled} maxLength={2048} onChange={e=>setLink(e.target.value)} placeholder="https://drive.google.com/…" className="mt-1 block w-full rounded-lg border px-3 py-2 text-sm"/></label><button type="button" disabled={disabled||!link.trim()} onClick={addLink} className="min-h-9 cursor-pointer rounded-lg border border-[#B8D7F8] bg-white px-3 text-xs font-semibold text-[#0060B9] disabled:opacity-50">Adicionar link</button></div>
   <label className="mt-3 inline-flex min-h-9 cursor-pointer items-center rounded-lg border border-[#B8D7F8] bg-white px-3 text-xs font-semibold text-[#0060B9] focus-within:ring-2 focus-within:ring-[#0073EA]">{busy?"Enviando…":"Anexar imagem ou vídeo"}
    <input type="file" multiple accept={accept} disabled={busy||disabled||media.slides.length>=MEDIA_LIMITS.slides} className="sr-only" aria-label="Anexar imagem ou vídeo ao conteúdo" onChange={e=>{const input=e.currentTarget;void upload(input.files).finally(()=>{input.value="";});}}/></label>
+  <details className="mt-3" onToggle={e=>{if((e.currentTarget as HTMLDetailsElement).open&&library===null)void openLibrary();}}>
+   <summary className="min-h-9 cursor-pointer rounded-lg px-2 py-2 font-semibold text-[#0060B9] hover:bg-[#E5F1FF]">Reutilizar da biblioteca do projeto</summary>
+   {library===null?<p role="status" className="p-2">Carregando…</p>:library.length===0?<p className="p-2">Nenhum arquivo enviado neste projeto ainda.</p>:
+    <ul className="mt-1 max-h-56 space-y-1 overflow-y-auto" aria-label="Arquivos do projeto">{library.map(a=>{const used=media.slides.some(s=>s.asset==="asset://"+a.id);return <li key={a.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-[#E3E7F0] bg-white p-2">
+     <span className="min-w-0 flex-1 truncate">{a.name}</span><span className="text-[11px] text-[#586274]">{a.mime.startsWith("video/")?"Vídeo":"Imagem"} · {(a.size/1048576).toFixed(1).replace(".",",")} MB</span>
+     <button type="button" disabled={disabled||used||media.slides.length>=MEDIA_LIMITS.slides} onClick={()=>reuse(a)} aria-label={"Usar "+a.name+" neste conteúdo"} className="min-h-8 cursor-pointer rounded border border-[#B8D7F8] px-2 font-semibold text-[#0060B9] disabled:opacity-40">{used?"Já usado":"Usar"}</button></li>;})}</ul>}
+  </details>
   {media.slides.some(s=>s.kind==="video"||s.kind==="link")&&<label className="mt-3 block">Transcrição ou legenda do vídeo (opcional)<textarea rows={3} maxLength={MEDIA_LIMITS.transcript} disabled={disabled} value={media.transcript??""} onChange={e=>commit(media.slides,media.coverId,e.target.value||undefined)} className="mt-1 block w-full rounded-lg border px-3 py-2 text-sm"/></label>}
   {error&&<p role="alert" className="mt-2 text-[#A83E3E]">{error}</p>}
  </div>;

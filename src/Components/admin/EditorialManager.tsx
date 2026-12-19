@@ -16,6 +16,7 @@ import {ContentDetailMaterials} from "@/Components/cliente/ContentDetailMetadata
 import {EditorialChannelIcon} from "@/Components/cliente/EditorialChannelIdentity";
 import ClientActionCreate from "@/Components/admin/ClientActionCreate";
 import EditorialApprovalsPanel from "@/Components/admin/EditorialApprovalsPanel";
+import ScriptImportPanel from "./ScriptImportPanel";
 import type {ExecutionItem} from "@/Components/cliente/ProjectTimeline";
 import {OperationalRecordLayout,OperationalActivities,OperationalSection,SubtaskCreation,UnifiedSubtaskList} from "@/Components/shared/OperationalWorkspace";
 import ProjectConversation from "@/Components/shared/ProjectConversation";
@@ -191,6 +192,7 @@ export default function EditorialManager({projects,onChanged,notificationTarget,
    <summary className="min-h-9 cursor-pointer rounded-lg px-2 py-2 text-xs font-medium text-[#0060B9] hover:bg-[#E5F1FF]">Consultar histórico de aprovações do projeto</summary>
    <EditorialApprovalsPanel key={project.id} projectId={project.id} contentTitles={Object.fromEntries(items.map(item=>[item.id,item.title]))}/>
   </details>}
+  {project&&<ScriptImportPanel existing={items} disabled={saving} onConfirm={async novos=>{const merged=[...items,...novos.map(n=>({...n,status:"idea" as const}))];const data=await persist(merged,project,false);if(!data)return false;setNotice("Roteiros importados como ideias privadas. Revise e compartilhe individualmente.");return true;}}/>}
   {project&&editing&&<div className="fixed inset-0 z-[120] flex items-center justify-center p-2 sm:p-5"><button type="button" aria-label="Fechar editor de conteúdo" onClick={close} className="absolute inset-0 bg-[#090D1C]/55"/><section role="dialog" aria-modal="true" aria-label="Editor de conteúdo" className="rv-ds-dialog rv-work-dialog relative z-10 flex h-[min(94dvh,940px)] w-full max-w-[1260px] flex-col overflow-hidden rounded-2xl border border-[#E3E6ED] bg-white shadow-2xl"><DialogFocus onClose={close}/>
     <header className="rv-work-dialog-header"><h3>{editing.id?"Editar conteúdo":"Novo conteúdo"}</h3><button type="button" className="rv-work-button" onClick={close}>Fechar</button></header>
     <OperationalRecordLayout key={editing.id||"new"} conversation={process.env.NEXT_PUBLIC_ROTEVO_COLLABORATION_ENABLED==="true"&&editing.id&&items.some(item=>item.id===editing.id&&item.visibleToClient===true)?<ProjectConversation key={project.id+":"+editing.id} projectId={project.id} resourceType="content" resourceId={editing.id}/>:undefined}>

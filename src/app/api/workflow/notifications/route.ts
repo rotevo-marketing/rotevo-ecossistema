@@ -19,7 +19,8 @@ async function authorized(req:NextRequest){
  const audience=process.env.ROTEVO_NOTIFICATIONS_AUDIENCE??"pilot";
  const pilot=(process.env.ROTEVO_NOTIFICATIONS_PILOT_USER_IDS??"").split(",").map(id=>id.trim()).filter(isUuid);
  const clientEnabled=audience==="enabled_clients"&&eligibility.data==="client";
- if(!clientEnabled&&(!pilot.includes(identity.user.id)||!["client","team"].includes(eligibility.data)))return {status:403 as const};
+ const teamEnabled=audience==="enabled_all"&&["client","team"].includes(String(eligibility.data));
+ if(!clientEnabled&&!teamEnabled&&(!pilot.includes(identity.user.id)||!["client","team"].includes(eligibility.data)))return {status:403 as const};
  return {client,userId:identity.user.id};
 }
 export async function GET(req:NextRequest){

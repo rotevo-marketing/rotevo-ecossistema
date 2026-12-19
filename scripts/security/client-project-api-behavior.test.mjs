@@ -43,7 +43,7 @@ function harness({bearer="Bearer token",profileRole="client",clientId="tenant-a"
    rpc:async(name,{p_client_id})=>{
     assert.equal(name,"rotevo_client_operational_projects");
     calls.push({table:"planning_projects",filters:[["client_id",p_client_id]]});
-    return rpcError?{data:null,error:{code:rpcError}}:{data:fixtureProjects.filter(p=>p.client_id===p_client_id),error:null};
+    return rpcError?{data:null,error:{code:rpcError}}:{data:fixtureProjects.filter(p=>p.client_id===p_client_id&&p.trashed_at==null&&p.status!=="archived"),error:null};
    },
    storage:{from:()=>({createSignedUrls:async()=>({data:[],error:null})})}
   };

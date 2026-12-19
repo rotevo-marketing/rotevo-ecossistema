@@ -25,7 +25,7 @@ export async function GET(req:NextRequest) {
     .select("role,client_id").eq("id",identity.user.id).maybeSingle();
   if (profileError) return fail(503);
   if (!profile || profile.role!=="client" || !profile.client_id) return fail(403);
-<<<<<<< HEAD
+ const availability=await directoryClientAccess(admin,profile.client_id);if(availability!==200)return fail(availability);
   // The legacy planning flag only needs presence and type of the marker.
   // The service-only function returns its boolean value without the document.
   const fetchProjects=async()=>{
@@ -33,18 +33,11 @@ export async function GET(req:NextRequest) {
    // The previous projection remains available during an application-first rollout.
    if(result.error?.code!=="PGRST202")return result;
    return admin.from("planning_projects").select("id,client_id,title,slug,description,status,updated_at,data")
-    .eq("client_id",profile.client_id).order("updated_at",{ascending:false});
+    .eq("client_id",profile.client_id).is("trashed_at", null).neq("status", "archived").order("updated_at",{ascending:false});
   };
   // These independent reads share the same verified tenant scope.
   const [{data:projects,error:projectError},workspace,clientInfo]=await Promise.all([
     fetchProjects(),
-=======
- const availability=await directoryClientAccess(admin,profile.client_id);if(availability!==200)return fail(availability);
-  // These independent reads share the same verified tenant scope.
-  const [{data:projects,error:projectError},workspace,clientInfo]=await Promise.all([
-    admin.from("planning_projects").select("id,client_id,title,slug,description,status,updated_at,data")
-      .eq("client_id",profile.client_id).is("trashed_at", null).neq("status", "archived").order("updated_at",{ascending:false}),
->>>>>>> origin/feat/rotevo-clientes-projetos-aj3
     admin.from("client_workspaces").select("data").eq("client_id",profile.client_id).maybeSingle(),
     admin.from("clients").select("cover_image_url").eq("id",profile.client_id).maybeSingle(),
   ]);

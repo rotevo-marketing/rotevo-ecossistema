@@ -317,7 +317,7 @@
 }
 .client-portal-v2.rv-ui3 .rv-ui3-client-editorial .rv-ui3-editorial-task-list tbody tr:hover,
 .admin-v2.rv-ui3 .rv-ui3-editorial-task-list tbody tr:hover {
-  background: #FBFAFF;
+  background: #F8F9FC;
 }
 @media (max-width: 767px) {
   .client-portal-v2.rv-ui3 .rv-ui3-client-overview-panel {
@@ -606,7 +606,7 @@ html[data-rotevo-appearance="dark"] :is(.rv-ui3,.rv-ui3-floating) {
  & :where(.se-paper,.bn-editor,.se-paper *,.bn-editor *) {color-scheme:light;}
  & :is([role="dialog"],[role="menu"],[role="listbox"],.bg-white,
  [class~="bg-[#FFFFFF]"],[class~="bg-[#F6F7FB]"],[class~="bg-[#F7F8FC]"],
- [class~="bg-[#FAF9FE]"],[class~="bg-[#FAFBFD]"],[class~="bg-[#F8FAFC]"]):not(:where(.se-paper,.bn-editor,.se-paper *,.bn-editor *)) {
+ [class~="bg-[#F8F9FC]"],[class~="bg-[#FAFBFD]"],[class~="bg-[#F8FAFC]"]):not(:where(.se-paper,.bn-editor,.se-paper *,.bn-editor *)) {
   background-color:var(--rv3-surface);
   color:var(--rv3-text);
  }
@@ -640,7 +640,7 @@ html[data-rotevo-appearance="dark"] :is(.rv-ui3,.rv-ui3-floating) {
  & :is(input,textarea,select)[aria-invalid="true"] {border-color:#fca5a5;}
  & :is(button,a,input,textarea,select):focus-visible {outline:2px solid var(--rv3-accent);outline-offset:2px;}
  & :is(button,a,tr):is([class~="hover:bg-white"],[class~="hover:bg-[#F6F7FB]"],
- [class~="hover:bg-[#E5F1FF]"],[class~="hover:bg-[#F4F0FF]"],[class~="hover:bg-[#FBFAFF]"],
+ [class~="hover:bg-[#E5F1FF]"],[class~="hover:bg-[#F4F0FF]"],[class~="hover:bg-[#F8F9FC]"],
  [class~="hover:bg-[#E5F1FF]"],[class~="hover:bg-[#F7F7FB]"],[class~="hover:bg-[#F2F6FC]"]):hover {
   background-color:var(--rv3-hover);
  }
@@ -1113,3 +1113,16 @@ html[data-rotevo-appearance="dark"] :is(.rv-ui3,.rv-ui3-floating) :is([class~="t
 html[data-rotevo-appearance="dark"] .rv-ui3 :is([data-aj-heading=today],[data-aj-metric=today]){--rv-aj-accent:#7DB8FF}
 html[data-rotevo-appearance="dark"] .rv-ui3 .rv-aj-metrics .rv-overview-metric-copy strong{color:var(--rv3-text)!important}
 html[data-rotevo-appearance="dark"] .rv-ui3 .rv-aj-metrics [data-aj-metric] :is(.rv-overview-metric-icon,.rv-overview-metric-label,.rv-overview-metric-copy strong){color:var(--rv-aj-accent)!important}
+
+/* Responsividade (WCAG 2.2 AA 2.5.8; meta interna de 40 px em toque): alvos de toque em celular e tablet. */
+@media (max-width: 1024px) and (pointer: coarse), (max-width: 767px) {
+  .rv-ui3 :is(button,[role="button"],select,summary):not(.rv-ui3-inline-action,[class*="h-4"],[class*="h-3"]) {min-height:40px;min-width:40px;}
+  .rv-ui3 :is(input[type="checkbox"],input[type="radio"]) {width:24px;height:24px;}
+  .rv-ui3 .rv-aj-metrics {overflow-x:auto;scrollbar-width:thin;-webkit-overflow-scrolling:touch;}
+  .rv-ui3 :is(h1,h2,h3,p,td,th,li,label){overflow-wrap:anywhere;}
+}
+@media (max-width: 767px) {
+  .rv-ui3 :is(.rv-page-heading,.rv-ui2-workspace-heading) {padding-inline:12px;}
+  .rv-ui3 [class*="min-w-[1180px]"] {min-width:0;}
+  .rv-ui3 .rv-overview-panel :is(a,button)[class*="Abrir"],.rv-ui3 .rv-overview-panel > div > :is(a,button):last-child {max-width:100%;}
+}

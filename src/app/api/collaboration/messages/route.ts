@@ -1,3 +1,4 @@
+import {directoryClientAccess} from "@/lib/operations/directoryAccess";
 import {NextRequest,NextResponse} from "next/server";
 import {createClient,type SupabaseClient} from "@supabase/supabase-js";
 import {canAccessConversation,isUuid,parseMessageBody,parseResource,requiredModule,sharedContentVersion} from "@/lib/collaboration/guards";
@@ -52,7 +53,8 @@ async function authorize(req:NextRequest,params:Params,write:boolean){
  const {data:profile,error:profileError}=await admin.from("profiles").select("role,client_id").eq("id",identity.user.id).maybeSingle();
  if(profileError)return {status:503 as const};
  if(!profile||!["client","strategist","staff"].includes(profile.role))return {status:403 as const};
- const {data:project,error:projectError}=await admin.from("planning_projects").select("id,client_id,data").eq("id",params.projectId).maybeSingle();
+ if(profile.role==="client"){const availability=await directoryClientAccess(admin,profile.client_id);if(availability!==200)return {status:availability};}
+ const {data:project,error:projectError}=await admin.from("planning_projects").select("id,client_id,data").eq("id",params.projectId).is("trashed_at",null).neq("status","archived").maybeSingle();
  if(projectError)return {status:503 as const};
  if(!project)return {status:404 as const};
  if(params.resourceType==="assignment"){

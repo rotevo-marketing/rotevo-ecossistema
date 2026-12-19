@@ -62,14 +62,14 @@ test("project create and status routes authenticate before privileged writes",()
  assert.match(create,/createError\.code==="23505"\?409:503/);
 });
 
-test("project deletion checks strategist permission, version and confirmation",()=>{
+test("legacy project removal authenticates the administrator and enters retention",()=>{
  const source=readFileSync(new URL("app/api/admin/project/delete/route.ts",root),"utf8");
- const auth=source.indexOf("auth.getUser("),role=source.indexOf('profile?.role!=="strategist"'),write=source.indexOf('.from("planning_projects").delete()');
+ const auth=source.indexOf("await identity(request)"),role=source.indexOf("administrator(auth.identity)"),write=source.indexOf('rpc("rotevo_directory_lifecycle"');
  assert.ok(auth>=0&&role>auth&&write>role);
- assert.match(source,/b\.confirmed!==true/);
- assert.match(source,/\[0-9a-f\]\{8\}-\[0-9a-f\]\{4\}-\[0-9a-f\]\{4\}-\[0-9a-f\]\{4\}-\[0-9a-f\]\{12\}/);
- assert.match(source,/\.eq\("updated_at",b\.expectedUpdatedAt\)/);
- assert.match(source,/if\(!deleted\)return fail\(409\)/);
+ assert.ok(source.includes("input.confirmed!==true"));
+ assert.ok(source.includes("uuid(input.projectId)"));
+ assert.ok(source.includes('p_action:"trash",p_expected:input.expectedUpdatedAt'));
+ assert.ok(!source.includes(".delete()"));
 });
 
 test("presentation never fetches raw project JSON directly from browser",()=>{
@@ -105,14 +105,13 @@ test("new operational owner assignments require an active team member on server"
  assert.ok(route.indexOf("const changedOwners=")<route.indexOf('.update({data:b.data,updated_at:nextAt})'));
 });
 
-test("creating a planning project never overwrites an existing client profile",()=>{
- const code=readFileSync(new URL("app/admin/novo-planejamento/modulos/page.tsx",root),"utf8");
- assert.match(code,/const query=supabase\.from\("clients"\)\.select/);
- assert.match(code,/draft\.clientId\?query\.eq\("id",draft\.clientId\)/);
- assert.match(code,/\.eq\("slug",draft\.clientSlug\)\.maybeSingle\(\)/);
- assert.doesNotMatch(code,/\.from\("clients"\)\s*\.upsert\(/);
- assert.match(code,/if \(!client && !clientError && !draft\.clientId\)/);
- assert.match(code,/clientError\?\.code==="23505"/);
+test("creating a V5 planning never overwrites an existing client profile",()=>{
+ const source=readFileSync(new URL("app/api/admin/project/create/route.ts",root),"utf8");
+ const migration=readFileSync(new URL("../supabase/migrations/20261205213000_directory_lifecycle.sql",root),"utf8");
+ assert.ok(source.includes('admin.rpc("rotevo_create_v5_draft"'));
+ assert.ok(migration.includes("select * into company from public.clients where id = p_client_id for update;"));
+ const creation=migration.slice(migration.indexOf("create function public.rotevo_create_v5_draft"));
+ assert.doesNotMatch(creation,/update public.clients/i);
 });
 
 test("project management links identify the exact project under its client",()=>{
@@ -148,13 +147,12 @@ test("task board navigates to the correct owning project",()=>{
  assert.match(board,/projectId=\$\{encodeURIComponent\(project\.id\)\}/);
 });
 
-test("module selection rejects malformed locally persisted planning drafts",()=>{
- const source=readFileSync(new URL("app/admin/novo-planejamento/modulos/page.tsx",root),"utf8");
- assert.match(source,/const value: unknown = JSON\.parse\(storedDraft\)/);
- assert.match(source,/typeof fields\.clientSlug !== "string" \|\| !slugPattern\.test\(fields\.clientSlug\)/);
- assert.match(source,/typeof fields\.projectSlug !== "string" \|\| !slugPattern\.test\(fields\.projectSlug\)/);
- assert.match(source,/typeof fields\.projectTitle !== "string" \|\| !fields\.projectTitle\.trim\(\)/);
- assert.match(source,/if \(!storedDraft\) \{/);
+test("the old module selector redirects to direct V5 creation",()=>{
+ const legacy=readFileSync(new URL("app/admin/novo-planejamento/modulos/page.tsx",root),"utf8");
+ const source=readFileSync(new URL("app/admin/novo-planejamento/page.tsx",root),"utf8");
+ assert.ok(legacy.includes('redirect("/admin/novo-planejamento")'));
+ for(const removed of ["localStorage.setItem","novo-planejamento/modulos","selectedModules"])assert.ok(!source.includes(removed));
+ assert.match(source,/planningStructureVersion:PLANNING_V5/);
 });
 
 test("project creation accepts only real selectable 2027 document codes",()=>{
@@ -175,19 +173,17 @@ test("project scope changes reject unknown and dashboard-only document codes",()
 });
 
 test("planning slugs do not confuse common name prefixes with whole client slugs",()=>{
- const source=readFileSync(new URL("app/admin/novo-planejamento/modulos/page.tsx",root),"utf8");
- assert.match(source,/draft\.projectSlug === draft\.clientSlug \|\| draft\.projectSlug\.startsWith\(`\$\{draft\.clientSlug\}-`\)/);
- assert.doesNotMatch(source,/if \(draft\.projectSlug\.startsWith\(draft\.clientSlug\)\)/);
+ const source=readFileSync(new URL("app/admin/novo-planejamento/page.tsx",root),"utf8");
+ assert.ok(source.includes('projectSlug === clientSlug || projectSlug.startsWith(`${clientSlug}-`)'));
+ assert.ok(!source.includes("projectSlug.startsWith(clientSlug)"));
 });
 
-test("planning wizard checks slug length before selecting strategic documents",()=>{
- const start=readFileSync(new URL("app/admin/novo-planejamento/page.tsx",root),"utf8");
- const finish=readFileSync(new URL("app/admin/novo-planejamento/modulos/page.tsx",root),"utf8");
- assert.match(start,/clientSlug\.length > 65/);
- assert.match(start,/finalSlug\.length > 180/);
- assert.match(start,/projectTitle\.trim\(\)\.length > 180/);
- assert.match(start,/projectSlug\.startsWith\(`\$\{clientSlug\}-`\)/);
- assert.match(finish,/draft\.projectSlug\.startsWith\(`\$\{draft\.clientSlug\}-`\)/);
+test("planning creation checks slug length before creating the draft",()=>{
+ const source=readFileSync(new URL("app/admin/novo-planejamento/page.tsx",root),"utf8");
+ assert.match(source,/clientSlug.length > 65/);
+ assert.match(source,/finalSlug.length > 180/);
+ assert.ok(source.includes("projectTitle.trim().length > 180"));
+ assert.ok(source.indexOf("finalSlug.length > 180")<source.indexOf('"/api/admin/project/create"'));
 });
 
 test("project creation rejects invalid execution and agenda graphs before inserting data",()=>{

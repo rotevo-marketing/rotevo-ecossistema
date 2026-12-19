@@ -39,7 +39,7 @@ export async function POST(req:NextRequest){
   const storageId=personal?userId:body.projectId;
   const resultKey=personal?"agenda":"project";
   const [projectResult,connectionResult]=await Promise.all([
-   personal?db.from(storageTable).select("data,updated_at").eq(storageColumn,storageId).maybeSingle():db.from(storageTable).select("id,data,updated_at").eq(storageColumn,storageId).maybeSingle(),
+   personal?db.from(storageTable).select("data,updated_at").eq(storageColumn,storageId).maybeSingle():db.from(storageTable).select("id,data,updated_at").eq(storageColumn,storageId).is("trashed_at",null).neq("status","archived").maybeSingle(),
    db.from("rotevo_google_calendar_connections").select("google_account,selected_calendar_id,refresh_token_ciphertext").eq("user_id",userId).maybeSingle()
   ]);
   if(projectResult.error||connectionResult.error)throw new CalendarError(503,"Não foi possível carregar a sincronização.");

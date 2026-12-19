@@ -30,13 +30,18 @@ type Props = {
   preview?: boolean;
   onPreviewChange?: (value: boolean) => void;
   showModeSwitcher?: boolean;
+  presentation?: boolean;
 };
 
 
 export default function PlanningV5({
-  project, timeline, editingTimeline, companyAnalysis, publishedCompanyAnalysis, onSaveCompanyAnalysis, onPublishCompanyAnalysis, preview = true, onPreviewChange, showModeSwitcher = true,
+  project, timeline, editingTimeline, companyAnalysis, publishedCompanyAnalysis, onSaveCompanyAnalysis, onPublishCompanyAnalysis, preview = true, onPreviewChange, showModeSwitcher = true, presentation = false,
   businessModel, publishedBusinessModel, onSaveBusinessModel, onPublishBusinessModel,
 }: Props) {
+  const [editNavigationOpen, setEditNavigationOpen] = useState(true);
+  const [presentationNavigationOpen, setPresentationNavigationOpen] = useState(false);
+  const navigationOpen = presentation ? presentationNavigationOpen : editNavigationOpen;
+  const toggleNavigation = presentation ? setPresentationNavigationOpen : setEditNavigationOpen;
   const [selection, setSelection] = useState<string>("02.01");
   const [expanded, setExpanded] = useState<string | null>(selection.slice(0, 2));
   const stages = planningV5Stages;
@@ -52,8 +57,12 @@ export default function PlanningV5({
       <button type="button" aria-pressed={!preview} onClick={() => onPreviewChange(false)}>Editar</button>
       <button type="button" aria-pressed={preview} onClick={() => onPreviewChange(true)}>Visualizar</button>
     </div>}
-    <div className={styles.columns}>
-      <nav className={styles.navigation} aria-label="Etapas do planejamento">
+    <div className={`${styles.columns} ${navigationOpen ? "" : styles.columnsCollapsed}`}>
+      <nav className={onPreviewChange ? styles.navigation + " " + styles.adminNavigation : styles.navigation} aria-label="Etapas do planejamento">
+        {onPreviewChange && <button className={styles.navigationToggle} type="button" aria-expanded={navigationOpen} onClick={() => toggleNavigation(open => !open)}>
+          <RotevoTablerIcon name={navigationOpen?"chevron-left":"chevron-right"} size={17}/><span>Documentos</span>
+        </button>}
+        <div hidden={!navigationOpen}>
         {stages.map(item => <div className={styles.stage} key={item.code}>
           <button type="button" className={styles.stageButton} aria-expanded={expandedStage === item.code}
             onClick={() => setExpanded(expandedStage === item.code ? null : item.code)}>
@@ -73,6 +82,7 @@ export default function PlanningV5({
             </li>)}
           </ul>}
         </div>)}
+        </div>
       </nav>
       <div className={styles.panel}>
         {page && !showCompanyAnalysis && !showBusinessModel && <header className={styles.heading}>

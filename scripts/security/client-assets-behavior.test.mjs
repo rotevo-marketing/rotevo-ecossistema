@@ -8,6 +8,7 @@ import ts from "typescript";
 const source=readFileSync(new URL("../../src/lib/operations/assets.ts",import.meta.url),"utf8");
 const script=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
 const modules={
+ "./directoryAccess":{directoryClientAccess:async()=>200},
  "./server":{administrator:v=>v.member?.role==="admin",authorizeProject:async(v,id)=>v.assignedProjects?.includes(id)===true},
  "../planning/richContent":{assetReferences:d=>Array.isArray(d)?d.flatMap(x=>x.documentId?[x.documentId]:[]):d?.publishedAssetIds??[]},
  "../security/projectForPresentation":{projectForPresentation:p=>p.data?.released?{data:{publishedAssetIds:p.data.publishedAssetIds??[]}}:null},
@@ -20,15 +21,15 @@ vm.runInNewContext(script,{module:m,exports:m.exports,require:id=>{
 }});
 const {mayReadAsset,resolveAssets}=m.exports;
 function setup({role="client",memberRole=role,clientId="tenant-a",modules=["planning","finance","contract"],workspacePresent=true,
-  invoiceIds=["invoice-a"],publishedAssetIds=["asset-a"],released=true,assignedProjects=[]}={}){
+  invoiceIds=["invoice-a"],publishedAssetIds=["asset-a"],released=true,projectArchived=false,assignedProjects=[]}={}){
  const calls=[];
  const db={from(table){
   calls.push(table);
   const filters=[];
-  const q={select(){return q},eq(k,v){filters.push([k,v]);return q},in(k,v){filters.push([k,v]);return q},
+  const q={select(){return q},eq(k,v){filters.push([k,v]);return q},is(k,v){filters.push([k,v]);return q},neq(k,v){filters.push(["not "+k,v]);return q},in(k,v){filters.push([k,v]);return q},
    async maybeSingle(){
     if(table==="client_workspaces")return {data:workspacePresent?{data:{modules,contracts:[{documentId:"asset-a"}],folders:[]}}:null,error:null};
-    if(table==="planning_projects")return {data:{id:"project-a",client_id:"tenant-a",data:{released,publishedAssetIds}},error:null};
+    if(table==="planning_projects")return {data:projectArchived&&filters.some(([k,v])=>k==="not status"&&v==="archived")?null:{id:"project-a",client_id:"tenant-a",data:{released,publishedAssetIds}},error:null};
     return {data:null,error:null};
    }};
   return q;
@@ -99,4 +100,9 @@ test("staff assets require proper finance role or project assignment; non-client
  const finance=setup({role:"staff",memberRole:"finance"});
  assert.equal(await mayReadAsset(finance.identity,asset("invoice")),true);
  assert.equal(await mayReadAsset(finance.identity,asset("planning")),false);
+});
+
+test("an archived project cannot mint a new signed planning link",async()=>{
+ const {identity}=setup({projectArchived:true});
+ assert.equal(await mayReadAsset(identity,asset("planning")),false);
 });

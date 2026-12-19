@@ -1,10 +1,12 @@
 "use client";
 
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 
 import PlanningV5 from "@/Components/strategic-editor/PlanningV5";
+import DialogFocus from "@/Components/ui/DialogFocus";
+import {actionClass, DirectoryMenu} from "@/Components/admin/DirectoryControls";
 import {RotevoTablerIcon} from "@/Components/RotevoTablerIcon";
 import {publicCompanyAnalysis,type CompanyAnalysis} from "@/lib/planning/companyAnalysis";
 import {publicBusinessModel,type BusinessModelDraft,type BusinessModelSnapshot} from "@/lib/planning/businessModel";
@@ -81,14 +83,15 @@ function PlanejamentoClienteContent() {
 
 
   const [planningTab,setPlanningTab]=useState<"preview"|"editor">("editor");
-  const secondaryMenuRef=useRef<HTMLDetailsElement>(null);
-  useEffect(()=>{
-    const onPointer=(event:PointerEvent)=>{if(secondaryMenuRef.current && event.target instanceof Node && !secondaryMenuRef.current.contains(event.target))secondaryMenuRef.current.open=false;};
-    const onKey=(event:KeyboardEvent)=>{if(event.key==="Escape" && secondaryMenuRef.current?.open){secondaryMenuRef.current.open=false;secondaryMenuRef.current.querySelector("summary")?.focus();}};
-    document.addEventListener("pointerdown",onPointer);
-    document.addEventListener("keydown",onKey);
-    return()=>{document.removeEventListener("pointerdown",onPointer);document.removeEventListener("keydown",onKey);};
-  },[]);
+  const [presenting,setPresenting]=useState(()=>searchParams.get("present")==="1");
+  function closePresentation(){
+    setPresenting(false);
+    const url=new URL(window.location.href);
+    if(url.searchParams.has("present")){
+      url.searchParams.delete("present");
+      window.history.replaceState(null,"",url.pathname+url.search+url.hash);
+    }
+  }
 
   const client = project ? getProjectClient(project) : null;
 
@@ -292,7 +295,7 @@ function PlanejamentoClienteContent() {
 
         {!isLoading && project ? (
           <>
-            <section className="pw-project-header rv-ui3-planning-header">
+            <section className="pw-project-header rv-ui3-planning-header rv-aj3-planning-header">
               <nav className="pw-breadcrumb" aria-label="Caminho do planejamento">
                 <Link href="/admin?section=projects">Projetos</Link>
                 <RotevoTablerIcon name="chevron-right" size={13} stroke={1.7}/>
@@ -319,36 +322,31 @@ function PlanejamentoClienteContent() {
                   <button type="button" aria-pressed={planningTab==="preview"} onClick={()=>setPlanningTab("preview")}>Visualizar</button>
                 </div>
                 <div className="planning-right-actions">
-                  <button type="button" className="planning-header-button" onClick={()=>setPlanningTab("preview")}>
-                    <RotevoTablerIcon name="eye" size={17} stroke={1.8}/> Prévia
+                  <button type="button" className="planning-header-button" onClick={()=>setPresenting(true)}>
+                    <RotevoTablerIcon name="player-play" size={17} stroke={1.8}/> Apresentar
                   </button>
-                  <details className="planning-secondary-menu" ref={secondaryMenuRef}>
-                    <summary className="planning-header-button" aria-label="Mais opções do planejamento" title="Mais opções">
-                      <RotevoTablerIcon name="dots" size={18} stroke={1.8}/>
-                    </summary>
-                    <div className="planning-secondary-list" aria-label="Ações secundárias">
-                      <Link href={`/admin/planejamentos/${clientSlug}/acesso?projectId=${project.id}`}>
-                        <RotevoTablerIcon name="users" size={16}/>Configurar acesso
-                      </Link>
-                      <Link href={`/apresentacao/${project.slug}`} onClick={()=>{if(secondaryMenuRef.current)secondaryMenuRef.current.open=false;}}>
-                        <RotevoTablerIcon name="external-link" size={16}/>Abrir apresentação
-                      </Link>
-                      {!isPlanningV5(project.data)&&project.status!=="archived"&&
-                        <button type="button" disabled={isPublishing} onClick={async()=>{
-                          if(secondaryMenuRef.current)secondaryMenuRef.current.open=false;
-                          try{
-                            setErrorMessage("");
-                            const enabled=project.data?.planningClientAccessEnabled===true;
-                            const saved=await saveAuthorizedProjectData(project,{...project.data,planningClientAccessEnabled:!enabled});
-                            setProject(p=>p?.id===project.id?{...p,data:saved.data,updated_at:saved.updated_at}:p);
-                            setSuccessMessage(!enabled?"Leitura progressiva habilitada.":"Leitura progressiva desabilitada.");
-                          }catch(e){setErrorMessage(e instanceof Error?e.message:"Não foi possível atualizar o acesso.");}
-                        }}>
-                          <RotevoTablerIcon name="eye" size={16}/>
-                          {project.data?.planningClientAccessEnabled?"Desabilitar leitura progressiva":"Habilitar leitura progressiva"}
-                        </button>}
-                    </div>
-                  </details>
+                  <DirectoryMenu label="Mais opções do planejamento">{close=><>
+                    <Link className={actionClass} onClick={close} href={`/admin/planejamentos/${clientSlug}/acesso?projectId=${project.id}`}>
+                      <RotevoTablerIcon name="key" size={16}/>Configurar acesso
+                    </Link>
+                    <Link className={actionClass} href={`/apresentacao/${project.slug}`} onClick={close}>
+                      <RotevoTablerIcon name="external-link" size={16}/>Abrir apresentação externa
+                    </Link>
+                    {!isPlanningV5(project.data)&&project.status!=="archived"&&
+                      <button type="button" className={actionClass} disabled={isPublishing} onClick={async()=>{
+                        close();
+                        try{
+                          setErrorMessage("");
+                          const enabled=project.data?.planningClientAccessEnabled===true;
+                          const saved=await saveAuthorizedProjectData(project,{...project.data,planningClientAccessEnabled:!enabled});
+                          setProject(p=>p?.id===project.id?{...p,data:saved.data,updated_at:saved.updated_at}:p);
+                          setSuccessMessage(!enabled?"Leitura progressiva habilitada.":"Leitura progressiva desabilitada.");
+                        }catch(e){setErrorMessage(e instanceof Error?e.message:"Não foi possível atualizar o acesso.");}
+                      }}>
+                        <RotevoTablerIcon name="eye" size={16}/>
+                        {project.data?.planningClientAccessEnabled?"Desabilitar leitura progressiva":"Habilitar leitura progressiva"}
+                      </button>}
+                  </>}</DirectoryMenu>
                   {project.status!=="archived"&&<button type="button" className="planning-header-button primary" disabled={isPublishing}
                     onClick={()=>{if(window.confirm(project.status==="published"?"Retirar a apresentação do acesso do cliente?":"Disponibilizar ao cliente a apresentação e as páginas V5 já disponibilizadas?"))void handlePublish(project.status==="published"?"draft":"published");}}>
                     {isPublishing?"Atualizando…":project.status==="published"?"Retirar publicação":"Publicar"}
@@ -362,9 +360,22 @@ function PlanejamentoClienteContent() {
         ) : null}
       </section>
 
-      {project && !isLoading && <div className="w-full px-5 pb-12 sm:px-8 lg:px-10">
+      {project && !isLoading && <div role={presenting?"dialog":undefined} aria-modal={presenting||undefined}
+        aria-label={presenting?"Apresentação do planejamento":undefined}
+        className={presenting?"rv-aj3-presentation fixed inset-0 z-[190] overflow-y-auto bg-[#F6F7FB]":"w-full px-5 pb-10 sm:px-8 lg:px-10"}>
+        {presenting&&<>
+          <DialogFocus onClose={closePresentation}/>
+          <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-[#E3E6ED] bg-white px-4 py-2">
+            <h2 className="min-w-0 break-words text-sm font-semibold">{project.title}</h2>
+            <button type="button" className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded border border-[#E3E6ED] px-2 text-sm" onClick={closePresentation}>
+              <RotevoTablerIcon name="x" size={16}/>Fechar apresentação
+            </button>
+          </header>
+        </>}
+        <div className={presenting?"mx-auto max-w-[1440px] px-3 py-4 sm:px-6":undefined}>
         <PlanningV5 key={project.id} project={project}
-          preview={planningTab === "preview"}
+          preview={presenting || planningTab === "preview"}
+          presentation={presenting}
           showModeSwitcher={false}
           onPreviewChange={value => setPlanningTab(value ? "preview" : "editor")}
           companyAnalysis={project.data?.companyAnalysis0201??null}
@@ -377,6 +388,7 @@ function PlanejamentoClienteContent() {
           onSaveCompanyAnalysis={async(value)=>{const saved=await saveAuthorizedProjectData(project,{...project.data,companyAnalysis0201:value});setProject(p=>p?.id===project.id?{...p,data:saved.data,updated_at:saved.updated_at}:p);}}
           timeline={previewTimeline?.portalModules.includes("execution") ? previewTimeline : null}
           editingTimeline={<ExecutionTimelineEditor key={project.id} projectId={project.id} projectData={project.data??{}} updatedAt={project.updated_at} onSaved={(data,updated_at)=>setProject(p=>p?.id===project.id?{...p,data,updated_at}:p)}/>}/>
+        </div>
       </div>}
       <footer className="rv-ui3-planning-footer bg-[#A7E000]"><div className="mx-auto flex max-w-6xl flex-col gap-2 px-5 py-7 text-xs font-medium sm:flex-row sm:justify-between sm:px-8 lg:px-10"><span>© 2026 Rotevo. Todos os direitos reservados.</span><span>Rotevo Estratégia &amp; Consultoria</span></div></footer>
     </main>

@@ -66,3 +66,15 @@
   font-size: .875rem;
 }
 @media (max-width: 767px) { .columns { grid-template-columns: minmax(0, 1fr); } }
+
+.navigationToggle { display:flex; align-items:center; gap:.35rem; width:100%; padding:.6rem; text-align:left; font-size:.875rem; font-weight:650; }
+.columnsCollapsed { grid-template-columns: minmax(7rem, auto) minmax(0, 1fr); }
+@media (max-width: 767px) { .columnsCollapsed { grid-template-columns: minmax(0, 1fr); } }
+
+.adminNavigation {
+  --rv-nav-selected: #E8F2FF;
+  --rv-nav-text: #004B9A;
+  --rv-nav-rail: #0073EA;
+  --rv-nav-rail-width: 3px;
+}
+.adminNavigation :is(.stageButton,.pages button) { padding: .5rem .65rem; }

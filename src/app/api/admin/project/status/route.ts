@@ -28,7 +28,7 @@ export async function PATCH(req:NextRequest){
  if(!access.allowed)return fail(access.status);
  const {data:updated,error:updateError}=await admin.from("planning_projects")
  .update({status:b.status,updated_at:new Date().toISOString()})
- .eq("id",b.projectId).eq("updated_at",b.expectedUpdatedAt)
+ .eq("id",b.projectId).eq("updated_at",b.expectedUpdatedAt).is("trashed_at", null).neq("status", "archived")
  .select("id,status,updated_at").maybeSingle();
  if(updateError)return fail(503);
  if(!updated)return fail(409);

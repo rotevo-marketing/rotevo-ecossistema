@@ -39,10 +39,10 @@ export async function GET(req:NextRequest){
    if(allowedProjectIds.length===0)return NextResponse.json({projects:[]},{headers:{"Cache-Control":"no-store"}});
   }
  }
- const fields="id,title,slug,description,status,created_at,updated_at,clients(id,name,slug)";
+ const fields="id,title,slug,description,status,created_at,updated_at,clients(id,name,slug,cover_image_url)";
  const directory=req.nextUrl?.searchParams.get("view")==="directory";
  let query=admin.from("planning_projects")
-   .select(directory ? fields+",coverImageUrl:data->>coverImageUrl" : fields+",data");
+   .select(directory ? fields+",coverImageUrl:data->>coverImageUrl" : fields+",data").is("trashed_at", null).neq("status","archived");
  if(allowedProjectIds!==null)query=query.in("id",allowedProjectIds);
  const {data:projects,error:projectsError}=await query.order("updated_at",{ascending:false});
  if(projectsError)return fail(503);

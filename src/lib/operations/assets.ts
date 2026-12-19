@@ -1,3 +1,4 @@
+import {directoryClientAccess} from "./directoryAccess";
 import {administrator,authorizeProject,type Identity} from "./server";
 import {assetReferences} from "../planning/richContent";
 import {projectForPresentation} from "../security/projectForPresentation";
@@ -5,6 +6,11 @@ import {workspaceForClient} from "./model";
 export type Asset={id:string;client_id:string|null;project_id:string|null;invoice_id:string|null;owner_user_id:string;purpose:"planning"|"contract"|"invoice"|"receipt"|"avatar";storage_path:string;original_name:string;visible_to_client:boolean};
 export function financeWriter(value:Identity){return !!value.member?.active&&["strategist","staff"].includes(value.profile.role)&&["admin","finance"].includes(value.member.role);}
 export async function mayReadAsset(value:Identity,asset:Asset):Promise<boolean>{
+ if(!asset.project_id&&asset.client_id&&(asset.purpose==="avatar"||asset.purpose==="contract")&&await directoryClientAccess(value.db,asset.client_id)!==200)return false;
+ if(asset.project_id){
+  const project=await value.db.from("planning_projects").select("id").eq("id",asset.project_id).is("trashed_at",null).neq("status","archived").maybeSingle();
+  if(project.error||!project.data)return false;
+ }
  if(asset.purpose==="avatar"){
   if(asset.owner_user_id===value.userId)return true;
   if(value.profile.role==="client"&&value.profile.client_id){const c=await value.db.from("clients").select("cover_image_url").eq("id",value.profile.client_id).maybeSingle();if(!c.error&&c.data?.cover_image_url==="asset://"+asset.id)return true;}

@@ -198,12 +198,11 @@ test("staged project listing enforces active membership, read permission and pro
 const sharedProjectAuth=readFileSync(new URL("../../src/lib/security/teamProjectAuthorization.ts",import.meta.url),"utf8");
 const projectDeleteRoute=readFileSync(new URL("../../src/app/api/admin/project/delete/route.ts",import.meta.url),"utf8");
 const projectStatusRoute=readFileSync(new URL("../../src/app/api/admin/project/status/route.ts",import.meta.url),"utf8");
-test("project status and deletion enforce the same server-side authorization",()=>{
- for(const route of [projectDeleteRoute,projectStatusRoute]){
-  before(route,"auth.getUser(header.slice(7))","mayMutateProject(admin,identity.user.id,b.projectId,true)","verify caller before authorization");
-  before(route,"mayMutateProject(admin,identity.user.id,b.projectId,true)","if(!access.allowed)return fail(access.status)","deny before database change");
-  before(route,"if(!access.allowed)return fail(access.status)",'.from("planning_projects")',"authorize before changing project");
- }
+test("status and lifecycle authorize before privileged writes",()=>{
+ before(projectStatusRoute,"auth.getUser(header.slice(7))","mayMutateProject(admin,identity.user.id,b.projectId,true)","verify caller before authorization");
+ before(projectStatusRoute,"if(!access.allowed)return fail(access.status)",'.from("planning_projects")',"authorize before changing status");
+ before(projectDeleteRoute,"await identity(request)","administrator(auth.identity)","verified identity before role check");
+ before(projectDeleteRoute,"administrator(auth.identity)",'rpc("rotevo_directory_lifecycle"',"authorize before moving to trash");
 });
 test("shared project guard fails closed for inactive and unassigned members",()=>{
  assert.match(sharedProjectAuth,/ROTEVO_TEAM_ACCESS_ENFORCEMENT_ENABLED/);
@@ -251,10 +250,9 @@ test("client account creation enforces active administrative status before privi
  before(clientAccessRoute,'member.role !== "admin"','auth.admin.createUser(',"admin authorization before account creation");
 });
 
-test("project status and deletion use administrator-only authorization during rollout",()=>{
- for(const route of [projectDeleteRoute,projectStatusRoute]){
-  assert.match(route,/mayMutateProject\(admin,identity\.user\.id,b\.projectId,true\)/);
- }
+test("project status and lifecycle require administrator authorization",()=>{
+ assert.match(projectStatusRoute,/mayMutateProject\(admin,identity\.user\.id,b\.projectId,true\)/);
+ assert.match(projectDeleteRoute,/if \(!administrator\(auth\.identity\)\) return failure\(403\)/);
 });
 
 const transactionalTeamAudit=readFileSync(new URL("../../supabase/migrations/20261016_team_access_audit.sql",import.meta.url),"utf8");

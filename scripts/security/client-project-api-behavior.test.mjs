@@ -7,16 +7,19 @@ import ts from "typescript";
 const source=readFileSync(new URL("../../src/app/api/client/projects/route.ts",import.meta.url),"utf8");
 const transpiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
 const fixtureProjects=[
- {id:"project-a",client_id:"tenant-a",title:"A",slug:"a",description:null,status:"in_progress",updated_at:"",data:{}},
- {id:"project-b",client_id:"tenant-b",title:"B",slug:"b",description:null,status:"in_progress",updated_at:"",data:{}}
+ {id:"project-a",client_id:"tenant-a",title:"A",slug:"a",description:null,status:"in_progress",updated_at:"",trashed_at:null,data:{}},
+ {id:"project-trash",client_id:"tenant-a",title:"Trash",slug:"trash",description:null,status:"archived",updated_at:"",trashed_at:"2026-12-05T00:00:00Z",data:{}},
+ {id:"project-b",client_id:"tenant-b",title:"B",slug:"b",description:null,status:"in_progress",updated_at:"",trashed_at:null,data:{}}
 ];
-function harness({bearer="Bearer token",profileRole="client",clientId="tenant-a",reset=false,authenticated=true,workspacePresent=true,workspaceModules=["planning"],rpcError=null}={}){
+function harness({bearer="Bearer token",profileRole="client",clientId="tenant-a",reset=false,authenticated=true,directoryStatus=200,workspacePresent=true,workspaceModules=["planning"],rpcError=null}={}){
  const calls=[];
  const query=table=>{
   const filters=[];
   const q={
    select(){return q},
    eq(k,v){filters.push([k,v]);return q},
+   is(k,v){filters.push([k,v]);return q},
+   neq(k,v){filters.push(["not "+k,v]);return q},
    in(k,v){filters.push([k,v]);return q},
    maybeSingle:async()=>{
     calls.push({table,filters:[...filters]});
@@ -27,7 +30,7 @@ function harness({bearer="Bearer token",profileRole="client",clientId="tenant-a"
    },
    order:async()=>{
     calls.push({table,filters:[...filters],legacy:true});
-    return {data:fixtureProjects.filter(p=>filters.every(([k,v])=>k!=="client_id"||p.client_id===v)),error:null};
+    return {data:fixtureProjects.filter(p=>filters.every(([k,v])=>k.startsWith("not ")?p[k.slice(4)]!==v:k==="client_id"?p.client_id===v:p[k]===v)),error:null};
    },
   };
   return q;
@@ -48,6 +51,7 @@ function harness({bearer="Bearer token",profileRole="client",clientId="tenant-a"
  const response={json:(body,{status=200,headers={}}={})=>({status,body,headers})};
  const module={exports:{}};
  const mocks={
+  "@/lib/operations/directoryAccess":{directoryClientAccess:async()=>directoryStatus},
   "@/lib/security/clientTaskPolicy":{clientTaskVisible:t=>t?.kind==="task"&&!t.deletedAt&&!t.archivedAt&&t.clientVisibility!=="confidential"},
   "@/lib/operations/model":{workspaceForClient:data=>data&&Array.isArray(data.modules)?data:{modules:[],contracts:[],folders:[]}},
   "next/server":{NextResponse:response,NextRequest:class{}},
@@ -111,7 +115,6 @@ test("missing client workspace never grants modules by fallback",async()=>{
  assert.equal(h.calls.some(c=>c.table==="client_workspaces"),true);
 });
 
-
 test("application-first fallback is limited to missing RPC and preserves tenant scope",async()=>{
  const missing=harness({rpcError:"PGRST202"});
  const result=await missing.GET(missing.request);
@@ -120,4 +123,10 @@ test("application-first fallback is limited to missing RPC and preserves tenant 
  const denied=harness({rpcError:"42501"});
  assert.equal((await denied.GET(denied.request)).status,503);
  assert.equal(denied.calls.some(c=>c.legacy),false);
+});
+
+test("unavailable client is refused before privileged lookups",async()=>{
+ const h=harness({directoryStatus:403});
+ assert.equal((await h.GET(h.request)).status,403);
+ assert.equal(h.calls.some(call=>call.table==="planning_projects"||call.table==="client_workspaces"),false);
 });

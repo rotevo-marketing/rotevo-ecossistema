@@ -154,3 +154,106 @@ Workflow 47560983603: avatar cadastrado no Estrategista aprovado; abertura diret
 
 ## AJ2 — homologação, autorização e publicação efetiva — 2026-12-05
 Candidato funcional a0d2947a3d3eb19470fab5ad33c7b92dca85a3a3. Homologação principal 47558940275 SUCCESS, artefato 15948827241 (19 capturas); complementar 47561714122 SUCCESS, artefato 15950860022 (3 capturas), confirmação de avatar cadastrado no cliente e abertura direta de conversas nas aprovações editoriais em ambos os portais. Responsável confirmou AJ-03 compacto e aprovou ressalvas: conversas documentais adiadas; contraste laranja/amarelo preservado conforme paleta aprovada; avatar sintético de 1 px comprova carregamento funcional, não avaliação estética de foto real. Preflight reconciliou 107 commits já publicados e 4 posteriores, sem divergência ancestral; dez colunas e can_view_event_v2(uuid,uuid) confirmadas pelo catálogo, sem consultar dados de negócio. SQL exclusivo autorizado docs/security/sql/aj2-notification-authors-PROPOSAL-ONLY.sql blob 88612f6ee042d6db35d4f5731265117931fb59e3 aplicado com sucesso pelo conector sob nome aj2_notification_authors; assinatura, definição, search_path vazio, anon sem EXECUTE e authenticated com EXECUTE verificados. Main avançada por fast-forward de 181dc4af379858ec9d6075c76c35f337c4190d9f ao candidato, sem force. Deployment único Production dpl_2P7NgwDsNrXrcGcaCCwyLoB2cYcE READY, SHA exato confirmado e promovido sem rebuild. Três domínios app.rotevo.com.br, app.metodoepc.com.br e metodo-epc.vercel.app conferidos individualmente após promoção. Rollback anterior dpl_M1oCREnr2sNrCGzgNVihL6fGtGMp READY, SHA 536f7a3f5a2c8d0175c24aba6c195e4f5d91be11. Logs error/fatal do novo deployment sem registros na janela 2026-12-05T19:59:37.611Z–20:14:37.611Z; não equivale a aceite operacional autenticado em produção. Um deployment nesta rodada, zero intermediários, uma aplicação SQL autorizada, nenhuma reexecução. git.deploymentEnabled=false preservado. Este registro posterior é exclusivamente documental, não altera o SHA publicado. Próxima etapa: revisão operacional pelo responsável, um ajuste por vez, sem ampliar escopo ou publicar sem autorização.
+
+## Terceira rodada • Clientes e Projetos • 05/12/2026
+
+Base reconciliada em 17199a0e3027a11bc544455ee5cf1b52f54be18f, um registro documental sobre a0d2947a3d3eb19470fab5ad33c7b92dca85a3a3. Produção conferida no deployment dpl_2P7NgwDsNrXrcGcaCCwyLoB2cYcE, READY. O deployment dpl_M1oCREnr2sNrCGzgNVihL6fGtGMp permanece disponível como versão histórica. O estado operacional abaixo se refere à branch feat/rotevo-clientes-projetos-aj3.
+
+| Ajuste | Implementação |
+| --- | --- |
+| AJ-01 | Tabela de clientes com indicadores clicáveis, avatares, e-mail, contagem de projetos, pesquisa, filtros, ordenação e menu à esquerda. |
+| AJ-02 | Pausa e reativação, arquivo reversível, lixeira de 30 dias, recuperação, purga controlada e auditoria. Tela de Arquivados e Lixeira no menu do perfil. Cliente e planejamento seguem ciclos independentes. |
+| AJ-03 | Cadastro compacto, foto ou logomarca, cabeçalho e contatos com ícones, projetos vinculados e abas Serviços, Contratos, Drive e Acesso com visual padronizado. |
+| AJ-04 | Tabela de projetos com título que abre o planejamento específico, foto do cliente, indicadores clicáveis, cores aprovadas, atualização real, pesquisa, filtros, ordenação e menu contextual. |
+| AJ-05 | Criação direta de rascunho V5 com cliente existente ou nova empresa, mantendo capa e descrição. O endereço antigo da segunda etapa redireciona para o formulário único. |
+| AJ-06 | Cabeçalho compacto, menu de documentos recolhível, seleção com fundo azul-claro e tarja azul, abas Editar e Visualizar e controles de formatação Tabler. Catálogo V5, editor e transições editoriais existentes preservados. |
+| AJ-07 | Modo Apresentar amplia o conteúdo atual e inicia com menu de documentos recolhido. A abertura e o fechamento não disparam publicação ou salvamento, e a seleção e o rascunho permanecem na sessão. |
+| AJ-08 | Painel lateral e menus contextualizados, campos compactos e mensagem de acesso em fundo claro. Fluxo manual Supabase e associação pelo client_id preservados. |
+
+Fontes recuperadas: versão anterior deste registro, decisões textuais da conversa “Terceira rodada de refinamentos”, guia de identidade, Monday 11/12 e ClickUp 07/08. Os arquivos interativos dos protótipos e os documentos canônicos de estado da plataforma não estavam disponíveis nas fontes recuperadas. A conferência visual usou as especificações aprovadas e o design existente.
+
+A migration 20261205213000_directory_lifecycle.sql foi testada em PGlite 0.6.1. Blob Git 7007b49d226c9a3e3c666778a97a6f4a1c9e1bba. O laboratório verificou as 18 FKs diretas conhecidas e consultou recursivamente as dependências indiretas. Validou recuperação, retenção, exclusão controlada, conflito de versão, autenticação administrativa, auditoria, RLS, dependências e criação V5 atômica. Os arquivos de teste estão em scripts/security/aj3-directory-lifecycle-isolated.mjs, scripts/security/aj3-directory-api.test.mjs e scripts/security/aj3-directory-browser.mjs.
+
+A publicação depende de nova autorização, reconciliação do catálogo real e conferência do backup. Não houve SQL remoto, implantação, Preview, edição de dados reais, variáveis, secrets ou main nesta rodada. Consulte docs/operations/rotevo-aj3-publicacao-rollback.md.
+
+Pacotes internos concluídos na branch de avaliação:
+
+- P01 • Controles compartilhados das tabelas, indicadores, avatares e menus.
+- P02 • Clientes, ficha do cliente, Projetos e criação direta de planejamento.
+- P03 • Editor, Apresentar e painel de acesso.
+- P04 • Ciclo de vida administrativo, migração, proteções e auditoria.
+- P05 • Build, TypeScript, contratos de API, regressão, testes de persistência SQL e Chromium.
+
+Validação automatizada: build Next.js com TypeScript aprovado, quatro testes específicos da API aprovados, regressão selecionada com 107 aprovações em 113 testes e as mesmas seis falhas reproduzidas no commit-base. Lint dos novos controles e rotas selecionadas aprovado. O Chromium executou o aplicativo compilado com respostas isoladas da infraestrutura, em 1440, 768 e 390 px, e gerou 16 capturas. Os testes SQL executaram separadamente em PostgreSQL descartável. Não houve simulação de aceite em produção nem teste ponta a ponta com Auth e Storage reais do Supabase.
+
+## Homologação complementar AJ3 • 05/12/2026
+
+Base direta de desenvolvimento: ecad52b6beb3fb9b919d3e4b7d60ff498e3705c2. Mantidas as entregas anteriores. Implementado o refinamento dirigido das tabelas, da ficha e do painel de acesso. O editor e o modo Apresentar foram mantidos. A avaliação visual toma as 16 capturas anteriores e as especificações escritas como referências disponíveis. Os protótipos interativos originais não foram recuperados.
+
+### Disponibilidade e retenção
+
+| Situação | Estrategista | Portal e recursos |
+| --- | --- | --- |
+| Cliente ativo ou pausado | Cadastro e projetos ativos continuam disponíveis. | A pausa é operacional. O vínculo de acesso e a política de compartilhamento permanecem. |
+| Cliente arquivado ou na lixeira | Gestão do cadastro pelo ciclo de vida. Os projetos são independentes. | As rotas do portal e de recursos vinculados verificam a disponibilidade. Auth e vínculos permanecem gravados. |
+| Projeto arquivado ou na lixeira | Sai da lista operacional, do editor e dos acessos diretos protegidos. Recuperação pelo ciclo de vida. | Sai da lista e da apresentação. As verificações de arquivos, colaboração, responsabilidades e notificações consultam a origem. |
+| Lixeira antes de 30 dias | Recuperação ou pedido de exclusão definitiva com a confirmação EXCLUIR. | A purga permanece restrita a registros sem dependências ou conteúdo protegido. |
+| Lixeira com 30 dias completos | Recuperação bloqueada. A exclusão continua explícita e usa as mesmas proteções. | Nenhum descarte automático. Uma exclusão confirmada não apaga vínculos, histórico ou objetos associados. |
+
+As URLs assinadas emitidas antes de uma transição conservam a validade original, conforme o modelo vigente do Storage. A transição impede nova emissão quando a origem fica indisponível. A arquitetura de autenticação Supabase e o vínculo de acesso manual foram mantidos.
+
+### Regressões preexistentes
+
+Os seis resultados já reproduzidos na base ficam registrados, conforme solicitado. Asserções históricas acessadas pela execução anterior em Node:
+
+1. Execution editor never shares unmarked tasks with the client.
+2. Admin onboarding and meetings tabs use real project-bound editors.
+3. Client access: created users always have client role.
+4. Client access: missing Auth UID requires explicit reconciliation and prevents profile write.
+5. Client access: successful response appears only after profile upsert handling.
+6. V5 registry has 3 internal items and 16 unique presentation pages.
+
+Não foi aberta correção para essas seis asserções. A homologação complementar usa uma execução direcionada. Consulte o workflow AJ3 complementar isolado e o procedimento de publicação e rollback para o status e limites da validação.
+
+### Resultado final da homologação complementar
+
+Candidato funcional homologado: 84698955fecf9611ff1adb5d2ed59837baa838dc. GitHub Actions 47575896487, job 145849011158, concluído com sucesso. Artefato 15956481882, com 26 PNGs e o manifesto resultado.json. SHA-256 do ZIP 92e2d1680cf392ae33b95eda84fba0fe2f59c39fe118a8054ca81a2b567f9f33.
+
+- Supabase Auth, PostgREST, PostgreSQL e Storage reais executados em instância descartável sem vínculo com produção, com dados sintéticos. A instância foi descartada ao final.
+- A comparação visual em Chromium incluiu estados carregados do Portal ativo, pausado, com projeto arquivado, e com cadastro arquivado ou na lixeira. Conferidos também os controles das tabelas em largura de 390 px, as quatro abas da ficha e o procedimento manual.
+- A purga antecipada exigiu confirmação. O caso com idade sintética superior a 30 dias rejeitou a restauração e aceitou a purga confirmada do rascunho vazio. A purga do cliente com recursos vinculados foi recusada.
+- TypeScript, lint focado, 27 testes direcionados e laboratório PostgreSQL adicional aprovados. As seis falhas históricas permanecem documentadas acima e ficaram fora da correção.
+- Procedimento de contingência exercitado em loopback com resposta 503 e sem encaminhamento ao build anterior. A configuração da borda nos domínios reais é parte do preflight autorizado.
+- O candidato fica elegível para avaliação de publicação controlada. A aplicação do SQL definitivo, a conferência de catálogo e backup de produção e a operação de publicação permanecem etapas de autorização separada.
+
+
+## AJ3 • preflight de publicação interrompido pela R05 • 05/12/2026
+
+- GitHub: main em 17199a0e3027a11bc544455ee5cf1b52f54be18f, ancestral direto na comparação do candidato 84698955fecf9611ff1adb5d2ed59837baa838dc. Candidato quatro commits à frente e zero atrás. git.deploymentEnabled=false. Workflow homologado 47575896487 consultado, SUCCESS, sem repetição dos testes.
+- Vercel: produção a0d2947a3d3eb19470fab5ad33c7b92dca85a3a3, deployment dpl_2P7NgwDsNrXrcGcaCCwyLoB2cYcE READY. Os três aliases oficiais app.rotevo.com.br, app.metodoepc.com.br e metodo-epc.vercel.app foram conferidos individualmente e apontam para esse deployment.
+- SQL: blob Git confirmado em 9a7a3d0b3bd8e52f77f5800e790a04e809b62941. Histórico remoto sem directory_lifecycle. Consulta somente de catálogo em transação read-only encontrou as cinco rotinas de base, RLS nas tabelas consultadas e 18 FKs diretas, sendo 12 RESTRICT, cinco CASCADE e uma NO ACTION. Objetos novos da AJ3 ausentes. Storage rotevo-private com acesso público desabilitado.
+- Backup e R05: a evidência histórica de novembro não comprova um ponto atual recuperável nem a proteção dos objetos privados. O painel do Supabase solicitou autenticação para listar os pontos. A API da Vercel negou acesso à configuração ativa do firewall (404) e o painel solicitou autenticação. Sem evidência operacional de isolamento integral dos domínios oficiais e das URLs alternativas da origem, a R05 fica pendente.
+- Decisão: preflight reprovado pelos dois requisitos operacionais ainda sem comprovação. Nenhuma migração aplicada, nenhum avanço de main, nenhuma alteração de borda, nenhum deployment ou promoção. O único registro gravado é documental na branch AJ3. Para retomar, comprovar backup recuperável anterior à mudança, proteção dos arquivos privados e contingência efetiva de borda, então repetir apenas as verificações de drift sujeitas a mudança.
+
+## AJ3 • retomada do preflight • 08/12/2026
+
+- GitHub confirmou main em 17199a0e3027a11bc544455ee5cf1b52f54be18f e fast-forward viável para o SHA homologado 84698955fecf9611ff1adb5d2ed59837baa838dc, quatro commits à frente e zero atrás. O candidato mantém git.deploymentEnabled=false e o SQL aprovado tem blob 9a7a3d0b3bd8e52f77f5800e790a04e809b62941.
+- Os três domínios oficiais continuam no deployment dpl_2P7NgwDsNrXrcGcaCCwyLoB2cYcE, READY, SHA a0d2947a3d3eb19470fab5ad33c7b92dca85a3a3. A Vercel retornou 89 aliases do projeto e SSO no escopo all_except_custom_domains. O acesso à configuração do firewall continuou negado pela API. A cobertura dos domínios oficiais e das URLs alternativas por uma contingência com 503, no-store e sem encaminhamento ao build anterior segue sem comprovação.
+- Consulta de catálogo em transação somente leitura confirmou 18 FKs diretas (12 RESTRICT, 5 CASCADE, 1 NO ACTION), RLS ativa nas duas tabelas raiz, 8 políticas em storage.objects e bucket rotevo-private privado. As colunas, as funções e a tabela de auditoria da AJ3 seguem ausentes. O histórico remoto segue sem a migration homologada.
+- Os painéis pediram autenticação. Até a verificação atual, não foi comprovado um backup recuperável recente do banco nem a recuperação independente dos objetos privados do Storage. Nenhum teste da homologação anterior foi repetido.
+- Status da retomada: R05 pendente. Nenhuma migração aplicada, nenhum avanço da main, nenhuma mudança de borda e nenhum deployment. O registro foi atualizado apenas na branch AJ3. O próximo passo é verificar os pontos recuperáveis e a proteção dos arquivos no Supabase e a capacidade de contingência de borda na Vercel, sem ativá-la no tráfego de produção.
+
+### Evidência recuperada de 04/12 e diagnóstico complementar
+
+- Foi recuperado o registro de 04/12/2026 da exportação manual do banco de produção. Os cinco arquivos SQL passaram na conferência de SHA-256 e o conjunto foi restaurado e consultado em laboratório local. A validação incluiu 22 registros do histórico de migrações. Isso comprova a recuperabilidade daquele ponto. A cópia era anterior às migrações registradas em produção em 05/12. Um ponto que cubra o estado de produção anterior à AJ3 continua sem comprovação.
+- Produção tem oito objetos registrados em `rotevo-private`, com acesso público desativado. A homologação tem zero naquele bucket. A cópia independente, íntegra e recuperável dos arquivos privados da produção continua sem evidência. A privacidade do bucket e a recuperação do banco não comprovam a recuperação dos arquivos.
+- O histórico recuperado aponta alerta de cota da organização em período de tolerância, com possível restrição em 16/12/2026, e alerta de CPU em produção. Uma leitura posterior de 04/12 apontou CPU em 0% naquele instante. A categoria de cota, o pico, a duração e a causa da CPU permanecem sem comprovação.
+- As APIs retornam produção e homologação como ACTIVE_HEALTHY. O retrato PostgreSQL de produção mostrou 16 conexões de cliente para max_connections de 60 e 4 sessões aguardando locks em leitura pontual, sem prova de saturação de CPU. Na homologação foram 5 conexões e 0 esperas por locks. Os logs consultados não indicaram exaustão de conexões, disco cheio ou menção a cota nas fontes consultadas. Logs e estado do projeto não medem o consumo da organização nem a CPU histórica.
+- Depois do login informado pelo operador, o navegador operacional ainda exibiu login nos dois painéis após recarga. A API Vercel manteve a negativa ao firewall. A contingência integral na borda continua sem comprovação. Nenhum backup de dados reais foi transferido, nenhuma alteração operacional foi feita e a publicação permanece suspensa pela R05.
+
+### Capturas autenticadas dos painéis em 08/12
+
+- O painel lateral do usuário está autenticado nos dois provedores. Essas abas não foram disponibilizadas ao ambiente operacional do agente.
+- Supabase, organização Rotevo Marketing no plano Free, ciclo corrente: Log Ingestion 2,59 GB de 1 GB, egress 4,04 GB de 5 GB, banco 34 MB de 500 MB e arquivos 0,03 GB de 1 GB. O banner refere-se ao ciclo anterior e informa restrição a partir de 16/12/2026 se a organização continuar acima da cota. A captura confirma o excesso de ingestão de logs no ciclo atual. A métrica exata que disparou o aviso do ciclo anterior ainda depende do detalhamento do período.
+- O aviso de CPU alta aparece no cartão Rotevo de produção. A visão geral não informa pico, duração ou causa. A Vercel mostra, nos últimos 30 dias, Deployments 3,16 GB de 10 GB, Functions Storage 2,77 GB de 10 GB e Fluid Active CPU 57 min 27 s de 4 h. Esse indicador da Vercel é independente da CPU do Supabase.
+- As capturas gerais não comprovam um ponto atualizado de recuperação do banco, a recuperação independente dos objetos privados nem a cobertura da contingência na borda. R05 continua pendente. Nenhuma mudança de produção realizada.

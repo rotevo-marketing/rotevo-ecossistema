@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {parseResource,parseMessageBody,resourceIsVisible,requiredModule,canAccessConversation} from "../../src/lib/collaboration/guards.ts";
 
 const projectId="123e4567-e89b-42d3-a456-426614174000";
-const data={executionTimeline:[{id:"t1",title:"Tarefa acompanhável",kind:"task",visibleToClient:false},{id:"private",title:"Tarefa confidencial",kind:"task",clientVisibility:"confidential",visibleToClient:false}],editorialCalendar:[{id:"c1",visibleToClient:true},{id:"draft",visibleToClient:false}]};
+const data={executionTimeline:[{id:"t1",title:"Tarefa acompanhável",kind:"task",clientVisibility:"project",visibleToClient:false},{id:"private",title:"Tarefa confidencial",kind:"task",clientVisibility:"confidential",visibleToClient:false}],editorialCalendar:[{id:"c1",visibleToClient:true},{id:"draft",visibleToClient:false}]};
 const base={role:"client",userClientId:"client-a",projectClientId:"client-a",workspaceModules:["execution","content"],projectData:data,resourceType:"task",resourceId:"t1"};
 test("parse resource accepts only supported scoped identifiers",()=>{
  assert.deepEqual(parseResource({projectId,resourceType:"task",resourceId:"t1"}),{projectId,resourceType:"task",resourceId:"t1"});
@@ -47,4 +47,8 @@ test("confidential resources do not open a client-facing thread; unknown roles a
  assert.equal(canAccessConversation({...base,role:"strategist",teamActive:false}),false);
  assert.equal(canAccessConversation({...base,role:"strategist",resourceId:"private"}),false);
  assert.equal(canAccessConversation({...base,role:"anonymous"}),false);
+});
+test("tarefa legada marcada visibleToClient=false nao abre conversa com o cliente",()=>{
+ assert.equal(resourceIsVisible({executionTimeline:[{id:"l1",title:"Legada privada",kind:"task",visibleToClient:false}]},"task","l1"),false);
+ assert.equal(resourceIsVisible({executionTimeline:[{id:"l2",title:"Legada compartilhada",kind:"task"}]},"task","l2"),true);
 });

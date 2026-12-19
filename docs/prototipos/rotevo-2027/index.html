@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rotevo 2027 · Protótipo navegável (dados fictícios)</title>
+<style>
+:root{--ink:#17142B;--ink2:#262240;--violet:#6251CA;--violet-d:#4F3FB0;--violet-s:#EFECFB;--canvas:#F7F6FB;--surface:#fff;--text:#1E1B33;--muted:#6B6985;--line:#E6E4F0;--ok:#0F8A5F;--ok-s:#E3F5EC;--warn:#B76E00;--warn-s:#FFF1D6;--err:#C93A52;--err-s:#FCE8EC;--info:#2563C9;--info-s:#E6EFFC;--r:10px;--sh:0 1px 2px rgba(23,20,43,.06),0 4px 16px rgba(23,20,43,.06)}
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 Inter,"Segoe UI",system-ui,sans-serif;color:var(--text);background:var(--canvas);-webkit-font-smoothing:antialiased}
+h1,h2,h3{margin:0;letter-spacing:-.01em}h1{font-size:22px}h2{font-size:16px}h3{font-size:14px}
+button{font:inherit;cursor:pointer}.ic{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:focus-visible{outline:2px solid var(--violet);outline-offset:2px}
+.app{display:grid;grid-template-columns:236px 1fr;min-height:100vh}
+aside{background:var(--ink);color:#C9C6E0;padding:18px 12px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px}
+.logo{font-weight:800;font-size:22px;color:#fff;padding:4px 10px 18px;letter-spacing:-.03em}.logo i{color:#9B8CFF;font-style:normal}
+.nav a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;color:inherit;text-decoration:none;font-weight:500}
+.nav a:hover{background:var(--ink2);color:#fff}.nav a.on{background:var(--violet);color:#fff}
+.nav small{margin:14px 10px 4px;display:block;text-transform:uppercase;font-size:11px;letter-spacing:.08em;color:#7F7BA3}
+.nav .badge{margin-left:auto;background:#F4B740;color:#3b2a00;border-radius:99px;font-size:11px;font-weight:700;padding:0 7px}
+.who{margin-top:auto;font-size:12px;color:#9B98BD;padding:10px}
+main{min-width:0}.top{display:flex;align-items:center;gap:12px;padding:14px 28px;background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.crumb{color:var(--muted)}.sp{flex:1}.search{display:flex;align-items:center;gap:8px;background:var(--canvas);border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-width:240px;color:var(--muted)}
+.seg{display:inline-flex;background:var(--canvas);border:1px solid var(--line);border-radius:9px;padding:2px}.seg button{border:0;background:none;padding:5px 12px;border-radius:7px;color:var(--muted);font-weight:600}.seg button.on{background:#fff;color:var(--violet);box-shadow:var(--sh)}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 12px;font-weight:600;color:var(--text)}.btn:hover{border-color:#cfcbe6}
+.btn.p{background:var(--violet);border-color:var(--violet);color:#fff}.btn.p:hover{background:var(--violet-d)}.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}.btn.sm{padding:4px 9px;font-size:13px}
+.page{padding:24px 28px 60px;max-width:1280px}.head{display:flex;align-items:flex-end;gap:12px;margin-bottom:16px}.head p{margin:2px 0 0;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}.kpi{padding:14px 16px}.kpi b{font-size:24px;display:block;letter-spacing:-.02em}.kpi span{color:var(--muted);font-size:12px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px;align-items:center}.chip{border:1px solid var(--line);background:#fff;border-radius:99px;padding:4px 12px;font-weight:600;color:var(--muted)}.chip.on{background:var(--violet-s);border-color:#cfc8f4;color:var(--violet)}
+table{width:100%;border-collapse:collapse}th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);background:#FBFAFE;position:sticky;top:57px}
+td{padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:middle}tr.row{cursor:pointer}tr.row:hover td{background:#FBFAFF}tr:last-child td{border-bottom:0}
+.tag{display:inline-flex;align-items:center;gap:5px;border-radius:99px;padding:2px 9px;font-size:12px;font-weight:700}.t-ok{background:var(--ok-s);color:var(--ok)}.t-warn{background:var(--warn-s);color:var(--warn)}.t-err{background:var(--err-s);color:var(--err)}.t-info{background:var(--info-s);color:var(--info)}.t-mut{background:#EEEDF5;color:var(--muted)}.t-vio{background:var(--violet-s);color:var(--violet)}
+.av{width:26px;height:26px;border-radius:50%;background:var(--violet-s);color:var(--violet);display:inline-grid;place-items:center;font-size:11px;font-weight:800;border:2px solid #fff;margin-right:-6px}
+.who2{display:inline-flex;align-items:center;gap:8px}.muted{color:var(--muted)}.pill{font-size:12px;color:var(--muted);display:inline-flex;gap:4px;align-items:center}
+.drawer{position:fixed;top:0;right:0;width:min(520px,100vw);height:100vh;background:#fff;box-shadow:-12px 0 40px rgba(23,20,43,.18);transform:translateX(105%);transition:transform .22s;z-index:20;display:flex;flex-direction:column}.drawer.open{transform:none}
+.scrim{position:fixed;inset:0;background:rgba(23,20,43,.35);opacity:0;pointer-events:none;transition:.2s;z-index:15}.scrim.open{opacity:1;pointer-events:auto}
+.dh{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:flex-start}.db{padding:18px 22px;overflow:auto;flex:1;display:grid;gap:18px;align-content:start}.df{padding:14px 22px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end}
+.sec h3{margin-bottom:8px;display:flex;gap:8px;align-items:center}.chk{display:flex;gap:10px;align-items:center;padding:6px 0}.chk input{width:16px;height:16px;accent-color:var(--violet)}
+.fld{display:grid;gap:4px}.fld label{font-weight:600;font-size:13px}.fld input,.fld select,.fld textarea{border:1px solid var(--line);border-radius:8px;padding:9px 10px;font:inherit;background:#fff}.fld input:focus,.fld select:focus,.fld textarea:focus{outline:2px solid var(--violet-s);border-color:var(--violet)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.msg{display:flex;gap:10px;margin:8px 0}.bub{background:var(--canvas);border-radius:10px;padding:8px 12px}.bub.me{background:var(--violet-s)}
+.file{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:8px 10px}.drop{border:2px dashed #cfc8f4;border-radius:10px;padding:18px;text-align:center;color:var(--muted);background:#FBFAFF}
+.board{display:grid;grid-template-columns:repeat(5,minmax(200px,1fr));gap:12px;overflow:auto;padding-bottom:6px}.col{background:#EFEDF7;border-radius:10px;padding:10px;min-height:260px}.col h3{display:flex;justify-content:space-between;padding:2px 4px 8px}.col h3 span{color:var(--muted);font-weight:600}
+.post{background:#fff;border:1px solid var(--line);border-radius:9px;padding:10px;margin-bottom:8px;box-shadow:var(--sh);cursor:pointer}.post b{display:block;margin-bottom:4px}.post .tag{margin-right:4px}
+.adv summary{cursor:pointer;color:var(--violet);font-weight:700;padding:6px 0}.todo{display:grid;gap:10px}.todo .card{padding:14px 16px;display:flex;gap:14px;align-items:center}.todo .ico{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:var(--violet-s);color:var(--violet)}.todo .ico.w{background:var(--warn-s);color:var(--warn)}.todo .ico.i{background:var(--info-s);color:var(--info)}.todo .go{margin-left:auto;display:flex;gap:8px}
+.steps{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.step{display:flex;align-items:center;gap:6px;color:var(--muted);font-weight:600}.step i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#EEEDF5;font-style:normal;font-size:12px}.step.done i{background:var(--ok);color:#fff}.step.cur i{background:var(--violet);color:#fff}.step.cur{color:var(--text)}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:16px}.cmp .card{padding:16px}.cmp ul{margin:8px 0 0;padding-left:18px;color:var(--muted)}.sw{display:flex;gap:8px;flex-wrap:wrap}.sw div{width:92px;height:56px;border-radius:9px;padding:6px;font-size:11px;color:#fff;font-weight:700}
+.toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,30px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;opacity:0;transition:.25s;z-index:30}.toast.on{opacity:1;transform:translate(-50%,0)}
+.portal aside{background:#fff;color:var(--muted);border-right:1px solid var(--line)}.portal .logo{color:var(--ink)}.portal .nav a:hover{background:var(--canvas);color:var(--ink)}
+.view{display:none}.view.on{display:block}.banner{background:var(--ink);color:#fff;padding:7px 28px;font-size:12px;display:flex;gap:10px;align-items:center}.banner b{color:#F4B740}
+@media(max-width:900px){.app{grid-template-columns:1fr}aside{position:static;height:auto;flex-direction:row;overflow:auto}.nav{display:flex}.kpis{grid-template-columns:1fr 1fr}.cmp,.two{grid-template-columns:1fr}.search{display:none}}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M5 12l-2 0l9-9l9 9l-2 0M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></symbol>
+<symbol id="i-task" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12l2.5 2.5l4.5-5"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3v4a1 1 0 0 0 1 1h4M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2zM9 13h6M9 17h6"/></symbol>
+<symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M16 3.1a4 4 0 0 1 0 7.8M21 21v-2a4 4 0 0 0-3-3.9"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+<symbol id="i-chat" viewBox="0 0 24 24"><path d="M8 9h8M8 13h6M9 18h-3a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-3l-3 3z"/></symbol>
+<symbol id="i-clip" viewBox="0 0 24 24"><path d="M15 7l-6.5 6.5a1.5 1.5 0 0 0 3 3l6.5-6.5a3 3 0 0 0-6-6l-6.5 6.5a4.5 4.5 0 0 0 9 9l6-6"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3H4a4 4 0 0 0 2-3v-3a7 7 0 0 1 4-6M9 17v1a3 3 0 0 0 6 0v-1"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M21 21l-6-6"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M9 15l6-6M11 6l.5-.5a5 5 0 0 1 7 7l-.5.5M13 18l-.5.5a5 5 0 0 1-7-7l.5-.5"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><circle cx="12" cy="16" r="1"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M7 9l5-5l5 5M12 4v12"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L18.5 9.5a2.8 2.8 0 0 0-4-4L4 16v4M13.5 6.5l4 4"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M9 6l6 6l-6 6"/></symbol>
+</defs></svg>
+<div class="banner"><b>PROTÓTIPO</b> Dados fictícios · sem conexão com produção, banco ou R2 · alterne a visão:
+ <div class="seg" style="margin-left:6px"><button class="on" data-role="team">Equipe (Painel)</button><button data-role="client">Cliente (Portal)</button><button data-role="sys">Sistema visual</button></div></div>
+<div class="app" id="app">
+<aside id="side"></aside>
+<main>
+<div class="top"><span class="crumb" id="crumb">Painel</span><span class="sp"></span><div class="search"><svg class="ic"><use href="#i-search"/></svg>Buscar (Ctrl K)</div><button class="btn" aria-label="Notificações"><svg class="ic"><use href="#i-bell"/></svg></button><span class="who2"><span class="av" style="margin:0">ES</span></span></div>
+
+<!-- EQUIPE: CENTRAL DE TAREFAS -->
+<section class="view page on" id="v-tasks">
+<div class="head"><div><h1>Central de Tarefas</h1><p>Equipe e clientes no mesmo fluxo. Só o essencial à vista.</p></div><span class="sp"></span><div class="seg"><button class="on">Lista</button><button onclick="toast('Quadro: mesma base de dados, outra visão')">Quadro</button></div><button class="btn p" onclick="openDrawer('new')"><svg class="ic"><use href="#i-plus"/></svg>Nova tarefa</button></div>
+<div class="kpis"><div class="card kpi"><b>7</b><span>Para hoje</span></div><div class="card kpi"><b style="color:var(--err)">2</b><span>Atrasadas</span></div><div class="card kpi"><b style="color:var(--warn)">4</b><span>Aguardando cliente</span></div><div class="card kpi"><b style="color:var(--ok)">12</b><span>Concluídas na semana</span></div></div>
+<div class="filters" id="flt"><button class="chip on" data-f="all">Todas</button><button class="chip" data-f="mine">Minhas</button><button class="chip" data-f="client">Solicitadas pelo cliente</button><button class="chip" data-f="wait">Aguardando cliente</button><span class="sp"></span><span class="muted">Ordenar: prazo ↑</span></div>
+<div class="card"><table><thead><tr><th>Tarefa</th><th>Cliente</th><th>Responsável</th><th>Prazo</th><th>Situação</th></tr></thead><tbody id="tb"></tbody></table></div>
+</section>
+
+<!-- EQUIPE: CONTEUDO -->
+<section class="view page" id="v-content">
+<div class="head"><div><h1>Produção de conteúdo</h1><p>Do roteiro à aprovação em um só quadro. Configurações avançadas ficam recolhidas.</p></div><span class="sp"></span><button class="btn p" onclick="openDrawer('post')"><svg class="ic"><use href="#i-plus"/></svg>Novo conteúdo</button></div>
+<div class="board" id="board"></div>
+</section>
+
+<!-- EQUIPE: PLANEJAMENTO -->
+<section class="view page" id="v-plan">
+<div class="head"><div><h1>Planejamento estratégico</h1><p>Acesso por link, com controle de quem vê e por quanto tempo.</p></div></div>
+<div class="cmp"><div class="card"><h2>Estratégia 2026 / 2027 · Cliente Aurora</h2><p class="muted">Publicado · atualizado há 3 dias</p>
+<div class="fld" style="margin-top:12px"><label>Link de acesso</label><div style="display:flex;gap:8px"><input readonly value="app.rotevo.com.br/p/aurora-2027" style="flex:1;border:1px solid var(--line);border-radius:8px;padding:9px 10px"><button class="btn" onclick="toast('Link copiado (simulação)')"><svg class="ic"><use href="#i-link"/></svg>Copiar</button></div></div>
+<div class="fld" style="margin-top:12px"><label>Quem pode abrir</label><select id="acc" onchange="accChange()"><option>Somente usuários do cliente (login)</option><option>Qualquer pessoa com o link</option><option>Desativado</option></select></div>
+<div class="fld" style="margin-top:12px"><label>Expira em</label><select><option>Sem expiração</option><option>30 dias</option><option>7 dias</option></select></div>
+<p id="accNote" class="tag t-ok" style="margin-top:12px"><svg class="ic"><use href="#i-lock"/></svg>Login obrigatório · isolamento por cliente preservado</p></div>
+<div class="card"><h2>Como a transição acontece</h2><ul><li>Planejamentos e dados atuais permanecem como estão; o link é uma nova camada de acesso.</li><li>Cada link é um token revogável; o padrão é exigir login do cliente.</li><li>Link público só por escolha explícita, com expiração sugerida e registro de acesso.</li><li>Nenhuma migração de dados necessária na 1ª etapa.</li></ul></div></div>
+</section>
+
+<!-- CLIENTE: PORTAL -->
+<section class="view page" id="v-portal">
+<div class="head"><div><h1>Olá, Marina 👋</h1><p>Você tem <b>3 pendências</b> com a equipe Rotevo.</p></div></div>
+<div class="steps card" style="padding:14px 16px;margin-bottom:16px"><div class="step done"><i>✓</i>Diagnóstico</div><svg class="ic muted"><use href="#i-arrow"/></svg><div class="step done"><i>✓</i>Estratégia</div><svg class="ic muted"><use href="#i-arrow"/></svg><div class="step cur"><i>3</i>Conteúdo de dezembro</div><svg class="ic muted"><use href="#i-arrow"/></svg><div class="step"><i>4</i>Campanha de janeiro</div></div>
+<h2 style="margin:6px 0 10px">O que precisa de você</h2>
+<div class="todo" id="todo"></div>
+<h2 style="margin:22px 0 10px">Conversa e arquivos</h2>
+<div class="cmp"><div class="card" style="padding:16px"><div class="msg"><span class="av" style="margin:0">CR</span><div class="bub">Oi Marina! Subimos a arte do carrossel para sua aprovação.</div></div><div class="msg" style="flex-direction:row-reverse"><span class="av" style="margin:0">MA</span><div class="bub me">Perfeito, aprovo até amanhã.</div></div><div class="fld" style="margin-top:10px"><textarea rows="2" placeholder="Escreva uma mensagem…"></textarea></div></div>
+<div class="card" style="padding:16px"><div class="drop"><svg class="ic" style="width:26px;height:26px"><use href="#i-up"/></svg><div><b>Arraste arquivos aqui</b> ou <u>escolha do computador</u></div><small>Fotos, logos, vídeos · até 2 GB · enviados com segurança</small></div><div class="file" style="margin-top:10px"><svg class="ic"><use href="#i-file"/></svg><div><b>depoimento-cliente.mp4</b><br><small class="muted">Enviado ontem · 48 MB</small></div></div></div></div>
+</section>
+
+<!-- SISTEMA VISUAL -->
+<section class="view page" id="v-sys">
+<div class="head"><div><h1>Sistema visual Rotevo 2027</h1><p>Identidade própria: tinta profunda + violeta Rotevo, neutros quentes, Tabler Icons.</p></div></div>
+<div class="cmp"><div class="card"><h2>Cores</h2><div class="sw" style="margin-top:10px"><div style="background:#17142B">Tinta<br>#17142B</div><div style="background:#6251CA">Violeta<br>#6251CA</div><div style="background:#EFECFB;color:#6251CA">Violeta suave</div><div style="background:#F7F6FB;color:#6B6985;border:1px solid #E6E4F0">Canvas</div><div style="background:#0F8A5F">Sucesso</div><div style="background:#B76E00">Atenção</div><div style="background:#C93A52">Erro</div></div>
+<h2 style="margin-top:16px">Tipografia</h2><p style="font-size:22px;font-weight:800;letter-spacing:-.02em;margin:6px 0">Inter · Títulos 22/700</p><p>Corpo 14/1.5 · rótulos 12 em caixa alta · foco visível 2 px violeta.</p></div>
+<div class="card"><h2>O que muda em relação ao atual</h2><ul><li>Azul padrão de SaaS genérico (#0073EA, herdado de referência externa) → violeta Rotevo, coerente com o login e a marca.</li><li>Cantos e sombras consistentes (10 px, uma elevação) em tabelas, cartões, gavetas.</li><li>Cabeçalho de tabela fixo, linhas de 44 px, estados vazios e de carregamento padronizados.</li><li>Ícones: um único conjunto Tabler, traço 1,8.</li><li>Contraste AA em textos secundários; toque mínimo de 40 px no portal.</li></ul></div></div>
+<div class="card" style="padding:16px;margin-top:16px"><h2>Estados</h2><p><span class="tag t-ok">Aprovado</span> <span class="tag t-warn">Aguardando cliente</span> <span class="tag t-err">Atrasada</span> <span class="tag t-info">Em revisão</span> <span class="tag t-mut">Rascunho</span> <span class="tag t-vio">Novo</span></p>
+<div style="display:flex;gap:8px;margin-top:10px"><button class="btn p">Primária</button><button class="btn">Secundária</button><button class="btn ok">Confirmar</button><button class="btn" onclick="toast('Feedback consistente: ação concluída ✓')">Toast de feedback</button></div></div>
+</section>
+</main></div>
+<div class="scrim" id="scrim" onclick="closeDrawer()"></div>
+<aside class="drawer" id="dr" role="dialog" aria-modal="true"></aside>
+<div class="toast" id="toast"></div>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const ic=n=>`<svg class="ic"><use href="#i-${n}"/></svg>`;
+const NAV={team:[['tasks','task','Tarefas','7'],['content','file','Conteúdo'],['plan','target','Planejamento'],['x','cal','Calendário'],['x','users','Clientes'],['x','chat','Conversas']],client:[['portal','home','Início','3'],['x','file','Conteúdos'],['x','chat','Conversas'],['x','clip','Arquivos'],['plan2','target','Planejamento']]};
+let role='team',view='tasks';
+function side(){ $('#side').innerHTML=`<div class="logo">rotevo<i>.</i></div><nav class="nav">${role==='sys'?'':(role==='team'?'<small>Operação</small>':'<small>Meu ambiente</small>')}${(NAV[role]||[]).map(n=>`<a href="#" class="${n[0]===view?'on':''}" data-v="${n[0]}">${ic(n[1])}${n[2]}${n[3]?`<span class="badge">${n[3]}</span>`:''}</a>`).join('')}</nav><div class="who">${role==='client'?'Marina · Cliente Aurora':'Estrategista Sintético'}</div>`;
+ $$('#side a').forEach(a=>a.onclick=e=>{e.preventDefault();const v=a.dataset.v;if(v==='x')return toast('Fora do escopo deste protótipo');show(v==='plan2'?'plan':v)})}
+function show(v){view=v;$$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));$('#app').classList.toggle('portal',role==='client');$('#crumb').textContent=({tasks:'Painel › Tarefas',content:'Painel › Conteúdo',plan:'Planejamento',portal:'Portal do Cliente',sys:'Sistema visual'})[v]||v;side()}
+$$('[data-role]').forEach(b=>b.onclick=()=>{$$('[data-role]').forEach(x=>x.classList.toggle('on',x===b));role=b.dataset.role;show(role==='team'?'tasks':role==='client'?'portal':'sys')});
+const T=[['Aprovar roteiro do Reels de lançamento','Aurora','Carla R.','Hoje','t-warn','Aguardando cliente','client'],['Briefing da campanha de janeiro','Aurora','Carla R.','Hoje','t-info','Em andamento','mine'],['Enviar logo em alta (solicitação do cliente)','Vértice','Rafael M.','Amanhã','t-vio','Solicitada pelo cliente','client'],['Revisar relatório mensal','Vértice','Eu','Ontem','t-err','Atrasada','mine'],['Ajustar paleta do carrossel','Norte','Carla R.','22/12','t-ok','Concluída','mine']];
+function tasks(f='all'){ $('#tb').innerHTML=T.filter(t=>f==='all'||(f==='wait'?t[5]==='Aguardando cliente':t[6]===f)).map((t,i)=>`<tr class="row" onclick="openDrawer('task',${i})"><td><b>${t[0]}</b></td><td>${t[1]}</td><td><span class="who2"><span class="av" style="margin:0">${t[2].split(' ').map(x=>x[0]).join('')}</span>${t[2]}</span></td><td>${t[3]}</td><td><span class="tag ${t[4]}">${t[5]}</span></td></tr>`).join('')}
+$$('#flt .chip').forEach(c=>c.onclick=()=>{$$('#flt .chip').forEach(x=>x.classList.toggle('on',x===c));tasks(c.dataset.f)});tasks();
+const COLS=[['Ideia',[['Série “bastidores”','Aurora','t-mut','Rascunho']]],['Em produção',[['Carrossel: 5 erros de preço','Vértice','t-info','Design'],['Reels de lançamento','Aurora','t-info','Roteiro']]],['Aprovação do cliente',[['Post Natal','Norte','t-warn','Aguardando']]],['Ajustes',[['Stories de oferta','Aurora','t-err','1 ajuste pedido']]],['Entregue',[['Post de boas-festas','Vértice','t-ok','Publicado']]]];
+$('#board').innerHTML=COLS.map(c=>`<div class="col"><h3>${c[0]}<span>${c[1].length}</span></h3>${c[1].map(p=>`<div class="post" onclick="openDrawer('post')"><b>${p[0]}</b><span class="muted">${p[1]}</span><div style="margin-top:6px"><span class="tag ${p[2]}">${p[3]}</span></div></div>`).join('')}</div>`).join('');
+const TODO=[['Aprovar o Reels de lançamento','Roteiro e arte · prazo hoje','w','Aprovar','Pedir ajuste'],['Enviar logo em alta resolução','Solicitado pela equipe · prazo amanhã','i','Enviar arquivo'],['Responder briefing de janeiro','3 perguntas · 5 min','','Responder']];
+function todo(){ $('#todo').innerHTML=TODO.map((t,i)=>`<div class="card" id="td${i}"><div class="ico ${t[2]}">${ic(i===0?'check':i===1?'up':'edit')}</div><div><b>${t[0]}</b><br><span class="muted">${t[1]}</span></div><div class="go"><button class="btn p sm" onclick="done(${i},'${t[3]}')">${t[3]}</button>${t[4]?`<button class="btn sm" onclick="openDrawer('adjust')">${t[4]}</button>`:''}</div></div>`).join('')}todo();
+function done(i,l){const c=$('#td'+i);c.style.opacity=.55;c.querySelector('.go').innerHTML='<span class="tag t-ok">Concluído ✓</span>';toast(l==='Aprovar'?'Aprovação registrada (simulação)':'Ação registrada (simulação)')}
+function accChange(){const v=$('#acc').selectedIndex,n=$('#accNote');n.className='tag '+['t-ok','t-warn','t-mut'][v];n.innerHTML=ic('lock')+['Login obrigatório · isolamento por cliente preservado','Link público: qualquer pessoa com o endereço pode ver. Sugerimos expirar em 7 dias.','Link desativado · ninguém acessa por URL'][v]}
+const dr=$('#dr'),sc=$('#scrim');
+function openDrawer(k,i){const H={
+task:()=>{const t=T[i];return `<div class="dh"><div style="flex:1"><span class="tag ${t[4]}">${t[5]}</span><h2 style="margin-top:8px">${t[0]}</h2><span class="muted">${t[1]} · prazo ${t[3]}</span></div><button class="btn sm" onclick="closeDrawer()" aria-label="Fechar">${ic('x')}</button></div><div class="db"><div class="sec"><h3>Checklist</h3><label class="chk"><input type="checkbox" checked>Briefing recebido</label><label class="chk"><input type="checkbox">Roteiro revisado</label><label class="chk"><input type="checkbox">Arte aprovada</label></div><div class="sec"><h3>${ic('clip')}Anexos e entregas</h3><div class="file"><svg class="ic"><use href="#i-file"/></svg><div><b>roteiro-v2.pdf</b><br><small class="muted">Equipe · hoje</small></div></div><div class="drop" style="margin-top:8px">Arraste arquivos ou escolha · armazenados com segurança</div></div><div class="sec"><h3>${ic('chat')}Conversa</h3><div class="msg"><span class="av" style="margin:0">CR</span><div class="bub">Marina, segue para sua aprovação.</div></div><div class="fld"><textarea rows="2" placeholder="Responder…"></textarea></div></div></div><div class="df"><button class="btn" onclick="closeDrawer()">Fechar</button><button class="btn p" onclick="closeDrawer();toast('Tarefa atualizada (simulação)')">Salvar</button></div>`},
+new:()=>`<div class="dh"><h2 style="flex:1">Nova tarefa</h2><button class="btn sm" onclick="closeDrawer()" aria-label="Fechar">${ic('x')}</button></div><div class="db"><div class="fld"><label>O que precisa ser feito?</label><input placeholder="Ex.: Revisar relatório de dezembro"></div><div class="two"><div class="fld"><label>Para quem</label><select><option>Equipe Rotevo</option><option>Cliente</option></select></div><div class="fld"><label>Prazo</label><input type="date"></div></div><div class="fld"><label>Cliente</label><select><option>Aurora</option><option>Vértice</option><option>Norte</option></select></div><details class="adv"><summary>Mais opções</summary><div class="two"><div class="fld"><label>Prioridade</label><select><option>Normal</option><option>Alta</option></select></div><div class="fld"><label>Repetir</label><select><option>Não</option><option>Semanal</option></select></div></div><div class="fld" style="margin-top:8px"><label>Checklist</label><textarea rows="2" placeholder="Um item por linha"></textarea></div></details></div><div class="df"><button class="btn" onclick="closeDrawer()">Cancelar</button><button class="btn p" onclick="closeDrawer();toast('Tarefa criada (simulação)')">Criar tarefa</button></div>`,
+post:()=>`<div class="dh"><h2 style="flex:1">Novo conteúdo</h2><button class="btn sm" onclick="closeDrawer()" aria-label="Fechar">${ic('x')}</button></div><div class="db"><div class="fld"><label>Título</label><input placeholder="Ex.: Reels de lançamento"></div><div class="two"><div class="fld"><label>Formato</label><select><option>Reels</option><option>Carrossel</option><option>Post</option><option>Stories</option></select></div><div class="fld"><label>Publicar em</label><input type="date"></div></div><div class="fld"><label>Responsável</label><select><option>Carla R.</option><option>Rafael M.</option></select></div><div class="fld"><label>Briefing</label><textarea rows="3" placeholder="Objetivo, mensagem e referências"></textarea></div><label class="chk"><input type="checkbox" checked>Enviar para aprovação do cliente quando pronto</label><details class="adv"><summary>Configurações avançadas</summary><div class="two"><div class="fld"><label>Canais</label><select><option>Instagram</option><option>LinkedIn</option></select></div><div class="fld"><label>Campanha</label><select><option>—</option><option>Janeiro</option></select></div></div></details></div><div class="df"><button class="btn" onclick="closeDrawer()">Cancelar</button><button class="btn p" onclick="closeDrawer();toast('Conteúdo criado (simulação)')">Criar conteúdo</button></div>`,
+adjust:()=>`<div class="dh"><h2 style="flex:1">Pedir ajuste</h2><button class="btn sm" onclick="closeDrawer()" aria-label="Fechar">${ic('x')}</button></div><div class="db"><p class="muted">Descreva o que precisa mudar. A equipe é avisada na hora e você acompanha aqui.</p><div class="fld"><label>O que ajustar?</label><textarea rows="5" placeholder="Ex.: trocar a frase final e usar a foto 2"></textarea></div><div class="drop">${ic('up')} Anexar imagem ou arquivo (opcional)</div></div><div class="df"><button class="btn" onclick="closeDrawer()">Cancelar</button><button class="btn p" onclick="closeDrawer();toast('Pedido de ajuste enviado (simulação)')">Enviar pedido</button></div>`};
+ dr.innerHTML=H[k]();dr.classList.add('open');sc.classList.add('open')}
+function closeDrawer(){dr.classList.remove('open');sc.classList.remove('open')}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2200)}
+show("tasks");
+</script></body></html>

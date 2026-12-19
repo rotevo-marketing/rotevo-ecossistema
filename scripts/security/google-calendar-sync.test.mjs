@@ -29,7 +29,7 @@ test("linked events sync both ways without duplicates and resolve concurrent edi
   from(table){
    let update,filters={};
    return {
-    select(){return this;},eq(key,value){filters[key]=value;return this;},update(row){update=row;return this;},
+    select(){return this;},is(){return this;},neq(){return this;},eq(key,value){filters[key]=value;return this;},update(row){update=row;return this;},
     async maybeSingle(){
      if(table==="team_members")return {data:member};
      if(table==="team_project_assignments"||table==="team_member_permissions")return {data:null};

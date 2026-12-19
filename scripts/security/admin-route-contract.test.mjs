@@ -17,7 +17,8 @@ test("client access: token and strategist check precede Auth user creation", () 
 });
 test("client access: created users always have client role", () => {
   assert.match(client, /user_metadata:\s*\{\s*full_name:\s*fullName,\s*role:\s*"client"/);
-  assert.match(client, /role:\s*"client",\s*client_id:\s*clientId/);
+  // O perfil e criado por RPC de servico (security definer, somente service_role) que grava role=client e o client_id alvo.
+  assert.match(client, /rpc\("rotevo_provision_client_profile",\{\s*p_user_id:userId,p_client_id:clientId/);
 });
 test("team invite: valid auth and active admin must precede invite", () => {
   before(invite, 'if (!auth?.startsWith("Bearer "))', "auth.getUser(auth.slice(7))", "bearer required before verify");
@@ -44,7 +45,7 @@ test("client access: missing Auth UID requires explicit reconciliation and preve
   const missing = client.slice(client.indexOf("if (!userId) {"), client.indexOf("// ── 9. Upsert client profile"));
   assert.match(missing, /reconciliationRequired:\s*true/);
   assert.match(missing, /status:\s*500/);
-  before(client, "if (!userId) {", '.from("profiles").upsert(', "missing UID guard precedes profile update");
+  before(client, "if (!userId) {", 'rpc("rotevo_provision_client_profile"', "missing UID guard precedes profile provisioning");
 });
 
 test("client access: duplicate Auth account cannot trigger profile upsert or rollback", () => {
@@ -55,7 +56,7 @@ test("client access: duplicate Auth account cannot trigger profile upsert or rol
   assert.doesNotMatch(segment, /compensateNewClientAccount\(/);
 });
 test("client access: successful response appears only after profile upsert handling", () => {
-  before(client, '.from("profiles").upsert(', "if (upsertError) {", "upsert precedes its failure handling");
+  before(client, 'rpc("rotevo_provision_client_profile"', "if (upsertError) {", "provisioning precedes its failure handling");
   before(client, "if (upsertError) {", "success: true,", "never report success before profile write is checked");
 });
 test("client access: reconciliation marker is surfaced for failed rollback", () => {

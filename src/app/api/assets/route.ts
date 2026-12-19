@@ -1,6 +1,7 @@
 import {administrator,authorizeProject,failure,identity,response,uuid} from "@/lib/operations/server";
 import {activeBackend,putObject,removeObject,signedUrl} from "@/lib/media/storage";
 import {uploadAllowed} from "@/lib/media/policy";
+import {mediaCaps,quotaDecision,readUsage} from "@/lib/media/quota";
 import {fileSignature,financeWriter,type Asset} from "@/lib/operations/assets";
 export const runtime="nodejs";
 export async function POST(request:Request){
@@ -22,6 +23,8 @@ export async function POST(request:Request){
   }
  }
  const bytes=new Uint8Array(await file.arrayBuffer());if(!fileSignature(bytes,file.type))return failure(400,"O conteúdo do arquivo não corresponde ao formato informado.");
+ {const usage=readUsage((await a.identity.db.rpc("rotevo_media_usage",{p_client_id:clientId,p_project_id:projectId})).data);if(!usage)return failure(503,"Não foi possível verificar o consumo de armazenamento.");
+  const decision=quotaDecision(usage,bytes.length,mediaCaps(),{hasClient:!!clientId,hasProject:!!projectId});if(!decision.ok)return failure(413,decision.reason);}
  const id=crypto.randomUUID(),extension={"image/png":"png","image/jpeg":"jpg","image/webp":"webp","application/pdf":"pdf","video/mp4":"mp4","video/webm":"webm"}[file.type];
  const storagePath=(clientId??a.identity.userId)+"/"+(projectId??purpose)+"/"+id+"."+extension;
  const backend=activeBackend();

@@ -24,7 +24,8 @@ test("notification navigation checks project scope before opening content",()=>{
  const client=read("src/app/cliente/page.tsx");
  const bell=read("src/Components/shared/WorkflowNotificationBell.tsx");
  const manager=read("src/Components/admin/EditorialManager.tsx");
- assert.match(admin,/projects\.some\(p=>p\.id===projectId/);
+ assert.match(admin,/const project=projects\.find\(p=>p\.id===projectId\);\s*if\(!project\|\|!metadataOnly\)return project/);
+ assert.match(admin,/const project=await projectForNotification\(projectId\);\s*if\(!project\?\.data\?\.editorialCalendar\?\.some\(item=>item\.id===contentId&&!item\.archivedAt&&!item\.deletedAt\)\)return;/);
  assert.match(client,/projects\.find\(p=>p\.id===projectId\)/);
  assert.match(client,/item\.visibleToClient===true/);
  assert.match(client,/openModule\("content",projectId,contentId\)/);

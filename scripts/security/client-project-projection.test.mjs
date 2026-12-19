@@ -206,7 +206,6 @@ test("strategist project endpoints enforce first-password change before privileg
   "app/api/admin/project/route.ts",
   "app/api/admin/project/update/route.ts",
   "app/api/admin/project/status/route.ts",
-  "app/api/admin/project/delete/route.ts",
   "app/api/admin/projects/route.ts"
  ];
  for(const path of routes){
@@ -218,4 +217,13 @@ test("strategist project endpoints enforce first-password change before privileg
   assert.ok(jwt>=0&&reset>jwt&&service>reset&&profile>service,path+" must deny reset-required sessions before service access");
   assert.match(src.slice(reset,service),/return fail\(403\)/);
  }
+});
+
+test("lifecycle delete route delegates to the shared identity helper that denies reset-required sessions first",()=>{
+ const route=readFileSync(new URL("../../src/app/api/admin/project/delete/route.ts",import.meta.url),"utf8");
+ const server=readFileSync(new URL("../../src/lib/operations/server.ts",import.meta.url),"utf8");
+ assert.match(route,/const auth = await identity\(request\);\s*if \(auth\.error\) return auth\.error;\s*if \(!administrator\(auth\.identity\)\) return failure\(403\)/);
+ const reset=server.indexOf("rotevo_password_reset_required===true"),profile=server.indexOf('.from("profiles")');
+ assert.ok(reset>0&&profile>reset,"shared helper must deny reset-required sessions before profile and data access");
+ assert.match(server.slice(reset,reset+160),/return \{error:failure\(403/);
 });

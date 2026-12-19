@@ -60,3 +60,24 @@ test("rota de envio usa a politica e o backend; formato pesado nao aceita video 
  assert.match(u,/formatTier\([^)]*\)==="heavy"&&media\.slides\.some\(s=>s\.kind==="video"\)/);
  assert.match(m,/default 'supabase'/);assert.doesNotMatch(m,/delete|update public|truncate/i);
 });
+
+import {mediaCaps,quotaDecision,readUsage,usageLevel} from "../../src/lib/media/quota.ts";
+test("consumo: limites globais e individuais configuraveis; bloqueia sem apagar nada",()=>{
+ const c=mediaCaps({ROTEVO_MEDIA_GLOBAL_CAP_MB:"10",ROTEVO_MEDIA_CLIENT_CAP_MB:"4",ROTEVO_MEDIA_PROJECT_CAP_MB:"2"});
+ const MB=1024*1024,u=(g,cl,p)=>({global_bytes:g*MB,global_count:1,r2_bytes:0,client_bytes:cl*MB,project_bytes:p*MB});
+ assert.equal(quotaDecision(u(1,1,1),MB,c,{hasClient:true,hasProject:true}).ok,true);
+ assert.match(quotaDecision(u(10,0,0),MB,c,{hasClient:true,hasProject:true}).reason,/global/);
+ assert.match(quotaDecision(u(5,4,0),MB,c,{hasClient:true,hasProject:true}).reason,/cliente/);
+ assert.match(quotaDecision(u(5,0,2),MB,c,{hasClient:false,hasProject:true}).reason,/projeto/);
+ assert.equal(quotaDecision(u(5,9,9),MB,c,{hasClient:false,hasProject:false}).ok,true);
+ assert.equal(mediaCaps({}).globalBytes,8192*MB);assert.equal(mediaCaps({ROTEVO_MEDIA_GLOBAL_CAP_MB:"x"}).globalBytes,8192*MB);
+ assert.equal(readUsage(null),null);assert.equal(readUsage({global_bytes:-5}).global_bytes,0);
+ assert.equal(usageLevel(5,10,0.8),"ok");assert.equal(usageLevel(8,10,0.8),"warning");assert.equal(usageLevel(10,10,0.8),"blocked");
+});
+test("rota de envio verifica o consumo antes de gravar; painel de consumo e restrito a administradores",()=>{
+ const a=readFileSync("src/app/api/assets/route.ts","utf8"),q=readFileSync("src/app/api/assets/usage/route.ts","utf8"),m=readFileSync("supabase/migrations/20261219160000_media_storage_backend.sql","utf8");
+ assert.ok(a.indexOf("rotevo_media_usage")>0&&a.indexOf("rotevo_media_usage")<a.indexOf("putObject("),"consumo antes do envio ao destino");
+ assert.match(a,/failure\(413,decision\.reason\)/);
+ assert.match(q,/if \(!administrator\(auth\.identity\)\) return failure\(403\)/);
+ assert.match(m,/grant execute on function public\.rotevo_media_usage\(uuid,uuid\) to service_role/);assert.match(m,/revoke all on function public\.rotevo_media_usage/);
+});

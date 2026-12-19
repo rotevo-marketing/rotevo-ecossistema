@@ -85,7 +85,7 @@ test("controlled production pilot denies notification access unless user is allo
  const requestRoute=read("src/app/api/workflow/editorial/request/route.ts");
  assert.match(route,/ROTEVO_NOTIFICATIONS_ENABLED!=="true"/);
  assert.match(route,/ROTEVO_NOTIFICATIONS_PILOT_USER_IDS/);
- assert.match(route,/!clientEnabled&&\(!pilot.includes\(identity.user.id\)/);
+ assert.match(route,/!clientEnabled&&!teamEnabled&&\(!pilot.includes\(identity.user.id\)/);
  assert.doesNotMatch(bell,/if\(!pilotAllowed\)return null/);
  assert.match(bell,/availability==="forbidden"/);
  assert.match(queue,/if\(status==="unavailable"\)return null/);

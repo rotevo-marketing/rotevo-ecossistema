@@ -1,10 +1,12 @@
 type Item=Record<string,unknown>;
 const item=(v:unknown):Item|null=>!!v&&typeof v==="object"&&!Array.isArray(v)?v as Item:null;
-/** Operational task visibility is independent of a formal client responsibility. */
+/** Operational task visibility is independent of a formal client responsibility.
+ * Tarefas novas nascem "internal" (privadas por padrão, decisão de 19/12/2026). Somente "project" compartilha;
+ * tarefas legadas sem o campo preservam o compartilhamento já existente. "confidential" e "internal" nunca saem. */
 export function clientTaskVisible(value:unknown):boolean{
  const t=item(value);
  return !!t&&typeof t.id==="string"&&typeof t.title==="string"&&!t.deletedAt&&!t.archivedAt&&
-  (t.kind==="task"?t.clientVisibility!=="confidential":t.visibleToClient===true);
+  (t.kind==="task"?(t.clientVisibility===undefined||t.clientVisibility==="project"):t.visibleToClient===true);
 }
 export function clientResourceVisible(type:"task"|"content",value:unknown):boolean{
  const t=item(value);return type==="task"?clientTaskVisible(t):!!t&&t.visibleToClient===true&&!t.deletedAt&&!t.archivedAt;
@@ -35,8 +37,8 @@ export function recordTaskPrivacy(before:unknown,after:unknown,actor:string,now=
  const prior=new Map((Array.isArray(old.executionTimeline)?old.executionTimeline:[]).map(item).filter((v):v is Item=>!!v).map(v=>[v.id,v]));
  for(const raw of Array.isArray(next.executionTimeline)?next.executionTimeline:[]){
   const t=item(raw);if(!t)continue;const p=prior.get(t.id);
-  if(!p&&t.kind==="task"){t.clientProjectionVersion=1;t.clientSummary??="";t.visibleToClient=false;}
-  if(t.clientVisibility!==undefined&&!["project","confidential"].includes(String(t.clientVisibility)))return false;
+  if(!p&&t.kind==="task"){t.clientProjectionVersion=1;t.clientSummary??="";t.visibleToClient=false;t.clientVisibility??="internal";}
+  if(t.clientVisibility!==undefined&&!["project","confidential","internal"].includes(String(t.clientVisibility)))return false;
   if(t.clientSummary!==undefined&&(typeof t.clientSummary!=="string"||t.clientSummary.length>2000))return false;
   if(t.clientProjectionVersion!==undefined&&t.clientProjectionVersion!==1)return false;
   // Older releases must not expose new internal descriptions during rollback.
@@ -47,7 +49,7 @@ export function recordTaskPrivacy(before:unknown,after:unknown,actor:string,now=
   const confidential=t.clientVisibility==="confidential";
   const changed=(p?.clientVisibility??"project")!==(t.clientVisibility??"project")||p?.clientConfidentialReason!==t.clientConfidentialReason;
   if(confidential&&(typeof t.clientConfidentialReason!=="string"||t.clientConfidentialReason.trim().length<3||t.clientConfidentialReason.length>1000))return false;
-  if(changed)t.clientVisibilityAudit=[...(Array.isArray(p?.clientVisibilityAudit)?p.clientVisibilityAudit:[]),{at:now,by:actor,visibility:confidential?"confidential":"project",reason:confidential?t.clientConfidentialReason:""}];
+  if(changed)t.clientVisibilityAudit=[...(Array.isArray(p?.clientVisibilityAudit)?p.clientVisibilityAudit:[]),{at:now,by:actor,visibility:String(t.clientVisibility??"project"),reason:confidential?t.clientConfidentialReason:""}];
  }
  return true;
 }

@@ -24,9 +24,9 @@ test("individual actions distinguish archive, trash and restore while confirmati
  assert.match(tasks,/deletedAt:undefined/);
  assert.match(tasks,/archivedAt:undefined/);
 });
-test("soft deletion does not physically remove tasks and cannot leak trashed tasks into client portal",()=>{
+test("soft deletion does not physically remove tasks and cannot leak trashed tasks into client portal",async()=>{
  assert.match(timeline,/deletedAt\?:string/);
- assert.match(timeline,/item\.archivedAt\|\|item\.deletedAt/);
+ {const {clientTaskVisible}=await import("../../src/lib/security/clientTaskPolicy.ts");const t={id:"t",title:"T",kind:"task",clientVisibility:"project"};assert.equal(clientTaskVisible(t),true);assert.equal(clientTaskVisible({...t,deletedAt:"2026-01-01T00:00:00Z"}),false);assert.equal(clientTaskVisible({...t,archivedAt:"2026-01-01T00:00:00Z"}),false);}
  assert.match(validation,/item\.deletedAt\.length>40/);
  assert.match(tasks,/section==="trash"\?!!task\.deletedAt/);
  assert.doesNotMatch(tasks,/\/api\/tasks\/permanent-delete/);

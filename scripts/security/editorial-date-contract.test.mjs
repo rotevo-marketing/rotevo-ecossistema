@@ -89,8 +89,8 @@ test("server honors deadline and approval version integrity without requiring mi
 test("editorial messages and formal decisions have one composer and distinct requests",()=>{
  const conversation=readFileSync(new URL("Components/shared/ProjectConversation.tsx",root),"utf8");
  assert.equal((conversation.match(/<textarea\b/g)??[]).length,1);
- assert.match(conversation,/request\("\/api\/collaboration\/messages","POST",\{[^}]*body:body\.trim\(\)/);
- assert.match(conversation,/const comment=decision==="changes_requested"\?body\.trim\(\):null/);
+ assert.match(conversation,/const message=\(body\.trim\(\)\+/);assert.match(conversation,/request\("\/api\/collaboration\/messages","POST",\{[^}]*body:message/);
+ assert.match(conversation,/const comment=decision==="changes_requested"\?\(adjustCategory\?[^\n]*body\.trim\(\):null/);
  assert.match(conversation,/request\("\/api\/workflow\/editorial\/decision","POST"/);
  assert.match(conversation,/adjustmentBody:comment/);
 });

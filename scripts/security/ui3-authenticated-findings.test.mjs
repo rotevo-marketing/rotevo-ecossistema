@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,existsSync} from 'node:fs';
 import vm from 'node:vm';
 import {createRequire} from 'node:module';
 import ts from 'typescript';
@@ -11,7 +11,7 @@ const source=path=>readFileSync(new URL('../../src/'+path,import.meta.url),'utf8
 function compile(text,mocks={}){
  const output=ts.transpileModule(text,{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2022}}).outputText;
  const module={exports:{}};
- vm.runInNewContext(output,{module,exports:module.exports,require:id=>id in mocks?mocks[id]:require(id),window,document,HTMLElement:window.HTMLElement,console,crypto:globalThis.crypto});
+ vm.runInNewContext(output,{module,exports:module.exports,require:id=>id in mocks?mocks[id]:id.endsWith('.css')?{}:/^@\/(lib|hooks)\//.test(id)&&['.ts','.tsx'].some(e=>existsSync(new URL('../../src/'+id.slice(2)+e,import.meta.url)))?compile(source(id.slice(2)+(existsSync(new URL('../../src/'+id.slice(2)+'.ts',import.meta.url))?'.ts':'.tsx')),{'@/lib/supabase':{supabase:{}}}):require(id),window,document,HTMLElement:window.HTMLElement,console,crypto:globalThis.crypto});
  return module.exports;
 }
 async function mount(Component,props,run){
@@ -31,10 +31,11 @@ test('failed client directory query reports unavailable totals and retries witho
    if(calls===1)throw new Error('Consulta indisponível');
    return {clients:[]};
   }},'@/hooks/useUnsavedChanges':{confirmDiscardChanges:()=>true,useUnsavedChanges:()=>{}},
-  '@/Components/RotevoTablerIcon':{RotevoTablerIcon:noop},'./ClientWorkspaceManager':{default:noop},'@/Components/operations/AssetUpload':{default:noop},'@/Components/ui/DialogFocus':{default:noop}
+  '@/Components/RotevoTablerIcon':{RotevoTablerIcon:noop},'./ClientWorkspaceManager':{default:noop},'./ClientEnvironmentShell':{default:noop},'./DirectoryControls':compile(source('Components/admin/DirectoryControls.tsx'),{'@/Components/RotevoTablerIcon':{RotevoTablerIcon:noop}}),'@/Components/operations/AssetUpload':{default:noop},'@/Components/ui/DialogFocus':{default:noop}
  }).default,{projects:[]},async win=>{
-  assert.equal(document.querySelectorAll('.rv-ui2-stat').length,3);
-  for(const stat of document.querySelectorAll('.rv-ui2-stat'))assert.match(stat.textContent,/Indisponível/);
+  const stats=[...document.querySelectorAll('[role="group"][aria-label="Indicadores e filtros"] button')];assert.equal(stats.length,3);
+  for(const stat of stats){assert.match(stat.textContent,/—/);assert.doesNotMatch(stat.textContent,/\b0\b/,'falha de consulta nao pode parecer total zero');}
+  assert.ok(document.querySelector('[role="alert"]'),'falha anunciada');
   assert.doesNotMatch(document.body.textContent,/Nenhum cliente encontrado/);
   const retry=[...document.querySelectorAll('button')].find(e=>e.textContent==='Tentar novamente');
   assert.ok(retry);await act(async()=>retry.dispatchEvent(new win.MouseEvent('click',{bubbles:true})));
@@ -61,7 +62,7 @@ test('project picker supports keyboard navigation and Escape returns focus to la
 test('planning mobile navigation closes on Escape and restores trigger focus',async()=>{
  await mount(()=>compile(source('Components/admin/PlanningAdminShell.tsx'),{
   'next/link':{default:noop},'@/Components/RotevoLogo':{RotevoLogo:noop},'@/Components/RotevoTablerIcon':{RotevoTablerIcon:noop},
-  './AdminUserMenu':{default:noop},'@/lib/supabase':{supabase:{auth:{getUser:async()=>({data:{user:null}})}}},'@/Components/strategic-editor/workspace-preview.css':{}
+  './AdminUserMenu':{default:noop},'@/lib/supabase':{supabase:{auth:{getUser:async()=>({data:{user:null}})}}},'@/Components/strategic-editor/workspace-preview.css':{},'./planning-shell-refinement.css':{}
  }).default,{children:'Synthetic content'},async win=>{
   const trigger=document.querySelector('[aria-label="Abrir menu do estrategista"]');
   await act(async()=>trigger.click());assert.equal(trigger.getAttribute('aria-expanded'),'true');

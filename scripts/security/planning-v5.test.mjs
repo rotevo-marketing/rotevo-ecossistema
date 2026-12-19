@@ -16,10 +16,10 @@ const draftData = {
   ],
 };
 
-test("V5 registry has 3 internal items and 16 unique presentation pages", () => {
-  assert.deepEqual(planningV5Stages.map(stage => stage.pages.length), [3, 6, 4, 4, 2]);
-  assert.deepEqual(planningV5Stages.filter(stage => stage.internal).map(stage => stage.code), ["01"]);
-  assert.equal(new Set(planningV5Stages.flatMap(stage => stage.pages.map(page => page.code))).size, 19);
+test("V5 registry has 4 stages, no internal-only stage and 27 unique presentation pages", () => {
+  assert.deepEqual(planningV5Stages.map(stage => stage.pages.length), [10, 6, 9, 2]);
+  assert.deepEqual(planningV5Stages.filter(stage => stage.internal).map(stage => stage.code), []);
+  assert.equal(new Set(planningV5Stages.flatMap(stage => stage.pages.map(page => page.code))).size, 27);
   assert.equal(isPlanningV5(draftData), true);
   assert.equal(isPlanningV5({ planningStructureVersion: "5" }), false);
   assert.equal(isPlanningV5({ ecosystem2027: { version: 1 } }), false);

@@ -21,6 +21,8 @@ import {AdminOnboardingHub,AdminMeetingsHub} from "@/Components/admin/Operationa
 import type {OnboardingItem} from "@/Components/admin/ProjectOnboarding";
 import type {AgendaItem} from "@/Components/admin/OperationalAgenda";
 import ClientsDirectory from "@/Components/admin/ClientsDirectory";
+import ClientEnvironmentShell,{readClientEnvironmentTab,type ClientEnvironmentTab} from "@/Components/admin/ClientEnvironmentShell";
+import ClientPortalPreview from "@/Components/admin/ClientPortalPreview";
 import TeamDirectory from "@/Components/admin/TeamDirectory";
 import FinanceHub from "@/Components/finance/FinanceHub";
 import NovoPlanejamentoDialog from "@/Components/admin/NovoPlanejamentoDialog";
@@ -150,6 +152,7 @@ export default function AdminPage() {
   const [projectPhotos,setProjectPhotos]=useState<Record<string,string>>({});
   const [projectActionError,setProjectActionError]=useState("");
   const [workspaceTab,setWorkspaceTab]=useState("overview");
+  const [clientEnv,setClientEnv]=useState<{slug:string;tab:ClientEnvironmentTab}|null>(null);
   const [notificationTarget,setNotificationTarget]=useState<{projectId:string;contentId:string;nonce:number}|null>(null);
   const [notificationTaskTarget,setNotificationTaskTarget]=useState<{projectId:string;taskId:string;nonce:number;fromCampaign?:boolean;assignment?:boolean}|null>(null);
   // Keep the active module, deep links, reloads and browser Back/Forward in sync.
@@ -157,6 +160,8 @@ export default function AdminPage() {
     const readSection=()=>{
       const section=new URLSearchParams(window.location.search).get("section");
       setWorkspaceTab(section==="archived"||section==="trash"||NAV_ITEMS.some(item=>item.id===section)?section!:"overview");
+      const params=new URLSearchParams(window.location.search),slug=params.get("client");
+      setClientEnv(section==="clients"&&slug&&/^[a-z0-9-]{1,120}$/i.test(slug)?{slug,tab:readClientEnvironmentTab(params.get("tab"))}:null);
     };
     readSection();
     window.addEventListener("popstate",readSection);
@@ -486,7 +491,23 @@ export default function AdminPage() {
           </div>
         </section>}
         {workspaceTab==="content" && !isLoading && <EditorialManager projects={projects} onOpenTask={openTask} notificationTarget={notificationTarget} onChanged={(id,data,updatedAt)=>setProjects(prev=>prev.map(p=>p.id===id?{...p,data,updated_at:updatedAt}:p))}/>}
-        {workspaceTab==="clients" && !isLoading && <ClientsDirectory projects={projects}/>}
+        {workspaceTab==="clients" && !isLoading && !clientEnv && <ClientsDirectory projects={projects}/>}
+        {workspaceTab==="clients" && !isLoading && clientEnv && (()=>{
+          const mine=projects.filter(p=>getProjectClient(p)?.slug===clientEnv.slug);
+          const client=mine.length?getProjectClient(mine[0]):null;
+          const changed=(id:string,data:ProjectData|null,updatedAt:string)=>setProjects(prev=>prev.map(p=>p.id===id?{...p,data,updated_at:updatedAt}:p));
+          const goTab=(tab:ClientEnvironmentTab)=>{if(tab===clientEnv.tab)return;const url=new URL(window.location.href);url.searchParams.set("tab",tab);window.history.pushState(null,"",url.pathname+url.search+url.hash);setClientEnv({slug:clientEnv.slug,tab});};
+          if(!client)return <div className="mt-5 space-y-3"><p className="rounded-md bg-[#F6F7FB] p-3 text-sm text-[#525B70]">Este cliente ainda não tem projetos autorizados para você. O ambiente é montado a partir dos projetos do cliente.</p><Link href="/admin?section=clients" className="inline-flex min-h-9 items-center rounded-md border px-3 text-sm font-semibold text-[#0060B9]">Voltar aos clientes</Link></div>;
+          return <ClientEnvironmentShell name={client.name} slug={client.slug} tab={clientEnv.tab} onTab={goTab}>
+            {clientEnv.tab==="summary"&&<div className="grid gap-3 sm:grid-cols-2">{mine.map(p=><div key={p.id} className="rounded-lg border border-[#E3E7F0] bg-white p-4"><h3 className="text-sm font-bold">{p.title}</h3><p className="mt-1 text-xs text-[#586274]">{projectStatus[p.status].label} · atualizado em {projectDate.format(new Date(p.updated_at))}</p><p className="mt-2 text-xs text-[#586274]">{p.data?.editorialCalendar?.length??0} conteúdos · {p.data?.executionTimeline?.length??0} tarefas</p></div>)}</div>}
+            {clientEnv.tab==="onboarding"&&<AdminOnboardingHub projects={mine.map(p=>({...p,data:p.data??{}}))} onChanged={changed}/>}
+            {clientEnv.tab==="planning"&&<ul className="space-y-2">{mine.map(p=><li key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#E3E7F0] bg-white p-3"><span className="text-sm font-semibold">{p.title}</span><Link className="inline-flex min-h-9 items-center rounded-md border border-[#B8D7F8] px-3 text-sm font-semibold text-[#0060B9] hover:bg-[#E5F1FF]" href={"/admin/planejamentos/"+encodeURIComponent(client.slug)+"?projectId="+encodeURIComponent(p.id)}>Abrir planejamento</Link></li>)}</ul>}
+            {clientEnv.tab==="content"&&<EditorialManager projects={mine} onOpenTask={openTask} notificationTarget={null} onChanged={changed}/>}
+            {clientEnv.tab==="tasks"&&<CentralTarefas projects={mine} notificationTask={null} onOpenAssignedContent={openWorkflowContent} onOpenContent={()=>goTab("content")} onChanged={changed}/>}
+            {clientEnv.tab==="meetings"&&<AdminMeetingsHub key={userId??"no-user"} userId={userId} projects={mine.map(p=>({...p,data:p.data??{}}))} onChanged={changed}/>}
+            {clientEnv.tab==="portal"&&<ClientPortalPreview clientId={client.id}/>}
+          </ClientEnvironmentShell>;
+        })()}
         {workspaceTab==="team" && !isLoading && <TeamDirectory/>}
         {workspaceTab==="tasks" && !modulesLoading && <CentralTarefas projects={projects} notificationTask={notificationTaskTarget} onOpenAssignedContent={openWorkflowContent} onOpenContent={()=>navigateWorkspace("content")} onChanged={(id,data,updatedAt)=>setProjects(prev=>prev.map(p=>p.id===id?{...p,data,updated_at:updatedAt}:p))}/>}
         {workspaceTab==="onboarding" && !modulesLoading && <AdminOnboardingHub projects={projects.map(p=>({...p,data:p.data??{}}))} onChanged={(id,data,updatedAt)=>setProjects(prev=>prev.map(p=>p.id===id?{...p,data,updated_at:updatedAt}:p))}/>}

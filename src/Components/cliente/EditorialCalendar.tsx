@@ -2,6 +2,7 @@
 import {UnreadConversationBadge,hasConversationFocus} from "@/Components/shared/UnreadConversations";
 import type {EditorialMedia} from "@/lib/editorial/media";
 import EditorialPreview from "@/Components/cliente/EditorialPreview";
+import EditorialBoards from "@/Components/cliente/EditorialBoards";
 import {previewSpec,readMedia} from "@/lib/editorial/media";
 
 import {operationalOrange} from "@/lib/operations/taskPriority";
@@ -42,7 +43,7 @@ function EditorialOwnerCell({value,onCommit,label}:{value:string;onCommit:(next:
 }
 export default function EditorialCalendar({projects,clientView=false,onNew,onEdit,onStatusChange,onPriorityChange,onOwnerChange,onLifecycleChange,onBulkLifecycle,saving=false,members=[],clientPhotos={},focusItem}:{projects:EditorialProject[];clientView?:boolean;onNew?:(projectId:string)=>void;onEdit?:(projectId:string,item:EditorialItem)=>void;onStatusChange?:(projectId:string,item:EditorialItem,status:EditorialItem["status"])=>void;onPriorityChange?:(projectId:string,item:EditorialItem,priority:NonNullable<EditorialItem["priority"]>)=>void;onOwnerChange?:(projectId:string,item:EditorialItem,userId:string,owner:string)=>void;onBulkLifecycle?:(rows:{projectId:string;id:string}[],action:"archive"|"trash"|"restore")=>Promise<string[]>;saving?:boolean;members?:{user_id:string;display_name:string;avatar_url?:string|null}[];clientPhotos?:Record<string,string>;onLifecycleChange?:(projectId:string,item:EditorialItem,action:"archive"|"trash"|"restore")=>void;focusItem?:{projectId:string;contentId:string;channel:string;publishDate:string;nonce:number}}){
  const [month,setMonth]=useState(()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;});
- const [preferredView,setView]=useState<"month"|"list">("month");
+ const [preferredView,setView]=useState<"month"|"list"|"kanban"|"feed">("month");
  const compact=useCompactLayout();
  const view=compact?"list":preferredView;
  const [selected,setSelected]=useState<string|null>(null);
@@ -142,7 +143,7 @@ export default function EditorialCalendar({projects,clientView=false,onNew,onEdi
    <div><h2 className="rv-work-sheet-title">{view==="list"?"Central de conteúdo":"Calendário editorial"}</h2><p className="mt-1 text-xs text-[#687487]">{filteredItems.length} {filteredItems.length===1?"conteúdo":"conteúdos"} · {monthItems.length} no mês</p></div>
   </div>
    {<div className="rv-work-command-bar">
-    <OperationalViewSwitcher value={view} onChange={setView} options={[{value:"month",label:"Mês",icon:"calendar-week",disabled:compact||contentScope!=="active"},{value:"list",label:"Lista",icon:"list"}]}/>
+    <OperationalViewSwitcher value={view} onChange={setView} options={[{value:"month",label:"Mês",icon:"calendar-week",disabled:compact||contentScope!=="active"},{value:"list",label:"Lista",icon:"list"},{value:"kanban",label:"Kanban",icon:"layout-kanban",disabled:contentScope!=="active"},{value:"feed",label:"Feed",icon:"layout-grid",disabled:contentScope!=="active"}]}/>
     <div className="rv-work-toolbar mt-4 flex flex-wrap items-center gap-1 border-b border-[#E3E7F0] pb-3">
     {!clientView&&onNew&&<button type="button" disabled={!projects.length} onClick={()=>onNew(projectFilter==="all"?"":projectFilter)} className="rv-ds-action inline-flex h-9 cursor-pointer items-center gap-2 rounded-md bg-[#0073EA] px-3 text-xs font-semibold text-white hover:bg-[#0073EA] disabled:opacity-40"><RotevoTablerIcon name="square-rounded-plus" size={16}/> Novo conteúdo</button>}
     <div className="flex items-center gap-1"><button type="button" aria-label="Pesquisar conteúdos" aria-expanded={searchOpen} onClick={()=>setSearchOpen(v=>!v)} className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md px-2 text-xs text-[#323647] hover:bg-[#F3F4F8]"><RotevoTablerIcon name="search" size={17}/>{searchOpen?"":"Pesquisar"}</button>{searchOpen&&<input autoFocus type="search" aria-label="Buscar conteúdo, cliente, projeto ou responsável" placeholder="Pesquisar..." value={listSearch} onChange={e=>setListSearch(e.target.value)} className="h-9 w-40 rounded-md border border-[#D9DEEB] px-2 text-xs outline-none focus:border-[#0073EA] sm:w-56"/>}</div>
@@ -165,12 +166,12 @@ export default function EditorialCalendar({projects,clientView=false,onNew,onEdi
     <label className="text-xs font-semibold text-[#525B70]">Mês<input type="month" aria-label="Filtrar mês editorial" value={month} onChange={e=>setMonth(e.target.value)} className="mt-1 block min-h-9 rounded-lg border border-[#E3E7F0] bg-white px-3 text-xs"/></label>
     <button type="button" onClick={resetList} className="h-9 cursor-pointer rounded-md border border-[#E3E7F0] px-3 text-xs font-semibold">Limpar filtros</button>
    </section>}
-   <div hidden={view==="list"} className="rv-work-month-navigation">
+   <div hidden={view!=="month"} className="rv-work-month-navigation">
     <h3 className="text-sm font-semibold capitalize">{new Intl.DateTimeFormat("pt-BR",{month:"long",year:"numeric"}).format(new Date(y,m-1,1))}</h3>
     <div className="rv-work-month-controls"><button type="button" aria-label="Mês anterior" onClick={prev} className="cursor-pointer rounded-lg border px-3 py-2">‹</button><button type="button" aria-label="Próximo mês" onClick={next} className="cursor-pointer rounded-lg border px-3 py-2">›</button></div>
    </div>
    {view==="list"&&selectionEnabled&&selectedRows.length>0&&<div role="toolbar" aria-label="Ações dos conteúdos selecionados" className="fixed bottom-5 left-1/2 z-[60] flex max-w-[calc(100%-24px)] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-xl border border-[#E3E7F0] bg-white px-4 py-3 shadow-2xl"><span className="text-xs font-semibold">{selectedRows.length} selecionado(s)</span>{contentScope==="active"?<><button type="button" disabled={saving||bulkPending} onClick={()=>void applySelection("archive")} className="min-h-9 rounded-lg border px-3 text-xs">Arquivar</button><button type="button" disabled={saving||bulkPending} onClick={()=>void applySelection("trash")} className="min-h-9 rounded-lg border px-3 text-xs">Excluir (Lixeira)</button></>:<button type="button" disabled={saving||bulkPending} onClick={()=>void applySelection("restore")} className="min-h-9 rounded-lg border px-3 text-xs">Restaurar</button>}<button type="button" disabled={bulkPending} onClick={()=>setListSelection([])} className="min-h-9 rounded-lg border px-3 text-xs">Desmarcar</button></div>}
-   {view==="month"?<div className="rv-work-month-scroll" role="region" aria-label="Dias do calendário" tabIndex={0}><div className="rv-work-month-grid rv-ui3-editorial-month grid grid-cols-7">
+   {view==="kanban"||view==="feed"?<EditorialBoards rows={filteredItems} mode={view} statusOf={i=>decisionStatus(i as never)} statusLabel={s=>editorialStatuses[s as EditorialItem["status"]]??s} onSelect={setSelected}/>:view==="month"?<div className="rv-work-month-scroll" role="region" aria-label="Dias do calendário" tabIndex={0}><div className="rv-work-month-grid rv-ui3-editorial-month grid grid-cols-7">
     {["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"].map(d=><p key={d} className="py-2 text-center text-[10px] font-semibold text-[#697386] sm:text-xs">{d}</p>)}
     {calendarDays.map((d,i)=>{const key=`${month}-${String(d).padStart(2,"0")}`;const rows=d>0&&d<=days?monthItems.filter(item=>item.publishDate===key):[];return <div key={i} aria-current={d>0&&d<=days&&key===new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date())?"date":undefined} className="rv-ui3-editorial-day min-h-14 overflow-hidden rounded-lg border border-[#E3E7F0] p-1 sm:min-h-24 sm:p-2">
       <span className="text-xs text-[#697386]">{d>0&&d<=days?d:""}</span>

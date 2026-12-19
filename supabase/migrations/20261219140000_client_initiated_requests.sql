@@ -21,6 +21,7 @@ declare
  v_url text:=nullif(btrim(coalesce(p_reference_url,'')),'');
  v_now timestamptz:=now();
  v_list jsonb;
+ v_recipient uuid;
 begin
  if v_uid is null then raise exception 'unauthorized' using errcode='28000'; end if;
  if coalesce(auth.jwt()->'app_metadata'->>'rotevo_password_reset_required','false')='true' then
@@ -52,6 +53,16 @@ begin
   'activityLog',jsonb_build_array(jsonb_build_object('at',v_now,'summary','Solicitação criada pelo cliente'))));
  update public.planning_projects set data=jsonb_set(coalesce(data,'{}'::jsonb),'{executionTimeline}',v_list||jsonb_build_array(v_item),true),
   updated_at=v_now where id=v_project.id;
+ -- Aviso a equipe (mesma transacao): administradores ativos e membros atribuidos ao projeto com leitura de projetos.
+ -- Reaproveita o evento 'item_ready'; a solicitacao do cliente se distingue pelo id "cr-" e abre como tarefa.
+ for v_recipient in
+  select m.user_id from public.team_members m where m.active and (m.role='admin' or (
+   exists(select 1 from public.team_project_assignments a where a.user_id=m.user_id and a.project_id=v_project.id)
+   and exists(select 1 from public.team_member_permissions g where g.user_id=m.user_id and g.permission in ('projects.read','editorial.read'))))
+ loop
+  perform rotevo_workflow.client_action_emit_event(v_project.id,'task',v_id,null,'item_ready',v_uid,v_recipient,
+   'client-request:'||v_id||':'||v_recipient,pg_catalog.jsonb_build_object('phase','task','origin','client_request'));
+ end loop;
  return jsonb_build_object('id',v_id,'replayed',false);
 end $fn$;
 revoke all on function public.rotevo_client_request_create(uuid,text,text,text,date,text) from public,anon;

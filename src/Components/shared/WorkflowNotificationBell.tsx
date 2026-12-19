@@ -20,6 +20,7 @@ const label=(n:Notice)=>{
  if(n.event_type==="adjustments_requested")return "Cliente solicitou ajustes";
  if(n.event_type==="message_sent")return n.event_phase==="task"?"Nova mensagem em uma tarefa":"Nova mensagem na conversa";
  if(n.event_type==="assignment_changed")return "Atualização de atividade atribuída";
+ if(n.event_type==="item_ready"&&n.resource_id.startsWith("cr-"))return "Nova solicitação do cliente";
  if(n.event_type==="item_ready")return "Entrega do cliente aguardando revisão";
  if(n.event_type==="task_delivery_accepted")return "Entrega validada pela equipe";
  return "Atualização do projeto";

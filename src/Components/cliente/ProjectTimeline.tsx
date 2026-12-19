@@ -19,6 +19,7 @@ import {OperationalRecordLayout,OperationalBoardColumn,OperationalViewSwitcher} 
 import type {OperationalParent} from "@/lib/security/operationalParent";
 export type ExecutionChecklistItem={id:string;text:string;done:boolean;visibleToClient?:boolean};
 export type ExecutionItem = {
+  origin?:"client";
   clientVisibility?:"project"|"confidential"|"internal";
   clientConfidentialReason?:string;
   clientSummary?:string;

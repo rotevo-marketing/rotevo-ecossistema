@@ -15,6 +15,7 @@ import {useSessionBoundary} from "@/hooks/useSessionBoundary";
 import WorkflowNotificationBell from "@/Components/shared/WorkflowNotificationBell";
 import { RotevoLogo } from "@/Components/RotevoLogo";
 import { RotevoTablerIcon, type RotevoIconName } from "@/Components/RotevoTablerIcon";
+import ClientRequestCreate from "@/Components/cliente/ClientRequestCreate";
 import ProjectTimeline, { type ExecutionItem } from "@/Components/cliente/ProjectTimeline";
 import type {EditorialItem} from "@/Components/cliente/EditorialCalendar";
 import ClientContent from "@/Components/cliente/ClientContent";
@@ -166,9 +167,9 @@ export default function ClientAreaPage(){
        tab!=="overview"&&!workspace.modules.includes(tab as never)&&!(tab==="execution"&&clientActionEnabled)?<p className="rounded-xl bg-white p-6 text-sm">Este serviço não está disponível para sua conta.</p>:
        tab==="overview"?<ClientOverview assignmentUserId={clientActionEnabled?authenticatedUserId??undefined:undefined} projects={projects} workspace={workspace} clientName={clientName} personName={account.profile?.displayName} personAvatarUrl={account.avatar||clientAvatar||undefined} onNavigate={openModule} openTaskFilter={filter=>{openModule("execution");setTaskFilter(filter);}}/>:
        tab==="planning"?<ClientPlanning key={scopedProjects[0]?.id??"no-project"} projects={scopedProjects}/>:
-       tab==="execution"?<ProjectTimeline projects={projects} clientName={clientName} focusTask={focusedTask} initialStatus={taskFilter}
+       tab==="execution"?<>{clientActionEnabled&&<ClientRequestCreate projects={projects} onCreated={()=>void refreshProjects()}/>}<ProjectTimeline projects={projects} clientName={clientName} focusTask={focusedTask} initialStatus={taskFilter}
         assignmentUserId={clientActionEnabled?authenticatedUserId??undefined:undefined}
-        assigneeName={account.profile?.displayName||undefined} assigneeAvatarUrl={account.avatar||clientAvatar||undefined}/>:
+        assigneeName={account.profile?.displayName||undefined} assigneeAvatarUrl={account.avatar||clientAvatar||undefined}/></>:
        tab==="content"?<ClientContent projects={projects} focusContentId={focusedContent} onFocusHandled={()=>setFocusedContent(null)}/> :
        tab==="finance"?<ClientFinance/> :
        tab==="campaigns"?<ClientCampaigns key={scopedProjects[0]?.id??"no-project"} projects={scopedProjects}/>:

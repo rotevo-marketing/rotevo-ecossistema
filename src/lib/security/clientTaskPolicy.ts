@@ -24,10 +24,11 @@ export function projectClientTask(value:unknown){
   t.clientProjectionVersion===undefined&&t.visibleToClient===true?t.description:undefined;
  if(typeof description==="string"&&description.trim())result.description=description.slice(0,2000);
  const checks=Array.isArray(t.checklist)?t.checklist.map(item).filter((v):v is Item=>!!v):[];
- if(checks.length)result.progress={completed:checks.filter(c=>c.done===true).length,total:checks.length};
- // Sharing is per original step, never inferred from task visibility or a legacy flag.
+  // Sharing is per original step, never inferred from task visibility or a legacy flag.
  const shared=checks.filter(c=>c.visibleToClient===true&&typeof c.id==="string"&&typeof c.text==="string"&&c.text.trim()&&typeof c.done==="boolean")
   .slice(0,50).map(c=>({id:c.id,text:(c.text as string).slice(0,240),done:c.done}));
+ // Progresso do cliente = somente etapas compartilhadas; nunca revela quantas etapas internas existem.
+ if(shared.length)result.progress={completed:shared.filter(c=>c.done).length,total:shared.length};
  if(shared.length)result.checklist=shared;
  return result;
 }

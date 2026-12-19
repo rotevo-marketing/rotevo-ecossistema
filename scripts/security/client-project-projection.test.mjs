@@ -182,7 +182,7 @@ test("client private asset resolver fails closed when workspace or module author
  const src=readFileSync(new URL("../../src/lib/operations/assets.ts",import.meta.url),"utf8");
  assert.match(src,/if\(asset\.purpose==="contract"\)return !!allowed\?\.modules\.includes\("contract"\)/);
  assert.match(src,/if\(!allowed\?\.modules\.includes\("finance"\)\|\|!asset\.visible_to_client\|\|!asset\.invoice_id\)return false/);
- assert.match(src,/if\(!asset\.project_id\|\|!allowed\?\.modules\.includes\("planning"\)\)return false/);
+ assert.match(src,/if\(!asset\.project_id\|\|!\(allowed\?\.modules\.includes\("planning"\)\|\|allowed\?\.modules\.includes\("content"\)\)\)return false/);
  assert.match(src,/value\.profile\.client_id!==asset\.client_id/);
  assert.match(src,/value\.caller\.rpc\("rotevo_client_finance"\)/);
  assert.match(src,/assetReferences\(published\.data\)\.includes\(asset\.id\)/);

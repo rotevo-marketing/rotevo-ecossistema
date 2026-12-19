@@ -11,6 +11,7 @@ const modules={
  "./directoryAccess":{directoryClientAccess:async()=>200},
  "./server":{administrator:v=>v.member?.role==="admin",authorizeProject:async(v,id)=>v.assignedProjects?.includes(id)===true},
  "../planning/richContent":{assetReferences:d=>Array.isArray(d)?d.flatMap(x=>x.documentId?[x.documentId]:[]):d?.publishedAssetIds??[]},
+ "../security/projectForClient":{projectForClient:p=>({data:{editorialCalendar:(p.data?.editorialMediaIds??[]).map(documentId=>({documentId}))}})},
  "../security/projectForPresentation":{projectForPresentation:p=>p.data?.released?{data:{publishedAssetIds:p.data.publishedAssetIds??[]}}:null},
  "./model":{workspaceForClient:data=>data}
 };
@@ -21,7 +22,7 @@ vm.runInNewContext(script,{module:m,exports:m.exports,require:id=>{
 }});
 const {mayReadAsset,resolveAssets}=m.exports;
 function setup({role="client",memberRole=role,clientId="tenant-a",modules=["planning","finance","contract"],workspacePresent=true,
-  invoiceIds=["invoice-a"],publishedAssetIds=["asset-a"],released=true,projectArchived=false,assignedProjects=[]}={}){
+  invoiceIds=["invoice-a"],publishedAssetIds=["asset-a"],released=true,projectArchived=false,assignedProjects=[],editorialMediaIds=[]}={}){
  const calls=[];
  const db={from(table){
   calls.push(table);
@@ -29,7 +30,7 @@ function setup({role="client",memberRole=role,clientId="tenant-a",modules=["plan
   const q={select(){return q},eq(k,v){filters.push([k,v]);return q},is(k,v){filters.push([k,v]);return q},neq(k,v){filters.push(["not "+k,v]);return q},in(k,v){filters.push([k,v]);return q},
    async maybeSingle(){
     if(table==="client_workspaces")return {data:workspacePresent?{data:{modules,contracts:[{documentId:"asset-a"}],folders:[]}}:null,error:null};
-    if(table==="planning_projects")return {data:projectArchived&&filters.some(([k,v])=>k==="not status"&&v==="archived")?null:{id:"project-a",client_id:"tenant-a",data:{released,publishedAssetIds}},error:null};
+    if(table==="planning_projects")return {data:projectArchived&&filters.some(([k,v])=>k==="not status"&&v==="archived")?null:{id:"project-a",client_id:"tenant-a",data:{released,publishedAssetIds,editorialMediaIds}},error:null};
     return {data:null,error:null};
    }};
   return q;
@@ -105,4 +106,17 @@ test("staff assets require proper finance role or project assignment; non-client
 test("an archived project cannot mint a new signed planning link",async()=>{
  const {identity}=setup({projectArchived:true});
  assert.equal(await mayReadAsset(identity,asset("planning")),false);
+});
+
+test("editorial preview media: client reads only assets referenced by the published content module",async()=>{
+ const ok=setup({modules:["content"],released:false,editorialMediaIds:["asset-a"]});
+ assert.equal(await mayReadAsset(ok.identity,asset("planning")),true);
+ const notReferenced=setup({modules:["content"],released:false,editorialMediaIds:["asset-z"]});
+ assert.equal(await mayReadAsset(notReferenced.identity,asset("planning")),false);
+ const noModule=setup({modules:["meetings"],released:false,editorialMediaIds:["asset-a"]});
+ assert.equal(await mayReadAsset(noModule.identity,asset("planning")),false);
+ const otherTenant=setup({modules:["content"],clientId:"tenant-b",released:false,editorialMediaIds:["asset-a"]});
+ assert.equal(await mayReadAsset(otherTenant.identity,asset("planning")),false);
+ const contentOnlyNoPlanning=setup({modules:["content"],released:true,publishedAssetIds:["asset-a"]});
+ assert.equal(await mayReadAsset(contentOnlyNoPlanning.identity,asset("planning")),false,"content module does not unlock planning documents");
 });

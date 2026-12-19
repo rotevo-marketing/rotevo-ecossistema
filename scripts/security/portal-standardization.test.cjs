@@ -14,7 +14,7 @@ const task=()=>({id:uid(100),kind:"task",title:"Atividade sintética",descriptio
 test("five synthetic clients: existing and future project tasks mirror from one record, with safe text and read-only fields",()=>{
  for(const row of fixtures){const value=structuredClone(row);value.data.executionTimeline=[task()];const original=structuredClone(value),p=projection(value,["execution","content"]);
  assert.equal(p.data.executionTimeline.length,1,row.title);assert.equal(p.data.executionTimeline[0].title,"Atividade sintética");assert.equal(p.data.executionTimeline[0].visibleToClient,true);
- assert.deepEqual(p.data.executionTimeline[0].progress,{completed:1,total:1});assert.doesNotMatch(JSON.stringify(p),/PRIVATE_/);assert.deepEqual(value,original);
+ assert.equal(p.data.executionTimeline[0].progress,undefined,"sem etapas compartilhadas, o cliente nao recebe progresso");assert.doesNotMatch(JSON.stringify(p),/PRIVATE_/);assert.deepEqual(value,original);
  value.data.executionTimeline[0].status="completed";value.data.executionTimeline[0].dueDate="2026-11-25";value.data.executionTimeline[0].completedAt="2026-11-18T12:00:00Z";
  const updated=projection(value,["execution"]).data.executionTimeline[0];assert.equal(updated.status,"completed");assert.equal(updated.dueDate,"2026-11-25");assert.equal(updated.completedAt,"2026-11-18T12:00:00Z");
  assert.equal(projection(value,["content"]).data.executionTimeline.length,0);
@@ -34,22 +34,22 @@ test("privacy exception records author, reason and time on the server and preser
  assert.equal(after.executionTimeline[0].clientVisibilityAudit[0].by,uid(91));assert.equal(before.executionTimeline[0].clientVisibilityAudit,undefined);
  const forged=structuredClone(before);forged.executionTimeline[0].clientVisibilityAudit=[{by:"forged"}];assert.equal(policy.recordTaskPrivacy(before,forged,uid(91)),false);
  const missing=structuredClone(before);missing.executionTimeline[0].clientVisibility="confidential";assert.equal(policy.recordTaskPrivacy(before,missing,uid(91)),false);
- const created={executionTimeline:[{...task(),visibleToClient:true}]};assert.ok(policy.recordTaskPrivacy({},created,uid(91)));assert.equal(created.executionTimeline[0].clientProjectionVersion,1);assert.equal(created.executionTimeline[0].visibleToClient,false);assert.ok(policy.clientTaskVisible(created.executionTimeline[0]));
+ const created={executionTimeline:[{...task(),visibleToClient:true}]};assert.ok(policy.recordTaskPrivacy({},created,uid(91)));assert.equal(created.executionTimeline[0].clientProjectionVersion,1);assert.equal(created.executionTimeline[0].visibleToClient,false);assert.equal(created.executionTimeline[0].clientVisibility,"internal");assert.equal(policy.clientTaskVisible(created.executionTimeline[0]),false,"tarefa nova nasce privada");assert.ok(policy.clientTaskVisible({...created.executionTimeline[0],clientVisibility:"project"}),"compartilhamento explicito");
 });
 function route(file,{actor,role="client",projects=fixtures,rpc,env={},profileClientId}={}){
  const mod={exports:{}},code=ts.transpileModule(fs.readFileSync(path.join(root,file),"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
  const current=fixtures.find(p=>p.user===actor),calls=[];
- const q=table=>{const filters=[];const query={select(){return query},eq(k,v){filters.push([k,v]);return query},in(){return query},async maybeSingle(){
+ const q=table=>{const filters=[];const query={is(){return query},neq(){return query},select(){return query},eq(k,v){filters.push([k,v]);return query},in(){return query},async maybeSingle(){
  if(table==="profiles")return {data:{id:actor,role,client_id:profileClientId??current?.client_id},error:null};
  if(table==="client_workspaces")return {data:{data:{modules:["execution","content"],contracts:[],folders:[]}},error:null};
  if(table==="clients")return {data:{status:"active",cover_image_url:""},error:null};
  if(table==="team_members")return {data:{active:true,role:"producer"},error:null};
  if(table==="planning_projects")return {data:projects.find(p=>filters.every(([k,v])=>p[k]===v)),error:null};
  return {data:null,error:null};},async order(){calls.push({table,filters});return {data:projects.filter(p=>filters.every(([k,v])=>p[k]===v)),error:null};}};return query;};
- const client={auth:{getUser:async()=>({data:{user:actor?{id:actor,app_metadata:{}}:null},error:null})},from:q,rpc:async(name,args)=>{calls.push({rpc:name,args});return rpc?rpc(name,args):{data:null,error:null};}};
- const mocks={"next/server":{NextResponse:{json:(body,{status=200,headers={}}={})=>({status,body,headers})}},"@supabase/supabase-js":{createClient:()=>client},"@/lib/security/projectForClient":{projectForClient:projection},"@/lib/security/clientTaskPolicy":policy,"@/lib/operations/model":load("src/lib/operations/model.ts"),"@/lib/collaboration/guards":guards,"@/lib/workflow/clientActionsContract":load("src/lib/workflow/clientActionsContract.ts"),
+ const client={auth:{getUser:async()=>({data:{user:actor?{id:actor,app_metadata:{}}:null},error:null})},from:q,rpc:async(name,args)=>{calls.push({rpc:name,args});if(rpc){const r=rpc(name,args);if(r!==undefined)return r;}if(name==="rotevo_client_operational_projects")return {data:null,error:{code:"PGRST202"}};if(name==="rotevo_client_subtask_list")return {data:[],error:null};return {data:null,error:null};}};
+ const mocks={"@/lib/editorial/media":load("src/lib/editorial/media.ts"),"@/lib/media/policy":load("src/lib/media/policy.ts"),"@/lib/operations/directoryAccess":{directoryClientAccess:async()=>200},"next/server":{NextResponse:{json:(body,{status=200,headers={}}={})=>({status,body,headers})}},"@supabase/supabase-js":{createClient:()=>client},"@/lib/security/projectForClient":{projectForClient:projection},"@/lib/security/clientTaskPolicy":policy,"@/lib/operations/model":load("src/lib/operations/model.ts"),"@/lib/collaboration/guards":guards,"@/lib/workflow/clientActionsContract":load("src/lib/workflow/clientActionsContract.ts"),
  "@/lib/planning/stages":{validPlanningStages:()=>true},"@/lib/planning/areaSchedule":{validPlanningAreaSchedule:()=>true},"@/lib/planning/companyAnalysis":load("src/lib/planning/companyAnalysis.ts"),"@/lib/security/ecosystemDocumentTransitions":{validEcosystemDocumentTransition:()=>true},"@/lib/security/executionDependencyValidation":{validExecutionDependencies:()=>true},"@/lib/security/meetingAgendaValidation":{validMeetingAgenda:()=>true,recordMeetingMinutes:()=>{}},"@/lib/security/campaignMetricsValidation":{validCampaignRecords:()=>true,validCampaignLinks:()=>true},"@/data/ecosystem2027":{ecosystemDocuments:[]}};
- vm.runInNewContext(code,{module:mod,exports:mod.exports,require:name=>{if(!mocks[name])throw Error("Unexpected import "+name);return mocks[name];},process:{env:{NEXT_PUBLIC_SUPABASE_URL:"http://127.0.0.1:54321",NEXT_PUBLIC_SUPABASE_ANON_KEY:"synthetic",SUPABASE_SERVICE_ROLE_KEY:"synthetic",ROTEVO_TEAM_ACCESS_ENFORCEMENT_ENABLED:"true",ROTEVO_CLIENT_ACTIONS_ENABLED:"true",ROTEVO_NOTIFICATIONS_ENABLED:"true",...env}},URL,Date,JSON,Map,Set});
+ vm.runInNewContext(code,{module:mod,exports:mod.exports,require:name=>{if(mocks[name])return mocks[name];if(/^@\/lib\/(planning|editorial|media|security|workflow|operations)\/[A-Za-z]+$/.test(name)&&fs.existsSync(path.join(root,"src/lib/"+name.slice(6)+".ts")))return load("src/lib/"+name.slice(6)+".ts");throw Error("Unexpected import "+name);},process:{env:{NEXT_PUBLIC_SUPABASE_URL:"http://127.0.0.1:54321",NEXT_PUBLIC_SUPABASE_ANON_KEY:"synthetic",SUPABASE_SERVICE_ROLE_KEY:"synthetic",ROTEVO_TEAM_ACCESS_ENFORCEMENT_ENABLED:"true",ROTEVO_CLIENT_ACTIONS_ENABLED:"true",ROTEVO_NOTIFICATIONS_ENABLED:"true",...env}},URL,Date,JSON,Map,Set});
  const req=body=>({headers:{get:()=>"Bearer synthetic"},json:async()=>body,nextUrl:{searchParams:new URLSearchParams({projectId:current?.id??fixtures[0].id,expectedAuthorUserId:actor??""})}});
  return {handlers:mod.exports,req,calls};
 }
@@ -88,6 +88,7 @@ test("five assignment HTTP flows preserve explicit release, Drive delivery, revi
   if(name==="rotevo_client_action_list")return {data:record?[record]:[],error:null};
   if(name==="rotevo_client_action_submit"){submission={id:submissionId,assignment_id:args.p_assignment_id,drive_url:args.p_drive_url,note:args.p_note};record.status="submitted";events.push("submitted");return {data:submission,error:null};}
   if(name==="rotevo_client_action_review"){record.status=args.p_decision;events.push(args.p_decision);return {data:{id:assignmentId,status:record.status},error:null};}
+  if(name==="rotevo_client_subtask_list")return {data:record?[record]:[],error:null};
   throw Error("Unexpected RPC "+name);
  };
  const list=route("src/app/api/workflow/client-actions/route.ts",{actor:p.user,rpc});

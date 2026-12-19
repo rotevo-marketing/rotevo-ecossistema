@@ -16,17 +16,17 @@ const fixtures=[0,1].map(i=>({id:uid(i+1),client_id:uid(i+11),user:uid(i+21),tit
 function route(file,{actor,role="client",projects=fixtures,rpc,env={},profileClientId}={}){
  const mod={exports:{}},code=ts.transpileModule(fs.readFileSync(path.join(root,file),"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
  const current=fixtures.find(p=>p.user===actor),calls=[];
- const q=table=>{const filters=[];const query={select(){return query},eq(k,v){filters.push([k,v]);return query},in(){return query},async maybeSingle(){
+ const q=table=>{const filters=[];const query={is(){return query},neq(){return query},select(){return query},eq(k,v){filters.push([k,v]);return query},in(){return query},async maybeSingle(){
  if(table==="profiles")return {data:{id:actor,role,client_id:profileClientId??current?.client_id},error:null};
  if(table==="client_workspaces")return {data:{data:{modules:["execution","content"],contracts:[],folders:[]}},error:null};
  if(table==="clients")return {data:{status:"active",cover_image_url:""},error:null};
  if(table==="team_members")return {data:{active:true,role:"producer"},error:null};
  if(table==="planning_projects")return {data:projects.find(p=>filters.every(([k,v])=>p[k]===v)),error:null};
  return {data:null,error:null};},async order(){calls.push({table,filters});return {data:projects.filter(p=>filters.every(([k,v])=>p[k]===v)),error:null};}};return query;};
- const client={auth:{getUser:async()=>({data:{user:actor?{id:actor,app_metadata:{}}:null},error:null})},from:q,rpc:async(name,args)=>{calls.push({rpc:name,args});return rpc?rpc(name,args):{data:null,error:null};}};
- const mocks={"next/server":{NextResponse:{json:(body,{status=200,headers={}}={})=>({status,body,headers})}},"@supabase/supabase-js":{createClient:()=>client},"@/lib/security/projectForClient":{projectForClient:projection},"@/lib/security/clientTaskPolicy":policy,"@/lib/operations/model":load("src/lib/operations/model.ts"),"@/lib/collaboration/guards":guards,"@/lib/workflow/clientActionsContract":load("src/lib/workflow/clientActionsContract.ts"),
+ const client={auth:{getUser:async()=>({data:{user:actor?{id:actor,app_metadata:{}}:null},error:null})},from:q,rpc:async(name,args)=>{calls.push({rpc:name,args});if(rpc){const r=rpc(name,args);if(r!==undefined)return r;}if(name==="rotevo_client_operational_projects")return {data:null,error:{code:"PGRST202"}};if(name==="rotevo_client_subtask_list")return {data:[],error:null};return {data:null,error:null};}};
+ const mocks={"@/lib/editorial/media":load("src/lib/editorial/media.ts"),"@/lib/media/policy":load("src/lib/media/policy.ts"),"@/lib/operations/directoryAccess":{directoryClientAccess:async()=>200},"next/server":{NextResponse:{json:(body,{status=200,headers={}}={})=>({status,body,headers})}},"@supabase/supabase-js":{createClient:()=>client},"@/lib/security/projectForClient":{projectForClient:projection},"@/lib/security/clientTaskPolicy":policy,"@/lib/operations/model":load("src/lib/operations/model.ts"),"@/lib/collaboration/guards":guards,"@/lib/workflow/clientActionsContract":load("src/lib/workflow/clientActionsContract.ts"),
  "@/lib/planning/stages":{validPlanningStages:()=>true},"@/lib/planning/areaSchedule":{validPlanningAreaSchedule:()=>true},"@/lib/planning/companyAnalysis":load("src/lib/planning/companyAnalysis.ts"),"@/lib/security/ecosystemDocumentTransitions":{validEcosystemDocumentTransition:()=>true},"@/lib/security/executionDependencyValidation":{validExecutionDependencies:()=>true},"@/lib/security/meetingAgendaValidation":{validMeetingAgenda:()=>true,recordMeetingMinutes:()=>{}},"@/lib/security/campaignMetricsValidation":{validCampaignRecords:()=>true,validCampaignLinks:()=>true},"@/data/ecosystem2027":{ecosystemDocuments:[]}};
- vm.runInNewContext(code,{module:mod,exports:mod.exports,require:name=>{if(!mocks[name])throw Error("Unexpected import "+name);return mocks[name];},process:{env:{NEXT_PUBLIC_SUPABASE_URL:"http://127.0.0.1:54321",NEXT_PUBLIC_SUPABASE_ANON_KEY:"synthetic",SUPABASE_SERVICE_ROLE_KEY:"synthetic",ROTEVO_TEAM_ACCESS_ENFORCEMENT_ENABLED:"true",ROTEVO_CLIENT_ACTIONS_ENABLED:"true",ROTEVO_NOTIFICATIONS_ENABLED:"true",...env}},URL,Date,JSON,Map,Set});
+ vm.runInNewContext(code,{module:mod,exports:mod.exports,require:name=>{if(mocks[name])return mocks[name];if(/^@\/lib\/(planning|editorial|media|security|workflow|operations)\/[A-Za-z]+$/.test(name)&&fs.existsSync(path.join(root,"src/lib/"+name.slice(6)+".ts")))return load("src/lib/"+name.slice(6)+".ts");throw Error("Unexpected import "+name);},process:{env:{NEXT_PUBLIC_SUPABASE_URL:"http://127.0.0.1:54321",NEXT_PUBLIC_SUPABASE_ANON_KEY:"synthetic",SUPABASE_SERVICE_ROLE_KEY:"synthetic",ROTEVO_TEAM_ACCESS_ENFORCEMENT_ENABLED:"true",ROTEVO_CLIENT_ACTIONS_ENABLED:"true",ROTEVO_NOTIFICATIONS_ENABLED:"true",...env}},URL,Date,JSON,Map,Set});
  const req=body=>({headers:{get:()=>"Bearer synthetic"},json:async()=>body,nextUrl:{searchParams:new URLSearchParams({projectId:current?.id??fixtures[0].id,expectedAuthorUserId:actor??""})}});
  return {handlers:mod.exports,req,calls};
 }
@@ -40,8 +40,8 @@ test('explicit description sharing overrides an empty summary; revocation return
 });
 test('only explicitly shared original checklist steps leave the server; aggregate progress remains real',()=>{
  const t=task(),before=structuredClone(t),p=policy.projectClientTask(t);
- assert.deepEqual(p.checklist,[{id:'a',text:'Briefing recebido',done:true},{id:'c',text:'Validar roteiro',done:false}]);assert.deepEqual(p.progress,{completed:2,total:3});assert.doesNotMatch(JSON.stringify(p),/PRIVATE_/);assert.deepEqual(t,before);
- t.checklist[0].done=false;t.checklist[2].done=true;const next=policy.projectClientTask(t);assert.equal(next.checklist[0].done,false);assert.equal(next.checklist[1].done,true);assert.deepEqual(next.progress,{completed:2,total:3});
+ assert.deepEqual(p.checklist,[{id:'a',text:'Briefing recebido',done:true},{id:'c',text:'Validar roteiro',done:false}]);assert.deepEqual(p.progress,{completed:1,total:2});assert.equal(p.progress.total,p.checklist.length);assert.doesNotMatch(JSON.stringify(p),/PRIVATE_/);assert.deepEqual(t,before);
+ t.checklist[0].done=false;t.checklist[2].done=true;const next=policy.projectClientTask(t);assert.equal(next.checklist[0].done,false);assert.equal(next.checklist[1].done,true);assert.deepEqual(next.progress,{completed:1,total:2});
  for(const c of t.checklist)delete c.visibleToClient;assert.equal(policy.projectClientTask(t).checklist,undefined);
 });
 test('sharing metadata is bounded and typed at the server write boundary; unrelated saves preserve historic private steps',()=>{
@@ -54,7 +54,7 @@ test('new sharing payloads still cross the authenticated allowlist and cannot be
  const write=route('src/app/api/admin/project/update/route.ts',{actor:p.user,projects});const payload={projectId:p.id,expectedUpdatedAt:p.updated_at,data:{...p.data,executionTimeline:[{...task(),description:'Tentativa do cliente',checklist:[]}]}};assert.equal((await write.handlers.PATCH(write.req(payload))).status,403);}
 });
 test('existing priority flag categories and exact strategist colors have no missing-priority fallback',()=>{
- const {taskPriorityFlag}=load('src/lib/operations/taskPriority.ts');assert.deepEqual(['urgent','high','normal','low'].map(x=>taskPriorityFlag(x).color),['#DA3553','#E39429','#497BD5','#8591A3']);for(const x of [undefined,null,'approved','pending','invalid'])assert.equal(taskPriorityFlag(x),null);
+ const {taskPriorityFlag}=load('src/lib/operations/taskPriority.ts');assert.deepEqual(['urgent','high','normal','low'].map(x=>taskPriorityFlag(x).color),['#D83A52','#FDAB3D','#0073EA','#676879']);for(const x of [undefined,null,'approved','pending','invalid'])assert.equal(taskPriorityFlag(x),null);
 });
 
 test('isolated validation cannot deploy or consume production Secrets',()=>{const workflow=fs.readFileSync(path.join(root,'.github/workflows/client-task-sharing-validation.yml'),'utf8');assert.match(workflow,/contents: read/);assert.match(workflow,/branches: \[fix\/client-portal-shared-details-20261119\]/);assert.doesNotMatch(workflow,/secrets\.|id-token:\s*write|vercel\s+(deploy|build)|supabase\s+link/i);assert.equal(JSON.parse(fs.readFileSync(path.join(root,'vercel.json'),'utf8')).git.deploymentEnabled,false);});

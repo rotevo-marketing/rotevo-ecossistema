@@ -54,11 +54,4 @@ export async function resolveAssets(value:Identity,ids:string[],download=false){
  for(const row of rows.data){if(!await mayReadAsset(value,row as Asset))return null;const url=await signedUrl(value.db as never,(row.storage_backend==="r2"?"r2":"supabase") as MediaBackend,row.storage_path,download?300:3600,download?row.original_name:undefined);if(!url)return null;links[row.id]=url;}
  return links;
 }
-export function fileSignature(bytes:Uint8Array,mime:string){
- if(mime==="image/png")return [137,80,78,71,13,10,26,10].every((v,i)=>bytes[i]===v);
- if(mime==="image/jpeg")return bytes[0]===255&&bytes[1]===216&&bytes[2]===255;
- if(mime==="image/webp")return String.fromCharCode(...bytes.slice(0,4))==="RIFF"&&String.fromCharCode(...bytes.slice(8,12))==="WEBP";
- if(mime==="video/mp4")return String.fromCharCode(...bytes.slice(4,8))==="ftyp";
- if(mime==="video/webm")return [0x1A,0x45,0xDF,0xA3].every((v,i)=>bytes[i]===v);
- return mime==="application/pdf"&&String.fromCharCode(...bytes.slice(0,5))==="%PDF-";
-}
+export {fileSignature} from "../media/signature";

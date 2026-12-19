@@ -1,5 +1,6 @@
 "use client";
 import {useState} from "react";
+import {uploadMedia} from "@/lib/media/clientUpload";
 import {supabase} from "@/lib/supabase";
 import {MEDIA_LIMITS,readMedia,type EditorialMedia,type MediaSlide} from "@/lib/editorial/media";
 import {externalLink,externalLinkLabel,formatTier} from "@/lib/media/policy";
@@ -23,9 +24,7 @@ export default function EditorialMediaEditor({projectId,format,value,onChange,di
    const next=[...media.slides];
    for(const file of Array.from(files)){
     if(next.length>=MEDIA_LIMITS.slides)throw Error("Limite de "+MEDIA_LIMITS.slides+" itens por conteúdo.");
-    const form=new FormData();form.set("file",file);form.set("purpose","planning");form.set("projectId",projectId);
-    const res=await fetch("/api/assets",{method:"POST",headers:{Authorization:"Bearer "+token},body:form});const data=await res.json().catch(()=>null);
-    if(!res.ok||typeof data?.id!=="string")throw Error(data?.error??"Não foi possível enviar o arquivo.");
+    const data=await uploadMedia(file,{purpose:"planning",projectId},token);
     next.push({id:"s"+Date.now().toString(36)+next.length,kind:file.type.startsWith("video/")?"video":"image",asset:"asset://"+data.id});
    }
    commit(next);

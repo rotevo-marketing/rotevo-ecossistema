@@ -13,6 +13,7 @@ const modules={
  "../planning/richContent":{assetReferences:d=>Array.isArray(d)?d.flatMap(x=>x.documentId?[x.documentId]:[]):d?.publishedAssetIds??[]},
  "../security/projectForClient":{projectForClient:p=>({data:{editorialCalendar:(p.data?.editorialMediaIds??[]).map(documentId=>({documentId}))}})},
  "../security/projectForPresentation":{projectForPresentation:p=>p.data?.released?{data:{publishedAssetIds:p.data.publishedAssetIds??[]}}:null},
+ "../media/storage":{signedUrl:async(db,backend,path,ttl,name)=>{const r=await db.storage.from("rotevo-private").createSignedUrl(path,ttl,name?{download:name}:undefined);return r.error||!r.data?.signedUrl?null:r.data.signedUrl}},
  "./model":{workspaceForClient:data=>data}
 };
 const m={exports:{}};

@@ -2,8 +2,10 @@
 // nada aqui cria fluxo, aprovacao ou data propria. Os arquivos ficam no armazenamento
 // privado ja usado pela plataforma e sao referenciados por asset://<uuid>; as URLs
 // assinadas sao emitidas sob demanda por /api/assets/resolve (autorizacao por projeto/cliente).
-export type MediaKind="image"|"video";
-export type MediaSlide={id:string;kind:MediaKind;asset:string;alt?:string;poster?:string};
+import {externalLink} from "../media/policy.ts";
+export type MediaKind="image"|"video"|"link";
+/** image/video: arquivo leve no armazenamento privado (asset). link: referencia externa (Drive/YouTube), nunca copiada. */
+export type MediaSlide={id:string;kind:MediaKind;asset?:string;url?:string;title?:string;alt?:string;poster?:string};
 export type EditorialMedia={slides:MediaSlide[];coverId?:string;transcript?:string};
 export const MEDIA_LIMITS={slides:10,alt:300,transcript:4000,id:40} as const;
 const ASSET=/^asset:\/\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -17,7 +19,13 @@ export function validateMedia(value:unknown):EditorialMedia|undefined|null{
  const ids=new Set<string>(),slides:MediaSlide[]=[];
  for(const raw of value.slides){
   if(!isObject(raw)||typeof raw.id!=="string"||!SLIDE_ID.test(raw.id)||ids.has(raw.id))return null;
-  if(raw.kind!=="image"&&raw.kind!=="video")return null;
+  if(raw.kind!=="image"&&raw.kind!=="video"&&raw.kind!=="link")return null;
+  if(raw.kind==="link"){
+   const url=externalLink(raw.url);if(!url||raw.asset!==undefined||raw.poster!==undefined)return null;
+   if(raw.title!==undefined&&(typeof raw.title!=="string"||raw.title.length>MEDIA_LIMITS.alt))return null;
+   if(raw.alt!==undefined&&(typeof raw.alt!=="string"||raw.alt.length>MEDIA_LIMITS.alt))return null;
+   ids.add(raw.id);slides.push({id:raw.id,kind:"link",url,...(raw.title?{title:raw.title}:{}),...(raw.alt?{alt:raw.alt as string}:{})});continue;
+  }
   if(typeof raw.asset!=="string"||!ASSET.test(raw.asset))return null;
   if(raw.alt!==undefined&&(typeof raw.alt!=="string"||raw.alt.length>MEDIA_LIMITS.alt))return null;
   if(raw.poster!==undefined&&(typeof raw.poster!=="string"||!ASSET.test(raw.poster)))return null;
@@ -32,7 +40,7 @@ export function validateMedia(value:unknown):EditorialMedia|undefined|null{
 export function readMedia(value:unknown):EditorialMedia|undefined{const m=validateMedia(value);return m&&m.slides.length?m:undefined;}
 export function mediaAssetIds(media:EditorialMedia|undefined):string[]{
  if(!media)return [];
- return [...new Set(media.slides.flatMap(s=>[s.asset,...(s.poster?[s.poster]:[])]).map(a=>a.slice(8)))];
+ return [...new Set(media.slides.flatMap(s=>[...(s.asset?[s.asset]:[]),...(s.poster?[s.poster]:[])]).map(a=>a.slice(8)))];
 }
 
 export type PreviewKind="static"|"carousel"|"reel"|"story"|"video"|"other";

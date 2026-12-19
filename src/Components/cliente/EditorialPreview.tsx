@@ -3,6 +3,7 @@ import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import {RotevoTablerIcon} from "@/Components/RotevoTablerIcon";
 import {request} from "@/lib/operations/api";
 import {mediaAssetIds,previewSpec,readMedia,type EditorialMedia} from "@/lib/editorial/media";
+import {externalLinkLabel} from "@/lib/media/policy";
 
 type Props={channel?:string;format?:string;title:string;caption?:string;version?:string;media?:unknown;variant?:"detail"|"feed"};
 const kindLabel:Record<string,string>={static:"Publicação estática",carousel:"Carrossel",reel:"Reel",story:"Story",video:"Vídeo",other:"Prévia"};
@@ -55,6 +56,12 @@ export default function EditorialPreview({channel,format,title,caption,version,m
     onTouchEnd={e=>{if(!multi||touch.current===null)return;const dx=(e.changedTouches[0]?.clientX??touch.current)-touch.current;touch.current=null;if(Math.abs(dx)>40)go(dx<0?1:-1);}}>
     {!total&&<div className="flex h-full items-center justify-center p-4 text-center text-xs text-[#C7D2E6]">{state==="loading"?"Carregando mídia…":"Nenhuma mídia anexada a esta versão."}</div>}
     {slides.map((slide,i)=>i!==index?null:<div key={slide.id} className="absolute inset-0" aria-roledescription={multi?"slide":undefined} aria-label={multi?"Slide "+(i+1)+" de "+total:undefined}>
+     {slide.kind==="link"&&slide.url&&<div className="flex h-full flex-col items-center justify-center gap-3 bg-[#0B142A] p-5 text-center text-white">
+      <RotevoTablerIcon name="link" size={32} stroke={1.6}/>
+      <p className="text-sm font-semibold">{slide.title||"Material em "+externalLinkLabel(slide.url)}</p>
+      <p className="text-[11px] text-[#C7D2E6]">O arquivo fica em {externalLinkLabel(slide.url)} e não é copiado para a Rotevo. Aprovação, comentários e ajustes continuam aqui, nesta versão.</p>
+      <a href={slide.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className="inline-flex min-h-10 items-center rounded-lg bg-[#0073EA] px-4 text-xs font-semibold text-white hover:bg-[#0060B9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7DB8FF]">Abrir material<span className="sr-only"> (abre em nova aba)</span></a>
+     </div>}
      {slide.kind==="image"&&near(i)&&(url(slide.asset)?/* eslint-disable-next-line @next/next/no-img-element */<img src={url(slide.asset)} alt={slide.alt??("Arte "+(i+1)+" de "+title)} className="h-full w-full object-cover" loading="lazy" decoding="async" referrerPolicy="no-referrer"/>:<div className="flex h-full items-center justify-center text-xs text-[#C7D2E6]">{state==="error"?"Mídia indisponível.":"Carregando…"}</div>)}
      {slide.kind==="video"&&(playing===slide.id&&url(slide.asset)
       ?<video src={url(slide.asset)} poster={url(slide.poster)} controls autoPlay playsInline preload="metadata" aria-label={slide.alt??("Vídeo de "+title)} className="h-full w-full bg-black object-contain"/>

@@ -1,5 +1,6 @@
 import {recordTaskPrivacy} from "@/lib/security/clientTaskPolicy";
 import {mediaAssetIds,validateMedia} from "@/lib/editorial/media";
+import {formatTier} from "@/lib/media/policy";
 import {validPlanningStages} from "@/lib/planning/stages";
 import {validCompanyAnalysisTransition} from "@/lib/planning/companyAnalysis";
 import {validBusinessModelTransition} from "@/lib/planning/businessModel";
@@ -180,6 +181,8 @@ const previousStages=(existing.data as Record<string,unknown>|null)?.planningSta
    }
    if(item.media!==undefined){
     const media=validateMedia(item.media);if(media===null)return fail(400);
+    // Formatos pesados (video longo, live, podcast) so aceitam referencia externa; arquivo de video nao e copiado para a Rotevo.
+    if(media&&formatTier(typeof item.format==="string"?item.format:undefined)==="heavy"&&media.slides.some(s=>s.kind==="video"))return fail(400);
     const mediaIds=mediaAssetIds(media);
     if(mediaIds.length){
      const owned=await admin.from("project_assets").select("id").eq("project_id",b.projectId).eq("purpose","planning").in("id",mediaIds);

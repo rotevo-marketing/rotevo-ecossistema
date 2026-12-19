@@ -3,6 +3,7 @@ import {administrator,authorizeProject,type Identity} from "./server";
 import {assetReferences} from "../planning/richContent";
 import {projectForPresentation} from "../security/projectForPresentation";
 import {projectForClient} from "../security/projectForClient";
+import {signedUrl,type MediaBackend} from "../media/storage";
 import {workspaceForClient} from "./model";
 export type Asset={id:string;client_id:string|null;project_id:string|null;invoice_id:string|null;owner_user_id:string;purpose:"planning"|"contract"|"invoice"|"receipt"|"avatar";storage_path:string;original_name:string;visible_to_client:boolean};
 export function financeWriter(value:Identity){return !!value.member?.active&&["strategist","staff"].includes(value.profile.role)&&["admin","finance"].includes(value.member.role);}
@@ -47,10 +48,10 @@ export async function mayReadAsset(value:Identity,asset:Asset):Promise<boolean>{
 }
 export async function resolveAssets(value:Identity,ids:string[],download=false){
  if(!ids.length)return {};
- const rows=await value.db.from("project_assets").select("id,client_id,project_id,invoice_id,owner_user_id,purpose,storage_path,original_name,visible_to_client").in("id",ids);
+ const rows=await value.db.from("project_assets").select("id,client_id,project_id,invoice_id,owner_user_id,purpose,storage_path,original_name,visible_to_client,storage_backend").in("id",ids);
  if(rows.error||rows.data?.length!==ids.length)return null;
  const links:Record<string,string>={};
- for(const row of rows.data){if(!await mayReadAsset(value,row as Asset))return null;const signed=await value.db.storage.from("rotevo-private").createSignedUrl(row.storage_path,download?300:3600,download?{download:row.original_name}:undefined);if(signed.error||!signed.data?.signedUrl)return null;links[row.id]=signed.data.signedUrl;}
+ for(const row of rows.data){if(!await mayReadAsset(value,row as Asset))return null;const url=await signedUrl(value.db as never,(row.storage_backend==="r2"?"r2":"supabase") as MediaBackend,row.storage_path,download?300:3600,download?row.original_name:undefined);if(!url)return null;links[row.id]=url;}
  return links;
 }
 export function fileSignature(bytes:Uint8Array,mime:string){

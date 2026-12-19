@@ -1,5 +1,5 @@
 import {projectClientTask} from "./clientTaskPolicy.ts";
-import {readMedia} from "../editorial/media";
+import {readMedia} from "../editorial/media.ts";
 import {safeLink,projectModules,type PortalModule} from "../operations/model.ts";
 // Deliberately allowlisted response, never spread the original project JSON.
 type RecordObject = Record<string, unknown>;

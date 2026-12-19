@@ -18,7 +18,7 @@ import EditorialApprovalsPanel from "@/Components/admin/EditorialApprovalsPanel"
 import type {ExecutionItem} from "@/Components/cliente/ProjectTimeline";
 import {OperationalRecordLayout,OperationalActivities,OperationalSection,SubtaskCreation,UnifiedSubtaskList} from "@/Components/shared/OperationalWorkspace";
 import ProjectConversation from "@/Components/shared/ProjectConversation";
-import EditorialCalendar,{type EditorialItem,type EditorialProject,editorialStatuses} from "@/Components/cliente/EditorialCalendar";
+import EditorialCalendar,{type EditorialItem,type EditorialProject,editorialStatuses,editorialStatusLabel} from "@/Components/cliente/EditorialCalendar";
 type Client={id:string;name:string;slug:string;cover_image_url?:string|null};
 type Project=Omit<EditorialProject,"data"> & {updated_at:string;clients:Client|Client[]|null;data:{editorialCalendar?:EditorialItem[];executionTimeline?:ExecutionItem[]}|null};
 const blank:EditorialItem={id:"",title:"",channel:"Instagram",format:"Reels",publishDate:"",caption:"",driveUrl:"",version:"01",status:"idea",visibleToClient:false};
@@ -67,7 +67,7 @@ export default function EditorialManager({projects,onChanged,notificationTarget,
  function displayStatus(item:EditorialItem){
   const decision=decisions.find(x=>x.content_id===item.id&&x.content_version===(item.version??""));
   const idea=ideaDecisions.find(x=>x.content_id===item.id&&x.content_version===(item.version??""));
-  return decision?editorialStatuses[decision.decision]:item.status==="idea_pending"&&idea?.decision==="approved"?"Ideia aprovada":item.status==="idea_pending"&&idea?.decision==="changes_requested"?"Ajustes solicitados na ideia":editorialStatuses[item.status]??item.status;
+  return decision?editorialStatuses[decision.decision]:item.status==="idea_pending"&&idea?.decision==="approved"?"Ideia aprovada":item.status==="idea_pending"&&idea?.decision==="changes_requested"?"Ajustes solicitados na ideia":editorialStatusLabel(item.status);
  }
 
  async function persist(next:EditorialItem[],target=project,focus:boolean|"draft"=true){

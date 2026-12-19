@@ -1,5 +1,8 @@
 "use client";
 import {UnreadConversationBadge,hasConversationFocus} from "@/Components/shared/UnreadConversations";
+import type {EditorialMedia} from "@/lib/editorial/media";
+import EditorialPreview from "@/Components/cliente/EditorialPreview";
+import {previewSpec,readMedia} from "@/lib/editorial/media";
 
 import {operationalOrange} from "@/lib/operations/taskPriority";
 import {OperationalRecordLayout,OperationalViewSwitcher} from "@/Components/shared/OperationalWorkspace";
@@ -20,7 +23,7 @@ import {TaskStatusCell,TaskPriorityCell} from "@/Components/shared/TaskCenterCel
 import {TaskOwnerAvatar,ProjectClientAvatar} from "@/Components/admin/TaskGridCells";
 import ProjectConversation from "@/Components/shared/ProjectConversation";
 import type {PreparedClientAction} from "@/lib/workflow/clientActionsContract";
-export type EditorialItem={preparedClientAction?:PreparedClientAction;id:string;title:string;channel:string;format:string;publishDate:string;deadlineDate?:string;caption?:string;driveUrl?:string;version?:string;status:"idea"|"idea_pending"|"idea_changes"|"idea_approved"|"production"|"recording"|"review"|"awaiting_client"|"changes_requested"|"approved"|"scheduled"|"published";visibleToClient?:boolean;reviewNotes?:string;archivedAt?:string;deletedAt?:string;owner?:string;ownerUserId?:string;ownerAvatarUrl?:string;priority?:"low"|"normal"|"high"|"urgent";relatedTaskId?:string;ideaSummary?:string;objective?:string;audience?:string;funnelStage?:string;keyMessage?:string;cta?:string;briefUrl?:string;references?:{url:string;note:string}[]};
+export type EditorialItem={preparedClientAction?:PreparedClientAction;id:string;title:string;channel:string;format:string;publishDate:string;deadlineDate?:string;caption?:string;driveUrl?:string;version?:string;status:"idea"|"idea_pending"|"idea_changes"|"idea_approved"|"production"|"recording"|"review"|"awaiting_client"|"changes_requested"|"approved"|"scheduled"|"published";visibleToClient?:boolean;reviewNotes?:string;archivedAt?:string;deletedAt?:string;owner?:string;ownerUserId?:string;ownerAvatarUrl?:string;priority?:"low"|"normal"|"high"|"urgent";relatedTaskId?:string;ideaSummary?:string;objective?:string;audience?:string;funnelStage?:string;keyMessage?:string;cta?:string;briefUrl?:string;references?:{url:string;note:string}[];media?:EditorialMedia};
 export type EditorialProject={id:string;title:string;clientAvatarUrl?:string|null;clients?:{id?:string;name:string}|{id?:string;name:string}[]|null;data:{editorialCalendar?:EditorialItem[]}|null};
 export const editorialStatuses:Record<EditorialItem["status"],string>={idea:"Ideia",idea_pending:"Ideia",idea_changes:"Ajustes na ideia",idea_approved:"Ideia aprovada",production:"Em produção",recording:"Em gravação",review:"Revisão interna",awaiting_client:"Aguardando aprovação",changes_requested:"Ajustes solicitados",approved:"Aprovado",scheduled:"Agendado",published:"Publicado"};
 const editorialStatusColors:Record<EditorialItem["status"],string>={idea:"#8994A7",idea_pending:"#8994A7",idea_changes:operationalOrange,idea_approved:"#208452",production:"#557FD3",recording:"#537BC7",review:"#0073EA",awaiting_client:operationalOrange,changes_requested:operationalOrange,approved:"#208452",scheduled:"#447FC4",published:"#208452"};
@@ -242,6 +245,7 @@ export default function EditorialCalendar({projects,clientView=false,onNew,onEdi
     {(active.objective||active.audience||active.funnelStage||active.keyMessage||active.cta)&&<ContentDetailText title="Direcionamento estratégico">
      {active.objective&&<p ><strong>Objetivo:</strong> {active.objective}</p>}{active.audience&&<p ><strong>Público:</strong> {active.audience}</p>}{active.funnelStage&&<p ><strong>Etapa do funil:</strong> {active.funnelStage}</p>}{active.keyMessage&&<p ><strong>Mensagem:</strong> {active.keyMessage}</p>}{active.cta&&<p ><strong>CTA:</strong> {active.cta}</p>}
     </ContentDetailText>}
+    {(!!readMedia(active.media)||previewSpec(active.channel,active.format).kind!=="other")&&<EditorialPreview key={active.projectId+":"+active.id+":"+(active.version??"")} channel={active.channel} format={active.format} title={active.title} caption={active.caption} version={active.version} media={active.media}/>}
     <ContentDetailText title="Legenda">{active.caption||"Nenhuma legenda cadastrada."}</ContentDetailText>
     <ContentDetailMaterials briefUrl={active.briefUrl} driveUrl={active.driveUrl} references={active.references} safeLink={safe}/>
     {!clientView&&onEdit&&contentScope==="active"&&<button type="button" onClick={()=>{onEdit(active.projectId,active);setSelected(null);}} className="rv-ds-action mt-5 cursor-pointer rounded-lg bg-[#0073EA] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#0060B9]">Editar conteúdo e situação</button>}

@@ -6,7 +6,7 @@ export async function POST(request:Request){
  if(Number(request.headers.get("content-length"))>4500000)return failure(413,"Arquivo muito grande.");
  let form:FormData;try{form=await request.formData();}catch{return failure(400);}
  const file=form.get("file"),purpose=form.get("purpose");if(!(file instanceof File)||typeof purpose!=="string"||!["planning","contract","invoice","receipt","avatar"].includes(purpose))return failure(400);
- if(!["image/png","image/jpeg","image/webp","application/pdf"].includes(file.type)||file.size<1||file.size>4*1024*1024||purpose==="avatar"&&file.type==="application/pdf"||purpose==="planning"&&file.type==="application/pdf")return failure(400,"Use imagens PNG, JPG, WebP até 4 MB ou documentos PDF até 4 MB.");
+ if(!["image/png","image/jpeg","image/webp","application/pdf","video/mp4","video/webm"].includes(file.type)||file.type.startsWith("video/")&&purpose!=="planning"||file.size<1||file.size>4*1024*1024||purpose==="avatar"&&file.type==="application/pdf"||purpose==="planning"&&file.type==="application/pdf")return failure(400,"Use imagens PNG, JPG, WebP até 4 MB ou documentos PDF até 4 MB.");
  let clientId:string|null=null,projectId:string|null=null,invoiceId:string|null=null;
  if(purpose==="planning"){
   const id=form.get("projectId");if(!uuid(id)||!await authorizeProject(a.identity,id,true))return failure(403);
@@ -20,7 +20,7 @@ export async function POST(request:Request){
   }
  }
  const bytes=new Uint8Array(await file.arrayBuffer());if(!fileSignature(bytes,file.type))return failure(400,"O conteúdo do arquivo não corresponde ao formato informado.");
- const id=crypto.randomUUID(),extension={"image/png":"png","image/jpeg":"jpg","image/webp":"webp","application/pdf":"pdf"}[file.type];
+ const id=crypto.randomUUID(),extension={"image/png":"png","image/jpeg":"jpg","image/webp":"webp","application/pdf":"pdf","video/mp4":"mp4","video/webm":"webm"}[file.type];
  const storagePath=(clientId??a.identity.userId)+"/"+(projectId??purpose)+"/"+id+"."+extension;
  const uploaded=await a.identity.db.storage.from("rotevo-private").upload(storagePath,bytes,{contentType:file.type,upsert:false});if(uploaded.error)return failure(503,"Não foi possível armazenar o arquivo privado.");
  const name=file.name.replace(/[^\p{L}\p{N} ._()-]/gu,"_").slice(0,180)||("arquivo."+extension);

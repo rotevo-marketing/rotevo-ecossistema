@@ -1,5 +1,6 @@
 "use client";
 import {operationalOrange} from "@/lib/operations/taskPriority";
+import EditorialMediaEditor from "@/Components/admin/EditorialMediaEditor";
 import {useEffect,useMemo,useRef,useState} from "react";
 import type {PreparedClientAction} from "@/lib/workflow/clientActionsContract";
 import {useUnsavedChanges} from "@/hooks/useUnsavedChanges";
@@ -129,9 +130,10 @@ export default function EditorialManager({projects,onChanged,notificationTarget,
   const decided=decisions.some(row=>row.content_id===editing.id&&row.content_version===(editing.version??""));
   const materialFields=["title","channel","format","publishDate","deadlineDate","caption","driveUrl","briefUrl","ideaSummary","objective","audience","funnelStage","keyMessage","cta","relatedTaskId"] as const;
    const referencesChanged=JSON.stringify(original?.references??[])!==JSON.stringify(refs.map(ref=>({url:ref.url.trim(),note:ref.note.trim()})));
+   const mediaChanged=JSON.stringify(original?.media??null)!==JSON.stringify(editing.media??null);
   const ideaDecided=ideaDecisions.some(row=>row.content_id===editing.id&&row.content_version===(editing.version??""));
   if(original&&ideaDecided&&original.version===editing.version&&(referencesChanged||(["title","channel","format","ideaSummary","objective","audience","funnelStage","keyMessage","cta","briefUrl"] as const).some(field=>(original[field]??"")!==(editing[field]??"")))){setError("Esta ideia já recebeu uma decisão do cliente. Crie uma nova versão antes de alterar título, canal ou formato.");return;}
-  if(original&&decided&&original.version===editing.version&&(referencesChanged||materialFields.some(field=>(original[field]??"")!==(editing[field]??"")))){
+  if(original&&decided&&original.version===editing.version&&(referencesChanged||mediaChanged||materialFields.some(field=>(original[field]??"")!==(editing[field]??"")))){
    setError("Esta versão já recebeu uma decisão do cliente. Informe um novo número de versão antes de alterar o material.");
    return;
   }
@@ -226,6 +228,7 @@ export default function EditorialManager({projects,onChanged,notificationTarget,
      <label className="text-xs font-medium">Link do material da publicação<input type="url" value={editing.driveUrl??""} onChange={e=>setEditing({...editing,driveUrl:e.target.value})} placeholder="https://drive.google.com/..." className="mt-1 block w-full rounded-lg border px-3 py-2.5 text-sm"/></label>
      {baseline?.id&&<ContentDetailMaterials briefUrl={baseline.briefUrl} driveUrl={baseline.driveUrl} references={baseline.references} safeLink={url=>url&&safe(url)?url:null}/> }
      <label className="text-xs font-medium sm:col-span-2">Legenda<textarea rows={3} value={editing.caption??""} onChange={e=>setEditing({...editing,caption:e.target.value})} className="mt-1 block w-full rounded-lg border px-3 py-2.5 text-sm"/></label>
+     <div className="text-xs font-medium sm:col-span-2">Mídia da prévia<div className="mt-1"><EditorialMediaEditor projectId={projectId} value={editing.media} disabled={saving||assignmentSaving} onChange={media=>setEditing({...editing,media})}/></div></div>
      <label className="text-xs font-medium sm:col-span-2">Observações de revisão<textarea rows={2} value={editing.reviewNotes??""} onChange={e=>setEditing({...editing,reviewNotes:e.target.value})} className="mt-1 block w-full rounded-lg border px-3 py-2.5 text-sm"/></label>
     </div></OperationalSection><OperationalSection title="Produção e tarefa relacionada">      <label className="text-xs font-medium">Tarefa relacionada<select value={editing.relatedTaskId??""} onChange={e=>setEditing({...editing,relatedTaskId:e.target.value||undefined})} className="mt-1 block w-full rounded-lg border px-3 py-2.5 text-sm"><option value="">Nenhuma tarefa vinculada</option>{(project.data?.executionTimeline??[]).map(task=><option key={task.id} value={task.id}>{task.title}</option>)}</select><span className="mt-1 block text-[11px] text-[#697386]">Permite consultar a decisão do cliente na Central de Tarefas. Não conclui a tarefa automaticamente.</span></label></OperationalSection></fieldset>
     <OperationalSection title="Compartilhamento" expanded>{sharingControl}</OperationalSection>

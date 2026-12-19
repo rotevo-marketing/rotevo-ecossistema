@@ -1,0 +1,52 @@
+"use client";
+import {useState} from "react";
+import {supabase} from "@/lib/supabase";
+import {MEDIA_LIMITS,readMedia,type EditorialMedia,type MediaSlide} from "@/lib/editorial/media";
+
+const accept="image/png,image/jpeg,image/webp,video/mp4,video/webm";
+/** Anexa ativos privados (mesmo armazenamento e mesma autorizacao do restante da plataforma) ao item editorial. */
+export default function EditorialMediaEditor({projectId,value,onChange,disabled=false}:{projectId:string;value:unknown;onChange:(media:EditorialMedia|undefined)=>void;disabled?:boolean}){
+ const media=readMedia(value)??{slides:[]};
+ const [busy,setBusy]=useState(false),[error,setError]=useState("");
+ const commit=(slides:MediaSlide[],coverId=media.coverId,transcript=media.transcript)=>{
+  const cover=slides.some(s=>s.id===coverId)?coverId:undefined;
+  onChange(slides.length?{slides,...(cover?{coverId:cover}:{}),...(transcript?{transcript}:{})}:undefined);
+ };
+ async function upload(files:FileList|null){
+  if(!files?.length)return;setBusy(true);setError("");
+  try{
+   const session=await supabase.auth.getSession();const token=session.data.session?.access_token;if(!token)throw Error("Sessão expirada. Entre novamente.");
+   const next=[...media.slides];
+   for(const file of Array.from(files)){
+    if(next.length>=MEDIA_LIMITS.slides)throw Error("Limite de "+MEDIA_LIMITS.slides+" itens por conteúdo.");
+    const form=new FormData();form.set("file",file);form.set("purpose","planning");form.set("projectId",projectId);
+    const res=await fetch("/api/assets",{method:"POST",headers:{Authorization:"Bearer "+token},body:form});const data=await res.json().catch(()=>null);
+    if(!res.ok||typeof data?.id!=="string")throw Error(data?.error??"Não foi possível enviar o arquivo.");
+    next.push({id:"s"+Date.now().toString(36)+next.length,kind:file.type.startsWith("video/")?"video":"image",asset:"asset://"+data.id});
+   }
+   commit(next);
+  }catch(e){setError(e instanceof Error?e.message:"Não foi possível enviar o arquivo.");}
+  finally{setBusy(false);}
+ }
+ const move=(i:number,d:number)=>{const j=i+d;if(j<0||j>=media.slides.length)return;const s=[...media.slides];[s[i],s[j]]=[s[j],s[i]];commit(s);};
+ return <div className="text-xs">
+  <p className="text-[11px] text-[#586274]">Imagens PNG, JPG ou WebP e vídeos MP4 ou WebM de até 4 MB por arquivo. Arquivos maiores aguardam o destino de objetos homologado. A ordem abaixo é a ordem do carrossel.</p>
+  <ol className="mt-2 space-y-2">
+   {media.slides.map((s,i)=><li key={s.id} className="rounded-lg border border-[#E3E7F0] bg-white p-2">
+    <div className="flex flex-wrap items-center gap-2"><span className="font-semibold">{i+1}. {s.kind==="video"?"Vídeo":"Imagem"}</span>
+     {media.coverId===s.id&&<span className="rounded bg-[#E5F1FF] px-1.5 py-0.5 text-[11px] font-semibold text-[#0060B9]">Capa</span>}
+     <span className="ml-auto flex gap-1">
+      <button type="button" disabled={disabled||i===0} onClick={()=>move(i,-1)} aria-label={"Mover item "+(i+1)+" para antes"} className="min-h-8 min-w-8 cursor-pointer rounded border border-[#E3E7F0] disabled:opacity-40">↑</button>
+      <button type="button" disabled={disabled||i===media.slides.length-1} onClick={()=>move(i,1)} aria-label={"Mover item "+(i+1)+" para depois"} className="min-h-8 min-w-8 cursor-pointer rounded border border-[#E3E7F0] disabled:opacity-40">↓</button>
+      <button type="button" disabled={disabled||media.coverId===s.id} onClick={()=>commit(media.slides,s.id)} className="min-h-8 cursor-pointer rounded border border-[#E3E7F0] px-2 disabled:opacity-40">Definir capa</button>
+      <button type="button" disabled={disabled} onClick={()=>commit(media.slides.filter(x=>x.id!==s.id))} aria-label={"Remover item "+(i+1)} className="min-h-8 cursor-pointer rounded border border-[#E3E7F0] px-2 text-[#A83E3E]">Remover</button>
+     </span></div>
+    <label className="mt-2 block">Texto alternativo<input value={s.alt??""} maxLength={MEDIA_LIMITS.alt} disabled={disabled} onChange={e=>commit(media.slides.map(x=>x.id===s.id?{...x,alt:e.target.value||undefined}:x))} className="mt-1 block w-full rounded-lg border px-3 py-2 text-sm"/></label>
+   </li>)}
+  </ol>
+  <label className="mt-3 inline-flex min-h-9 cursor-pointer items-center rounded-lg border border-[#B8D7F8] bg-white px-3 text-xs font-semibold text-[#0060B9] focus-within:ring-2 focus-within:ring-[#0073EA]">{busy?"Enviando…":"Anexar imagem ou vídeo"}
+   <input type="file" multiple accept={accept} disabled={busy||disabled||media.slides.length>=MEDIA_LIMITS.slides} className="sr-only" aria-label="Anexar imagem ou vídeo ao conteúdo" onChange={e=>{const input=e.currentTarget;void upload(input.files).finally(()=>{input.value="";});}}/></label>
+  {media.slides.some(s=>s.kind==="video")&&<label className="mt-3 block">Transcrição ou legenda do vídeo (opcional)<textarea rows={3} maxLength={MEDIA_LIMITS.transcript} disabled={disabled} value={media.transcript??""} onChange={e=>commit(media.slides,media.coverId,e.target.value||undefined)} className="mt-1 block w-full rounded-lg border px-3 py-2 text-sm"/></label>}
+  {error&&<p role="alert" className="mt-2 text-[#A83E3E]">{error}</p>}
+ </div>;
+}

@@ -1,4 +1,5 @@
 import {projectClientTask} from "./clientTaskPolicy.ts";
+import {readMedia} from "../editorial/media";
 import {safeLink,projectModules,type PortalModule} from "../operations/model.ts";
 // Deliberately allowlisted response, never spread the original project JSON.
 type RecordObject = Record<string, unknown>;
@@ -72,7 +73,7 @@ export function projectForClient(project:PrivateProjectRow,allowedModules?:reado
       }).slice(0,15):[],
       executionTimeline:modules.includes("execution")&&Array.isArray(data.executionTimeline)?data.executionTimeline.flatMap(value=>{const row=object(value);if(row?.kind!=="task")return publishedArray([value],["phase","status","kind","startDate","dueDate","description","priority","owner"],true);const task=projectClientTask(value);return task?[task]:[];}):[],
       editorialCalendar:publishedArray(modules.includes("content")?data.editorialCalendar:[],
-        ["channel","format","publishDate","deadlineDate","caption","version","status","owner","priority","ideaSummary","objective","audience","funnelStage","keyMessage","cta","briefUrl","references"],true),
+        ["channel","format","publishDate","deadlineDate","caption","version","status","owner","priority","ideaSummary","objective","audience","funnelStage","keyMessage","cta","briefUrl","references","media"],true).map(item=>{const media=readMedia((item as Record<string,unknown>).media);const next={...item} as Record<string,unknown>;if(media)next.media=media;else delete next.media;return next;}),
       operationalAgenda:publishedArray(modules.includes("meetings")?data.operationalAgenda:[],["kind","date","time","status","notes","modality","location","duration","minutes","meetingUrl","materialUrl"]),
       marketingCampaigns:Array.isArray(data.marketingCampaigns)&&modules.includes("campaigns")?data.marketingCampaigns.flatMap(value=>{
         const c=object(value);if(!c||c.visibleToClient!==true||typeof c.id!=="string"||typeof c.title!=="string")return [];

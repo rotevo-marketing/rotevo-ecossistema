@@ -1,4 +1,5 @@
 import {recordTaskPrivacy} from "@/lib/security/clientTaskPolicy";
+import {mediaAssetIds,validateMedia} from "@/lib/editorial/media";
 import {validPlanningStages} from "@/lib/planning/stages";
 import {validCompanyAnalysisTransition} from "@/lib/planning/companyAnalysis";
 import {validBusinessModelTransition} from "@/lib/planning/businessModel";
@@ -112,6 +113,7 @@ const previousStages=(existing.data as Record<string,unknown>|null)?.planningSta
  const materialFields=["title","channel","format","publishDate","deadlineDate","caption","driveUrl","briefUrl","ideaSummary","objective","audience","funnelStage","keyMessage","cta"];
  const ideaFields=["title","channel","format","ideaSummary","objective","audience","funnelStage","keyMessage","cta","briefUrl"];
  const referencesChanged=(before:Record<string,unknown>,after:Record<string,unknown>)=>JSON.stringify(before.references??[])!==JSON.stringify(after.references??[]);
+ const mediaChanged=(before:Record<string,unknown>,after:Record<string,unknown>)=>JSON.stringify(before.media??null)!==JSON.stringify(after.media??null);
  const changedIdeaVersions=new Map<string,string>();
  const changedEditorialVersions=new Map<string,string>();
  for(const entry of newEditorial){
@@ -120,7 +122,7 @@ const previousStages=(existing.data as Record<string,unknown>|null)?.planningSta
   if(typeof item.id!=="string")continue;
   const before=oldEditorialById.get(item.id);
   if(!before||String(before.version??"")!==String(item.version??""))continue;
-  if(referencesChanged(before,item)||materialFields.some(field=>(before[field]??"")!==(item[field]??""))){
+  if(referencesChanged(before,item)||mediaChanged(before,item)||materialFields.some(field=>(before[field]??"")!==(item[field]??""))){
    changedEditorialVersions.set(item.id,String(item.version??""));
   }
   if(referencesChanged(before,item)||ideaFields.some(field=>(before[field]??"")!==(item[field]??""))){
@@ -174,6 +176,15 @@ const previousStages=(existing.data as Record<string,unknown>|null)?.planningSta
      const entry=ref as Record<string,unknown>;
      if(typeof entry.url!=="string"||entry.url.length>2048||typeof entry.note!=="string"||entry.note.length>400)return fail(400);
      try{const u=new URL(entry.url);if(u.protocol!=="https:"||u.username||u.password)return fail(400);}catch{return fail(400);}
+    }
+   }
+   if(item.media!==undefined){
+    const media=validateMedia(item.media);if(media===null)return fail(400);
+    const mediaIds=mediaAssetIds(media);
+    if(mediaIds.length){
+     const owned=await admin.from("project_assets").select("id").eq("project_id",b.projectId).eq("purpose","planning").in("id",mediaIds);
+     if(owned.error)return fail(503);
+     if((owned.data?.length??0)!==mediaIds.length)return fail(400);
     }
    }
    for(const key of ["briefUrl","driveUrl"]){

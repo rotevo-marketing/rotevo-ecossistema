@@ -321,7 +321,7 @@ function AcessoClienteContent() {
                     />
                     <CopyButton value={password} label="Copiar senha" />
                   </div>
-                  <p className="mt-1.5 text-xs text-slate-400">
+                  <p className="mt-1.5 text-xs text-slate-600">
                     Senha temporária gerada automaticamente.
                   </p>
                 </div>
@@ -370,14 +370,14 @@ function AcessoClienteContent() {
                     <div className="mt-4 divide-y divide-emerald-100 rounded-2xl bg-white px-4 ring-1 ring-emerald-100">
                       <div className="flex items-center justify-between py-3">
                         <div>
-                          <p className="text-xs font-semibold text-slate-400">UID criado</p>
+                          <p className="text-xs font-semibold text-slate-600">UID criado</p>
                           <p className="mt-0.5 font-mono text-sm text-slate-900">{createdUid}</p>
                         </div>
                         <CopyButton value={createdUid} label="Copiar UID" />
                       </div>
                       <div className="flex items-center justify-between py-3">
                         <div>
-                          <p className="text-xs font-semibold text-slate-400">E-mail</p>
+                          <p className="text-xs font-semibold text-slate-600">E-mail</p>
                           <p className="mt-0.5 text-sm text-slate-900">{email}</p>
                         </div>
                         <CopyButton value={email} />
@@ -414,7 +414,7 @@ function AcessoClienteContent() {
                 className="flex w-full cursor-pointer items-center justify-between text-left"
               >
                 <div>
-                  <p className="text-sm font-bold uppercase tracking-[0.18em] text-slate-400">
+                  <p className="text-sm font-bold uppercase tracking-[0.18em] text-slate-600">
                     Fallback
                   </p>
                   <h2 className="mt-1 text-xl font-bold tracking-[-0.03em] text-slate-700">
@@ -446,7 +446,7 @@ function AcessoClienteContent() {
                         <div className="flex items-center justify-between py-3">
                           <p className="text-sm text-slate-700">
                             <span className="font-semibold">Email:</span>{" "}
-                            {email || <span className="italic text-slate-400">preencha o e-mail acima</span>}
+                            {email || <span className="italic text-slate-600">preencha o e-mail acima</span>}
                           </p>
                           {email && <CopyButton value={email} />}
                         </div>
@@ -522,7 +522,7 @@ function AcessoClienteContent() {
                       </p>
 
                       {!activeUid ? (
-                        <div className="mt-4 rounded-2xl bg-white px-5 py-4 text-sm text-slate-400 ring-1 ring-slate-200">
+                        <div className="mt-4 rounded-2xl bg-white px-5 py-4 text-sm text-slate-600 ring-1 ring-slate-200">
                           Cole o UID no campo acima para gerar o SQL.
                         </div>
                       ) : (

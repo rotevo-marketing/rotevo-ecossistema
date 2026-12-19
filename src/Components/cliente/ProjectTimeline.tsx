@@ -114,7 +114,7 @@ export function DailyClientTaskCenters({day,openModule,openFilter,showTasks,appr
   {id:"completed",title:"Validadas",icon:"circle-check",color:"#00854D"}
  ] as const;
  return <>
-  <section aria-label="Indicadores operacionais" className="rv-aj-metrics">
+  <section aria-label="Indicadores operacionais" tabIndex={0} className="rv-aj-metrics">
    {showTasks&&periods.map(metric=><OperationalMetric key={metric.id} {...metric} value={count(item=>clientDeadline(item,metric.id,day))} href={"#client-"+metric.id} emphasized={metric.id==="overdue"}/>)}
    {approvals&&<OperationalMetric title="Aprovações" icon="checklist" color="#885A07" value={approvalsUnknown?"—":approvals.length} href="#client-approvals"/>}
   </section>

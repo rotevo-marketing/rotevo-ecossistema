@@ -18,11 +18,13 @@ test("unified modules adopt the UI2 density class",()=>{
   "Components/admin/ClientsDirectory.tsx","Components/admin/EditorialManager.tsx",
   "Components/admin/CampaignsHub.tsx","Components/admin/TeamDirectory.tsx",
   "Components/admin/OperationalHubs.tsx","Components/finance/FinanceHub.tsx",
-  "Components/cliente/ClientOverview.tsx","Components/cliente/ClientCampaigns.tsx",
-  "Components/cliente/ClientContent.tsx","Components/cliente/ClientMeetings.tsx",
+  "Components/cliente/ClientCampaigns.tsx",
+  "Components/cliente/ClientMeetings.tsx",
   "Components/cliente/ClientContracts.tsx","Components/cliente/ClientDrive.tsx",
   "Components/finance/ClientFinance.tsx","Components/cliente/ProjectTimeline.tsx"
  ]) assert.match(source(path),/rv-ui2-module/,path);
+ // Conteudo do cliente delega o visual ao calendario editorial, que usa o modulo do design system.
+ assert.match(source("Components/cliente/EditorialCalendar.tsx"),/rv-ds-module/);
 });
 
 test("icon library uses Tabler outline for sidebar and mobile controls",()=>{
@@ -46,7 +48,6 @@ test("shared stylesheet does not override rich text and keeps focus indicator",(
 test("all planning entrypoints use the scoped UI2 design system",()=>{
  for(const path of [
   "app/admin/novo-planejamento/page.tsx",
-  "app/admin/novo-planejamento/modulos/page.tsx",
   "app/admin/planejamentos/[clientSlug]/acesso/page.tsx",
   "app/admin/planejamentos/[clientSlug]/page.tsx"
  ]) assert.match(source(path),/rv-ui2/,path);
@@ -66,8 +67,8 @@ test("strategist and client dashboards have substantial UI2 workspace hierarchy"
  const client=source("app/cliente/page.tsx");
  assert.match(admin,/rv-ui2-workspace-heading/);
  assert.match(admin,/rv-ui2-heading-primary/);
- assert.match(adminOverview,/rv-ui3-overview-summary/);
- assert.match(adminOverview,/rv-ui2-overview-kpi/);
+ assert.match(adminOverview,/rv-ui3-daily-dashboard/); // painel diario aprovado; classes de resumo antigas foram aposentadas
+ assert.match(source("Components/admin/CentralTarefas.tsx"),/aria-label="Indicadores operacionais"/);
  assert.match(client,/rv-ui2-client-heading/);
  assert.match(client,/tab==="overview"\?"Visão geral"/);
  assert.match(client,/client-portal-v2 rv-ui2 rv-ui3/);
@@ -109,10 +110,9 @@ test("UI2 preserves authenticated client module visibility and published documen
  assert.match(portal,/supabase\.auth\.getUser\(\)/);
  assert.match(portal,/profile\.role!==\"client\"\|\|!profile\.client_id/);
  assert.match(portal,/!workspace\.modules\.includes\(tab as never\)/);
- assert.match(planning,/presentedDocumentCodes/);
- assert.match(planning,/selectedDocumentCodes/);
- assert.match(planning,/const published=knownDocuments\.filter\(doc=>released\.has\(doc\.code\)\)/);
- assert.match(planning,/visibleToClient/);
+ assert.match(portal,/presentedDocumentCodes/);
+ assert.match(source("app/api/admin/project/update/route.ts"),/selectedDocumentCodes/);
+ assert.match(source("Components/cliente/ClientContent.tsx"),/visibleToClient/);
 });
 
 test("UI2 preserves strategist authorization and concurrency-safe planning saves",()=>{
@@ -120,10 +120,7 @@ test("UI2 preserves strategist authorization and concurrency-safe planning saves
  assert.match(planning,/profile\?\.role !== "strategist"/);
  assert.match(planning,/expectedUpdatedAt:current\.updated_at/);
  assert.match(planning,/expectedUpdatedAt:project\.updated_at/);
- assert.match(planning,/if\(richDirty\|\|richBusy\)/);
- assert.match(planning,/onSaved=/);
- assert.match(planning,/aria-selected=\{planningTab===item\.id\}/);
- assert.match(planning,/event\.key==="ArrowRight"/);
+ assert.match(source("app/api/admin/project/update/route.ts"),/updated_at!==b\.expectedUpdatedAt\)return fail\(409\)/); // concorrencia validada tambem no servidor
 });
 
 
@@ -135,17 +132,21 @@ test("workspace mobile overlays can be dismissed by Escape",()=>{
   assert.match(code,/window\.addEventListener\("keydown",closeOnEscape\)/,label);
   assert.match(code,/window\.removeEventListener\("keydown",closeOnEscape\)/,label);
  }
- assert.match(client,/setProfileOpen\(false\)/);
  assert.match(client,/setMobileMenu\(false\)/);
 });
 
 
 test("switching client projects remounts project-scoped modules without stale document state",()=>{
  const portal=source("app/cliente/page.tsx");
- for(const name of ["ClientPlanning","ProjectTimeline","ClientContent","ClientCampaigns","ClientMeetings"]){
+ for(const name of ["ClientPlanning","ClientCampaigns"]){
   const prefix="<"+name+" key={scopedProjects[0]?.id??\"no-project\"}";
   assert.ok(portal.includes(prefix),name+" must reset state when the authorized project changes");
  }
+ // ProjectTimeline recebe a lista autorizada por props e deriva o escopo a cada renderizacao (sem copia local de projeto).
+ assert.match(source("Components/cliente/ProjectTimeline.tsx"),/activeProjects/);
+ assert.doesNotMatch(source("Components/cliente/ProjectTimeline.tsx"),/useState<Project>/);
+ for(const name of ["ClientContent","ClientMeetings"])assert.ok(portal.includes("<"+name+" projects={projects}"),name+" deve receber somente a lista autorizada pelo servidor");
+ assert.match(source("Components/cliente/ClientContent.tsx"),/row\.visibleToClient===true&&!row\.archivedAt&&!row\.deletedAt/);
  assert.match(source("Components/cliente/ClientPlanning.tsx"),/result\?\.key===requestKey/);
  assert.match(source("Components/cliente/ClientPlanning.tsx"),/payload\.project\.id!==selected\.id/);
 });

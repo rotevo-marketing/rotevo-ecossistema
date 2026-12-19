@@ -137,12 +137,12 @@ export function DailyTaskCenters({day,userId,onOpenTasks,approvals,onOpenApprova
  const [reviewOpen,setReviewOpen]=useState(false);
  const unknown=sources.assignmentSource.loading||!!sources.assignmentSource.error;
  return <>
-  <section aria-label="Indicadores operacionais" className="rv-aj-metrics">
+  <section aria-label="Indicadores operacionais" tabIndex={0} className="rv-aj-metrics">
    <OperationalMetric title="Para hoje" icon="calendar-due" color="#2458C6" value={executionUnavailable?"-":dueCount("today")} href="#team-today"/>
    <OperationalMetric title="Atrasadas" icon="alert-circle" color="#C91C29" value={executionUnavailable?"-":dueCount("overdue")} href="#team-overdue" emphasized/>
    <OperationalMetric title="Aprovações" icon="checklist" color="#885A07" value={typeof reviewCount==="number"&&approvalsSource==="ready"?reviewCount+approvals.length:"—"} href="#team-approvals"/>
   </section>
-  <section aria-label="Responsabilidades dos clientes" className="rv-aj-metrics">
+  <section aria-label="Responsabilidades dos clientes" tabIndex={0} className="rv-aj-metrics">
    {overviewStates.map(status=><OperationalMetric key={status} title={teamJourneyLabels[status]} icon={status==="validated"?"circle-check":"list-check"}
     color={({pending:"#676879",in_progress:"#916100",submitted:"#0060B9",in_review:"#7540A9",correction_requested:"#9B5008",validated:"#00854D"})[status]}
     value={unknown?"—":assignmentRows.filter(row=>row.status===status).length} compact/>)}

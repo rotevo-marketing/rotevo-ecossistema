@@ -112,7 +112,7 @@
 .workspace-production.rv-ui3 .rv-ui3-planning-title .pw-project-meta{gap:8px;font-size:11px}
 .workspace-production.rv-ui3 .rv-ui3-planning-title .pw-project-meta>span:first-child{display:none}
 .workspace-production.rv-ui3 .rv-ui3-planning-title .pw-meta-divider{display:none}
-.workspace-production.rv-ui3 .rv-ui3-planning-title .pw-project-status{background:#F6F7FB;border:1px solid #E3E6ED;color:#687487}
+.workspace-production.rv-ui3 .rv-ui3-planning-title .pw-project-status{background:#F6F7FB;border:1px solid #E3E6ED;color:#4F5B70}
 .workspace-production.rv-ui3 .rv-ui3-planning-title .pw-project-client-view{margin-left:auto;min-height:34px;padding:7px 11px;border:1px solid #E3E6ED;background:#fff;color:#0060B9;font-size:11px}
 .workspace-production.rv-ui3 .rv-ui3-planning-controls{padding:8px 0 10px;border:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .workspace-production.rv-ui3 .rv-ui3-planning-controls>span{margin-right:auto;font-size:11px;color:#687487}
@@ -1081,12 +1081,13 @@ html[data-rotevo-appearance="dark"] .rv-ui3 {
 .rv-ui3 [data-aj-area=late] .rv41-group button,.rv-ui3 [data-aj-area=approval] .rv41-group button{color:var(--rv3-operational-ink,#323338)!important}
 
 /* Second assisted refinement round: scoped shared accents and continuous rails. */
-.rv-ui3 [data-aj-heading=today],.rv-ui3 [data-aj-metric=today]{--rv-aj-accent:#0073EA}
-.rv-ui3 [data-aj-heading=late],.rv-ui3 [data-aj-metric=overdue]{--rv-aj-accent:var(--rv3-orange,#FDAB3D)}
-.rv-ui3 [data-aj-heading=approval],.rv-ui3 [data-aj-metric=approvals]{--rv-aj-accent:var(--rv3-approval,#FFCB00)}
+.rv-ui3 [data-aj-heading=today],.rv-ui3 [data-aj-metric=today]{--rv-aj-accent:#0073EA;--rv-aj-text:#0066CC}
+.rv-ui3 [data-aj-heading=late],.rv-ui3 [data-aj-metric=overdue]{--rv-aj-accent:var(--rv3-orange,#FDAB3D);--rv-aj-text:#8A5200}
+.rv-ui3 [data-aj-heading=approval],.rv-ui3 [data-aj-metric=approvals]{--rv-aj-accent:var(--rv3-approval,#FFCB00);--rv-aj-text:#6F5500}
 .rv-ui3 section[data-overview-panel][data-aj-heading]:not([data-aj-heading=general]) h2,
-.rv-ui3 section[data-overview-panel][data-aj-heading]:not([data-aj-heading=general])> :first-child h2{color:var(--rv-aj-accent)!important}
-.rv-ui3 .rv-aj-metrics [data-aj-metric] :is(.rv-overview-metric-icon,.rv-overview-metric-label,.rv-overview-metric-copy strong){color:var(--rv-aj-accent)!important}
+.rv-ui3 section[data-overview-panel][data-aj-heading]:not([data-aj-heading=general])> :first-child h2{color:var(--rv-aj-text,var(--rv-aj-accent))!important}
+.rv-ui3 .rv-aj-metrics [data-aj-metric] .rv-overview-metric-icon{color:var(--rv-aj-accent)!important}
+.rv-ui3 .rv-aj-metrics [data-aj-metric] :is(.rv-overview-metric-label,.rv-overview-metric-copy strong){color:var(--rv-aj-text,var(--rv-aj-accent))!important}
 .rv-ui3 [data-aj-area]:not([data-aj-area=general]) tbody tr.rv41-group>td:first-child{border-left:4px solid var(--rv-aj-area)!important}
 .rv-ui3 [data-aj-area]:not([data-aj-area=general]) .rv41-group button{border-left:0!important}
 .rv-ui3 th[aria-label="Comentários"]{text-align:center!important;width:48px}
@@ -1128,3 +1129,11 @@ html[data-rotevo-appearance="dark"] .rv-ui3 .rv-aj-metrics [data-aj-metric] :is(
 
 /* Prazo vencido em tema escuro: vermelho claro com contraste AA sobre o fundo escuro */
 html[data-rotevo-appearance="dark"] .rv-ui3 [class~="text-[#C2384C]"] { color:#FF8C9D; }
+
+/* Texto dos indicadores: no tema escuro o acento claro já tem contraste suficiente. */
+html[data-rotevo-appearance="dark"] .rv-ui3 :is([data-aj-heading],[data-aj-metric]){--rv-aj-text:var(--rv-aj-accent)}
+
+/* Filtros selecionados com fundo #E5F1FF (ex.: Campanhas): texto no azul escuro aprovado para manter AA. */
+.rv-ui3 .rv-ui2-client-content button[aria-pressed="true"][class~="bg-[#E5F1FF]"] {
+  color:#0060B9;
+}

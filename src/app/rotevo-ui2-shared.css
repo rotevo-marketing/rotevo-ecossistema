@@ -34,10 +34,10 @@
 .client-portal-v2.rv-ui2 .rv-ui2-client-content :is(button,select,input:not([type="checkbox"]),textarea) {
  border-radius:8px;
 }
-.client-portal-v2.rv-ui2 .rv-ui2-client-content :is(button,a):where([class*="bg-[#0073EA]"]):not(:disabled) {
+.client-portal-v2.rv-ui2 .rv-ui2-client-content :is(button,a):where([class~="bg-[#0073EA]"]):not(:disabled) {
  background:#0073EA;color:white;
 }
-.client-portal-v2.rv-ui2 .rv-ui2-client-content :is([class*="bg-[#E5F1FF]"],[class*="bg-[#E5F1FF]"]) {background:#E5F1FF}
+.client-portal-v2.rv-ui2 .rv-ui2-client-content :is([class~="bg-[#E5F1FF]"],[class~="bg-[#E5F1FF]"]) {background:#E5F1FF}
 .client-portal-v2.rv-ui2 .rv-ui2-client-content table {border-collapse:collapse}
 .client-portal-v2.rv-ui2 .rv-ui2-client-content th {font-size:11px;font-weight:600;background:#F8F9FC}
 .client-portal-v2.rv-ui2 .rv-ui2-client-content td {font-size:12px}
@@ -211,20 +211,20 @@
 }
 /* Previous brand-purple utility strings are replaced only when applied to interactive actions.
    Do not recolor red/green/amber functional statuses, priority or approval cells. */
-.rv-ui2 :where(.rv-ui2-workspace,.rv-ui2-client-content) :is(button,a)[class*="bg-[#0073EA]"]:not(:disabled),
-.rv-ui2 :where(.rv-ui2-workspace,.rv-ui2-client-content) :is(button,a)[class*="bg-[#0060B9]"]:not(:disabled) {
+.rv-ui2 :where(.rv-ui2-workspace,.rv-ui2-client-content) :is(button,a)[class~="bg-[#0073EA]"]:not(:disabled),
+.rv-ui2 :where(.rv-ui2-workspace,.rv-ui2-client-content) :is(button,a)[class~="bg-[#0060B9]"]:not(:disabled) {
   background-color:var(--ui2-accent);
   color:#fff;
 }
-.rv-ui2 :where(.rv-ui2-workspace,.rv-ui2-client-content) :is(button,a)[class*="bg-[#0073EA]"]:hover:not(:disabled) {
+.rv-ui2 :where(.rv-ui2-workspace,.rv-ui2-client-content) :is(button,a)[class~="bg-[#0073EA]"]:hover:not(:disabled) {
   background-color:var(--ui2-accent-hover);
 }
-.rv-ui2 :where(.rv-ui2-workspace,.rv-ui2-client-content) :is(button,a)[class*="text-[#0073EA]"],
-.rv-ui2 :where(.rv-ui2-workspace,.rv-ui2-client-content) :is(button,a)[class*="text-[#0060B9]"] {
+.rv-ui2 :where(.rv-ui2-workspace,.rv-ui2-client-content) :is(button,a)[class~="text-[#0073EA]"],
+.rv-ui2 :where(.rv-ui2-workspace,.rv-ui2-client-content) :is(button,a)[class~="text-[#0060B9]"] {
   color:var(--ui2-accent);
 }
-.rv-ui2 :where(.rv-ui2-workspace,.rv-ui2-client-content) :is(button,a)[class*="bg-[#E5F1FF]"],
-.rv-ui2 :where(.rv-ui2-workspace,.rv-ui2-client-content) :is(button,a)[class*="bg-[#E5F1FF]"] {
+.rv-ui2 :where(.rv-ui2-workspace,.rv-ui2-client-content) :is(button,a)[class~="bg-[#E5F1FF]"],
+.rv-ui2 :where(.rv-ui2-workspace,.rv-ui2-client-content) :is(button,a)[class~="bg-[#E5F1FF]"] {
   background-color:var(--ui2-accent-tint);
 }
 .rv-ui2 :where(.rv-ui2-workspace,.rv-ui2-client-content) :is(button,a)[aria-selected="true"],

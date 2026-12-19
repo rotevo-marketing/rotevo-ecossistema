@@ -39,7 +39,7 @@ export default function EditorialIdeaDecision({projectId,item,onDecision}:{proje
  if(item.status!=="idea_pending"&&!existing)return null;
  return <section className="rounded-xl border border-[#E3E7F0] bg-[#F8F9FC] p-4">
   <div className="flex flex-wrap items-center justify-between gap-2"><div><h4 className="text-sm font-semibold">Aprovação da ideia</h4><p className="mt-1 text-xs text-[#697386]">Avalie a proposta antes de iniciar a produção.</p></div>
-   {!loading&&!existing&&available&&<button type="button" aria-expanded={expanded} onClick={()=>setExpanded(x=>!x)} className="cursor-pointer rounded-lg border border-[#D9C9FA] bg-white px-3 py-2 text-xs font-semibold text-[#6034B7]">{expanded?"Fechar avaliação":"Avaliar ideia"}</button>}
+   {!loading&&!existing&&available&&<button type="button" aria-expanded={expanded} onClick={()=>setExpanded(x=>!x)} className="cursor-pointer rounded-lg border border-[#B8D7F8] bg-white px-3 py-2 text-xs font-semibold text-[#0060B9]">{expanded?"Fechar avaliação":"Avaliar ideia"}</button>}
   </div>
   {loading?<p className="mt-2 text-sm text-[#697386]">Verificando aprovação...</p>:
    existing?<div className="mt-3 space-y-2"><p className="text-sm font-semibold text-[#126837]">{existing.decision==="approved"?"Ideia aprovada":"Ajustes solicitados"} · {new Date(existing.decided_at).toLocaleString("pt-BR")}</p>{existing.comment&&<p className="whitespace-pre-wrap text-sm text-[#525B70]">{existing.comment}</p>}{completed&&<p role="status" className="text-sm text-[#126837]">Decisão registrada com sucesso.</p>}</div>:

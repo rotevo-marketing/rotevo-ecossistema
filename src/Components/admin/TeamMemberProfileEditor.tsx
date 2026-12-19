@@ -15,6 +15,6 @@ export default function TeamMemberProfileEditor({member,onSaved,onCancel}:{membe
   <ProfilePhotoField avatarRef={photo} initialUrl={member.avatar_url??""} disabled={saving||uploading} onChange={setPhoto} onUploading={setUploading}/></fieldset>
   <p className="text-xs text-[#697386]">Nome e foto serão atualizados no perfil e na lista da equipe. A edição não altera as permissões de acesso.</p>
   {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}
-  <div className="flex flex-wrap gap-2"><button type="submit" disabled={saving||uploading||!dirty} className="rounded-lg bg-[#6D35F5] px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">{saving?"Salvando…":uploading?"Enviando foto…":"Salvar usuário"}</button><button type="button" disabled={saving||uploading} onClick={cancel} className="rounded-lg border px-4 py-2 text-sm disabled:opacity-40">Cancelar</button></div>
+  <div className="flex flex-wrap gap-2"><button type="submit" disabled={saving||uploading||!dirty} className="rounded-lg bg-[#0073EA] px-4 py-2 text-sm font-semibold text-white disabled:opacity-40">{saving?"Salvando…":uploading?"Enviando foto…":"Salvar usuário"}</button><button type="button" disabled={saving||uploading} onClick={cancel} className="rounded-lg border px-4 py-2 text-sm disabled:opacity-40">Cancelar</button></div>
  </form>;
 }

@@ -37,11 +37,11 @@ test('client execution status and priority pills use accessible contrast',()=>{
  }
 });
 
-test('UI3 selected task filters override legacy purple substitution to meet AA',()=>{
+test('UI3 selected task filters use the unified blue to meet AA',()=>{
  const css=readFileSync(new URL('../../src/app/rotevo-ui3.css',import.meta.url),'utf8');
  assert.match(css,/\.rv-ui3 \.rv-ui2-client-execution button\[aria-pressed="true"\]/);
- assert.match(css,/color:#5123C5/);
- const fg=luminance('5123C5'),bg=luminance('F0EBFF');
+ assert.match(css,/color:#0060B9/);
+ const fg=luminance('0060B9'),bg=luminance('E5F1FF');
  const ratio=(Math.max(fg,bg)+.05)/(Math.min(fg,bg)+.05);
  assert.ok(ratio>=4.5,'selected filter must meet 4.5:1 contrast');
 });

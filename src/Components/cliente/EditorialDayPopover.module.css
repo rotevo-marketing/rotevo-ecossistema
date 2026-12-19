@@ -12,7 +12,7 @@
 .items strong { font-size:.8125rem; font-weight:600; }
 .metadata { display:flex; align-items:center; gap:.35rem; flex-wrap:wrap; margin-top:.125rem; }
 .items svg { flex:none; }
-.header button:hover,.items button:hover { background:var(--popover-hover,#f2effc); }
-.trigger:focus-visible,.panel button:focus-visible { outline:2px solid var(--rv3-accent,#6d35f5); outline-offset:-2px; }
-:global(html[data-rotevo-appearance="dark"]) .trigger { color:#c3b3ff; }
-:global(html[data-rotevo-appearance="dark"]) .panel { --popover-background:#212121; --popover-border:#424242; --popover-text:#f1f0f4; --popover-muted:#c3becf; --popover-hover:#352e46; }
+.header button:hover,.items button:hover { background:var(--popover-hover,#F3F6FB); }
+.trigger:focus-visible,.panel button:focus-visible { outline:2px solid var(--rv3-accent,#0073EA); outline-offset:-2px; }
+:global(html[data-rotevo-appearance="dark"]) .trigger { color:#B8D7F8; }
+:global(html[data-rotevo-appearance="dark"]) .panel { --popover-background:#212121; --popover-border:#424242; --popover-text:#f1f0f4; --popover-muted:#B8C4D6; --popover-hover:#2C3646; }

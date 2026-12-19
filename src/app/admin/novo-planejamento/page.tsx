@@ -220,7 +220,7 @@ export default function NovoPlanejamentoPage() {
           <div className="flex items-center gap-3">
             {userEmail && (
               <div className="flex items-center gap-2" title={userEmail} aria-label={"Usuário conectado: " + userEmail}>
-                <span aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-full bg-[#F0ECFF] text-sm font-semibold text-[#5123C5]">{userEmail.charAt(0).toUpperCase()}</span>
+                <span aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-full bg-[#E5F1FF] text-sm font-semibold text-[#0060B9]">{userEmail.charAt(0).toUpperCase()}</span>
                 <span className="hidden max-w-48 truncate text-xs text-[#525B70] md:block">{userEmail}</span>
               </div>
             )}

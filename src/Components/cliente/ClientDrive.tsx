@@ -24,7 +24,7 @@ export default function ClientDrive({folders}:{folders:DriveFolder[]}){
          {folder.id==="content"&&<p className="mt-1 text-[11px] text-[#687487]">Arquivos originais · Conteúdos editados · Arquivos de edição</p>}
         </div>
        </div>
-       {link?<a href={link} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className="inline-flex w-fit min-h-10 items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold text-[#5949D1] hover:bg-[#EDEAFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6C5CE7]">
+       {link?<a href={link} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" className="inline-flex w-fit min-h-10 items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold text-[#0060B9] hover:bg-[#E5F1FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0073EA]">
          Abrir pasta <ContentTablerIcon name="external-link" size={15} stroke={1.55}/>
        </a>:<span className="text-xs text-[#687487]">Link ainda não disponível</span>}
       </li>;

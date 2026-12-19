@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState,type FormEvent} from "react";
 import {balance,brl,expenseSchedule,parseCents,todayInBrazil,type FinanceState,type FinanceInvoice} from "@/lib/finance/model";
 export type FinanceForm={kind:"invoice"|"contract"|"settle"|"cancel"|"reverse"|"account"|"transfer"|"contractStatus";id?:string;direction?:"in"|"out";status?:string};
-const fieldClass="mt-1.5 w-full rounded-xl border border-[#DDE2ED] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#6D35F5] focus:ring-2 focus:ring-[#6D35F5]/15";
+const fieldClass="mt-1.5 w-full rounded-xl border border-[#DDE2ED] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#0073EA] focus:ring-2 focus:ring-[#0073EA]/15";
 function Field({label,name,type="text",value,required=true,min,max,step}:{label:string;name:string;type?:string;value?:string|number;required?:boolean;min?:string|number;max?:string|number;step?:string}){
  return <label className="block text-xs font-semibold text-[#525B70]">{label}<input className={fieldClass} name={name} type={type} defaultValue={value} required={required} min={min} max={max} step={step} maxLength={180}/></label>;
 }
@@ -70,6 +70,6 @@ export default function FinanceDialog({form,state,onClose,onSubmit}:{form:Financ
    {form.kind==="transfer"&&<><div className="grid gap-4 sm:grid-cols-2">{select("Conta de origem","from_account_id",state.accounts.filter(a=>a.active))}{select("Conta de destino","to_account_id",state.accounts.filter(a=>a.active))}{money()}<Field label="Data da transferência" name="paid_on" type="date" value={todayInBrazil()} max={todayInBrazil()}/></div><p className="text-xs text-[#697386]">Transferências alteram os saldos das contas, sem gerar receita ou despesa.</p></>}
    {form.kind==="contractStatus"&&<p className="text-sm leading-6">{form.status==="closed"?"Encerrar interrompe novas emissões e preserva as cobranças anteriores. O encerramento é definitivo.":form.status==="paused"?"Pausar interrompe a emissão de novas mensalidades. As cobranças anteriores permanecem válidas.":"Reativar permite emitir novas competências dentro da vigência do contrato."}</p>}
    {error&&<p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-  </div><footer className="flex justify-end gap-3 border-t border-[#E3E7F0] px-6 py-4"><button type="button" disabled={pending} onClick={onClose} className="rounded-xl border border-[#DDE2ED] px-4 py-2.5 text-sm font-semibold disabled:opacity-50">Voltar</button><button disabled={pending} className="rounded-xl bg-[#6D35F5] px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{pending?"Registrando…":form.kind==="settle"?"Confirmar manualmente":"Confirmar"}</button></footer>
+  </div><footer className="flex justify-end gap-3 border-t border-[#E3E7F0] px-6 py-4"><button type="button" disabled={pending} onClick={onClose} className="rounded-xl border border-[#DDE2ED] px-4 py-2.5 text-sm font-semibold disabled:opacity-50">Voltar</button><button disabled={pending} className="rounded-xl bg-[#0073EA] px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{pending?"Registrando…":form.kind==="settle"?"Confirmar manualmente":"Confirmar"}</button></footer>
  </form></dialog>;
 }

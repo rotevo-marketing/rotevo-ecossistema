@@ -39,7 +39,7 @@ export default function EmbeddedFinanceReview(){
      <option value="admin">Equipe Rotevo</option><option value={demoClientA}>Cliente demonstrativo · Aurora</option><option value={demoClientB}>Cliente demonstrativo · Horizonte</option>
     </select>
    </label>
-   <button type="button" onClick={()=>{if(window.confirm("Restaurar somente os dados demonstrativos do Financeiro neste navegador?"))persist(makeFinanceDemo());}} className="rounded-lg px-3 py-2 text-xs font-semibold text-[#6D35F5]">Restaurar demonstração</button>
+   <button type="button" onClick={()=>{if(window.confirm("Restaurar somente os dados demonstrativos do Financeiro neste navegador?"))persist(makeFinanceDemo());}} className="rounded-lg px-3 py-2 text-xs font-semibold text-[#0073EA]">Restaurar demonstração</button>
   </div>
   {notice&&<p role="status" className="mt-3 text-xs text-amber-800">{notice}</p>}
   {!loaded?<p role="status" className="py-8 text-sm text-[#697386]">Preparando o Financeiro…</p>:view==="admin"?<FinanceWorkspace state={state} onCommand={async(action,input)=>persist(mutateDemo(state,action,input))}/>:<div className="mt-6"><ClientFinancePanel key={view} data={demoClientView(state,view)}/></div>}

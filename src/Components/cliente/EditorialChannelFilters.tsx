@@ -9,7 +9,7 @@ export default function EditorialChannelFilters({ options, value, onChange, clas
 }) {
   const isPrimary = options.primary.some(channel => channel.value === value);
   const buttonClass = (id: string) => "inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-medium " +
-    (value === id ? "bg-[#EDEAFF] text-[#5949D1]" : "text-[#687487] hover:bg-[#F6F7FB]");
+    (value === id ? "bg-[#E5F1FF] text-[#0060B9]" : "text-[#687487] hover:bg-[#F6F7FB]");
 
   return (
     <div className={className} role="group" aria-label="Filtrar conteúdos por canal">

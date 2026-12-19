@@ -5,7 +5,7 @@ import DialogFocus from "@/Components/ui/DialogFocus";
 type Metric={label:string;value:string};
 type Campaign={metrics:Metric[];id:string;title:string;type:"Online"|"Offline"|"Híbrida";channels:string;objective:string;status:"planned"|"active"|"completed"|"paused";period:string;actions:string[];result:string;next:string};
 const statusLabels={paused:"Pausada",planned:"Planejada",active:"Em andamento",completed:"Concluída"};
-const statusStyles={paused:"bg-[#EEE8FF] text-[#6034B7]",planned:"bg-[#EDF0F5] text-[#586274]",active:"bg-[#FFF2DB] text-[#92600C]",completed:"bg-[#E0F5E8] text-[#176F40]"};
+const statusStyles={paused:"bg-[#E5F1FF] text-[#0060B9]",planned:"bg-[#EDF0F5] text-[#586274]",active:"bg-[#FFF2DB] text-[#92600C]",completed:"bg-[#E0F5E8] text-[#176F40]"};
 type Source={id:string;title:string;kind?:"online"|"offline"|"hybrid";platform:string;objective:string;status:string;startDate:string;endDate:string;budget:number|null;spent:number|null;results:number|null;resultLabel:string;channels?:string;actions?:string[];resultSummary?:string;nextStep?:string;visibleToClient?:boolean;snapshots?:{month:string;spent:number|null;results:number|null;leads:number|null;clicks:number|null;impressions:number|null;appointments:number|null;sales:number|null;revenue:number|null}[]};
 const money=(v:number)=>new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(v);
 export default function ClientCampaigns({projects}:{projects:{id:string;data:{marketingCampaigns?:Source[]}|null}[]}){
@@ -17,7 +17,7 @@ export default function ClientCampaigns({projects}:{projects:{id:string;data:{ma
  return <section className="rv-ds-module rv-ui2-module rv-ui2-client-campaigns space-y-3" aria-label="Campanhas compartilhadas">
   <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E3E6ED] pb-3">
    <div className="flex flex-wrap gap-1" role="group" aria-label="Filtrar tipo de campanha">
-    {(["all","Online","Offline","Híbrida"] as const).map(type=><button key={type} type="button" aria-pressed={filter===type} onClick={()=>{setFilter(type);setOpened(null)}} className={`min-h-9 cursor-pointer rounded-lg px-3 py-2 text-xs font-semibold ${filter===type?"bg-[#EDEAFF] text-[#5949D1]":"text-[#687487] hover:bg-[#F6F7FB]"}`}>{type==="all"?"Todas":type}</button>)}
+    {(["all","Online","Offline","Híbrida"] as const).map(type=><button key={type} type="button" aria-pressed={filter===type} onClick={()=>{setFilter(type);setOpened(null)}} className={`min-h-9 cursor-pointer rounded-lg px-3 py-2 text-xs font-semibold ${filter===type?"bg-[#E5F1FF] text-[#0060B9]":"text-[#687487] hover:bg-[#F6F7FB]"}`}>{type==="all"?"Todas":type}</button>)}
    </div>
    <span className="text-xs text-[#687487]">{items.length} {items.length===1?"campanha":"campanhas"}</span>
   </div>
@@ -26,11 +26,11 @@ export default function ClientCampaigns({projects}:{projects:{id:string;data:{ma
     <table className="w-full min-w-[600px] border-collapse text-left">
      <thead className="bg-[#F8F9FB] text-[11px] font-semibold text-[#687487]"><tr><th scope="col" className="px-3 py-3">Campanha</th><th scope="col" className="px-3 py-3">Tipo</th><th scope="col" className="px-3 py-3">Situação</th><th scope="col" className="px-3 py-3">Período</th><th scope="col" className="px-3 py-3"><span className="sr-only">Ações</span></th></tr></thead>
      <tbody className="divide-y divide-[#E3E6ED]">{items.map(c=><tr key={c.id} className="hover:bg-[#FAFBFE]">
-      <td className="px-3 py-3"><button type="button" onClick={()=>setOpened(c.id)} className="cursor-pointer text-left text-[13px] font-semibold text-[#323647] hover:text-[#5949D1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0073EA]">{c.title}</button><p className="mt-1 max-w-[360px] truncate text-xs text-[#687487]">{c.objective}</p></td>
+      <td className="px-3 py-3"><button type="button" onClick={()=>setOpened(c.id)} className="cursor-pointer text-left text-[13px] font-semibold text-[#323647] hover:text-[#0060B9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0073EA]">{c.title}</button><p className="mt-1 max-w-[360px] truncate text-xs text-[#687487]">{c.objective}</p></td>
       <td className="px-3 py-3 text-xs text-[#687487]">{c.type}</td>
       <td className="px-3 py-3"><span className={`inline-block rounded-md px-2 py-1 text-[11px] font-semibold ${statusStyles[c.status]}`}>{statusLabels[c.status]}</span></td>
       <td className="px-3 py-3 text-xs text-[#687487]">{c.period}</td>
-      <td className="px-3 py-3"><button type="button" onClick={()=>setOpened(c.id)} aria-label={`Ver detalhes de ${c.title}`} className="inline-flex min-h-9 min-w-9 cursor-pointer items-center justify-center rounded-lg hover:bg-[#EDEAFF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0073EA]"><ContentTablerIcon name="eye" size={17}/></button></td>
+      <td className="px-3 py-3"><button type="button" onClick={()=>setOpened(c.id)} aria-label={`Ver detalhes de ${c.title}`} className="inline-flex min-h-9 min-w-9 cursor-pointer items-center justify-center rounded-lg hover:bg-[#E5F1FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0073EA]"><ContentTablerIcon name="eye" size={17}/></button></td>
      </tr>)}</tbody>
     </table>
    </div>}

@@ -2,14 +2,14 @@
    Scope: strategist, client and planning workspaces. Never override rich document body. */
 .rv-ui2 {
  --ui2-canvas:#F6F7FB; --ui2-surface:#FFFFFF; --ui2-text:#323647;
- --ui2-muted:#687487; --ui2-border:#E3E6ED; --ui2-accent:#6C5CE7;
- --ui2-accent-hover:#5949D1; --ui2-accent-tint:#EDEAFF;
+ --ui2-muted:#687487; --ui2-border:#E3E6ED; --ui2-accent:#0073EA;
+ --ui2-accent-hover:#0060B9; --ui2-accent-tint:#E5F1FF;
  --ui2-positive:#18A874; --ui2-warning:#F2AD43;
  background:var(--ui2-canvas); color:var(--ui2-text);
  font-family:var(--font-body),Inter,Arial,sans-serif;
 }
 .rv-ui2 :is(button,a,input,select,textarea,summary,[role="tab"]):focus-visible {
- outline:2px solid #6353D4; outline-offset:3px;
+ outline:2px solid #0073EA; outline-offset:3px;
 }
 .rv-ui2 :is(input:not([type=checkbox]):not([type=radio]),select,textarea) {accent-color:var(--ui2-accent)}
 .rv-ui2 :is(button,a,input,select,textarea) {transition:background-color .14s ease,border-color .14s ease,color .14s ease}
@@ -34,10 +34,10 @@
 .client-portal-v2.rv-ui2 .rv-ui2-client-content :is(button,select,input:not([type="checkbox"]),textarea) {
  border-radius:8px;
 }
-.client-portal-v2.rv-ui2 .rv-ui2-client-content :is(button,a):where([class*="bg-[#6D35F5]"]):not(:disabled) {
- background:#6C5CE7;color:white;
+.client-portal-v2.rv-ui2 .rv-ui2-client-content :is(button,a):where([class*="bg-[#0073EA]"]):not(:disabled) {
+ background:#0073EA;color:white;
 }
-.client-portal-v2.rv-ui2 .rv-ui2-client-content :is([class*="bg-[#F0ECFF]"],[class*="bg-[#EEE8FF]"]) {background:#F1EEFF}
+.client-portal-v2.rv-ui2 .rv-ui2-client-content :is([class*="bg-[#E5F1FF]"],[class*="bg-[#E5F1FF]"]) {background:#E5F1FF}
 .client-portal-v2.rv-ui2 .rv-ui2-client-content table {border-collapse:collapse}
 .client-portal-v2.rv-ui2 .rv-ui2-client-content th {font-size:11px;font-weight:600;background:#F8F9FC}
 .client-portal-v2.rv-ui2 .rv-ui2-client-content td {font-size:12px}
@@ -47,7 +47,7 @@
  box-shadow:0 10px 35px rgba(29,39,58,.12);
 }
 /* Planning editor shell: preserve the document body, including BlockNote and custom HTML. */
-.pw-app.rv-ui2 {--pw-navy:#fff;--pw-purple:#6C5CE7;--pw-border:#E3E6ED;--pw-muted:#687487;--pw-lime:#6C5CE7}
+.pw-app.rv-ui2 {--pw-navy:#fff;--pw-purple:#0073EA;--pw-border:#E3E6ED;--pw-muted:#687487;--pw-lime:#0073EA}
 .pw-app.rv-ui2 .pw-topbar {
  height:60px;min-height:60px;background:#fff;color:#303648;
  border-bottom:1px solid #E3E6ED;padding:0 20px;
@@ -65,22 +65,22 @@
 }
 .pw-app.rv-ui2 .pw-global-nav nav a:hover {background:#F6F7FB}
 .pw-app.rv-ui2 .pw-global-nav nav a[aria-current="page"] {
- background:#EDEAFF;color:#6251CA;font-weight:650;
+ background:#E5F1FF;color:#0060B9;font-weight:650;
 }
 .pw-app.rv-ui2 .pw-global-nav nav svg {stroke-width:1.7}
 .pw-app.rv-ui2 .pw-collapse {border-top-color:#E9EBF0;color:#687487}
 .pw-app.rv-ui2 .pw-project-header {border-bottom-color:#E3E6ED}
 .pw-app.rv-ui2 .pw-project-tabs {gap:20px}
-.pw-app.rv-ui2 .pw-project-tabs>button[aria-current="page"] {color:#6C5CE7;border-color:#6C5CE7}
+.pw-app.rv-ui2 .pw-project-tabs>button[aria-current="page"] {color:#0073EA;border-color:#0073EA}
 .pw-app.rv-ui2 .pw-document-nav {
  width:252px;border-right:1px solid #E3E6ED;background:#fff;
 }
 .pw-app.rv-ui2 .pw-area-title {border-radius:8px}
 .pw-app.rv-ui2 .pw-area-title:hover {background:#F6F7FB}
-.pw-app.rv-ui2 .pw-doc-list>button[aria-current="page"] {background:#EDEAFF;color:#6251CA}
+.pw-app.rv-ui2 .pw-doc-list>button[aria-current="page"] {background:#E5F1FF;color:#0060B9}
 .pw-app.rv-ui2 .pw-doc-list>button:hover {background:#F6F7FB}
 .pw-app.rv-ui2 .pw-outline {border-color:#DFE4EB;border-radius:8px}
-.pw-app.rv-ui2 .pw-primary {background:#6C5CE7;color:white;border-radius:8px}
+.pw-app.rv-ui2 .pw-primary {background:#0073EA;color:white;border-radius:8px}
 .pw-app.rv-ui2 .pw-document-main {padding:20px 24px}
 .pw-app.rv-ui2 .pw-docbar {gap:10px}
 /* Document toolbar only: no changes to typography, spacing or visuals inside .se-paper. */
@@ -89,8 +89,8 @@
 }
 .pw-app.rv-ui2 .se-toolbar {border-color:#E3E6ED;background:#FBFCFE;gap:5px}
 .pw-app.rv-ui2 .se-tool {border-radius:7px}
-.pw-app.rv-ui2 .se-tool[aria-pressed="true"] {background:#EDEAFF;color:#6251CA}
-.pw-app.rv-ui2 .se-modebar nav button[aria-current="page"] {color:#6251CA;border-color:#6C5CE7}
+.pw-app.rv-ui2 .se-tool[aria-pressed="true"] {background:#E5F1FF;color:#0060B9}
+.pw-app.rv-ui2 .se-modebar nav button[aria-current="page"] {color:#0073EA;border-color:#0073EA}
 /* Visual presentation is a distinct content surface and must keep its document styles. */
 @media (max-width:1023px){
  .pw-app.rv-ui2 .pw-document-nav {width:100%}
@@ -122,7 +122,7 @@
  border-radius:8px;min-height:36px;
 }
 .rv-ui2 .rv-ui2-module :is(input,select,textarea):focus-visible {
- border-color:#6C5CE7;
+ border-color:#0073EA;
 }
 .rv-ui2 .rv-ui2-module table {
  width:100%;border-collapse:collapse;
@@ -146,7 +146,7 @@
  box-shadow:0 16px 48px rgba(22,30,49,.15);
 }
 .rv-ui2 .rv-ui2-module :is(button,a)[aria-current="page"] {
- color:#6251CA;
+ color:#0073EA;
 }
 .rv-ui2 .rv-ui2-module [class*="border-[#E3E7F0]"][class*="bg-white"] {
  border-color:#E3E6ED;
@@ -203,7 +203,7 @@
 }
 .rv-ui2 :where(.rv-ui2-workspace,.rv-ui2-client-content) :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea):focus-visible {
   border-color:var(--ui2-accent);
-  outline:2px solid rgba(108,92,231,.25);
+  outline:2px solid rgba(0,115,234,.25);
   outline-offset:1px;
 }
 .rv-ui2 :where(.rv-ui2-workspace,.rv-ui2-client-content) :is(button,a)[class*="rounded-full"]:not([class*="avatar"]):not([class*="rounded-full"][class*="w-"]) {
@@ -211,20 +211,20 @@
 }
 /* Previous brand-purple utility strings are replaced only when applied to interactive actions.
    Do not recolor red/green/amber functional statuses, priority or approval cells. */
-.rv-ui2 :where(.rv-ui2-workspace,.rv-ui2-client-content) :is(button,a)[class*="bg-[#6D35F5]"]:not(:disabled),
-.rv-ui2 :where(.rv-ui2-workspace,.rv-ui2-client-content) :is(button,a)[class*="bg-[#5123C5]"]:not(:disabled) {
+.rv-ui2 :where(.rv-ui2-workspace,.rv-ui2-client-content) :is(button,a)[class*="bg-[#0073EA]"]:not(:disabled),
+.rv-ui2 :where(.rv-ui2-workspace,.rv-ui2-client-content) :is(button,a)[class*="bg-[#0060B9]"]:not(:disabled) {
   background-color:var(--ui2-accent);
   color:#fff;
 }
-.rv-ui2 :where(.rv-ui2-workspace,.rv-ui2-client-content) :is(button,a)[class*="bg-[#6D35F5]"]:hover:not(:disabled) {
+.rv-ui2 :where(.rv-ui2-workspace,.rv-ui2-client-content) :is(button,a)[class*="bg-[#0073EA]"]:hover:not(:disabled) {
   background-color:var(--ui2-accent-hover);
 }
-.rv-ui2 :where(.rv-ui2-workspace,.rv-ui2-client-content) :is(button,a)[class*="text-[#6D35F5]"],
-.rv-ui2 :where(.rv-ui2-workspace,.rv-ui2-client-content) :is(button,a)[class*="text-[#5123C5]"] {
+.rv-ui2 :where(.rv-ui2-workspace,.rv-ui2-client-content) :is(button,a)[class*="text-[#0073EA]"],
+.rv-ui2 :where(.rv-ui2-workspace,.rv-ui2-client-content) :is(button,a)[class*="text-[#0060B9]"] {
   color:var(--ui2-accent);
 }
-.rv-ui2 :where(.rv-ui2-workspace,.rv-ui2-client-content) :is(button,a)[class*="bg-[#F0ECFF]"],
-.rv-ui2 :where(.rv-ui2-workspace,.rv-ui2-client-content) :is(button,a)[class*="bg-[#EEE8FF]"] {
+.rv-ui2 :where(.rv-ui2-workspace,.rv-ui2-client-content) :is(button,a)[class*="bg-[#E5F1FF]"],
+.rv-ui2 :where(.rv-ui2-workspace,.rv-ui2-client-content) :is(button,a)[class*="bg-[#E5F1FF]"] {
   background-color:var(--ui2-accent-tint);
 }
 .rv-ui2 :where(.rv-ui2-workspace,.rv-ui2-client-content) :is(button,a)[aria-selected="true"],
@@ -322,12 +322,12 @@
 }
 .workspace-project-page.rv-ui2 .workspace-project-tabs > button[role="tab"]:hover:not(:disabled) {
   color:var(--ui2-accent);
-  background:#F7F6FF;
+  background:#E5F1FF;
 }
 .workspace-project-page.rv-ui2 .workspace-project-tabs > button[role="tab"][aria-selected="true"] {
   background:var(--ui2-accent-tint);
-  border-color:#DDD6FF;
-  color:#5949D1;
+  border-color:#B8D7F8;
+  color:#0060B9;
   font-weight:650;
   box-shadow:none;
 }
@@ -362,9 +362,9 @@
   gap:16px;
   margin:0 0 22px;
   padding:25px 27px;
-  border:1px solid #E6E2F8;
+  border:1px solid #B8D7F8;
   border-radius:16px;
-  background:linear-gradient(110deg,#fff 0%,#fff 55%,#F3F1FF 100%);
+  background:linear-gradient(110deg,#fff 0%,#fff 55%,#E5F1FF 100%);
   box-shadow:0 4px 18px rgba(65,56,126,.035);
 }
 .client-portal-v2.rv-ui2 .rv-ui2-client-heading-copy {min-width:0;max-width:650px}
@@ -373,9 +373,9 @@
   font-size:10px;
   font-weight:750;
   letter-spacing:.12em;
-  color:#6C5CE7;
+  color:#0073EA;
 }
-.client-portal-v2.rv-ui2 .rv-ui2-client-eyebrow span {padding:0 5px;color:#B4ABC8}
+.client-portal-v2.rv-ui2 .rv-ui2-client-eyebrow span {padding:0 5px;color:#B8D7F8}
 .client-portal-v2.rv-ui2 .rv-ui2-client-heading h1 {
   color:#323647;
   font-size:clamp(24px,2.2vw,31px);
@@ -393,10 +393,10 @@
   display:inline-flex;align-items:center;gap:9px;
   max-width:240px;
   padding:9px 12px;
-  border:1px solid #DED9FB;
+  border:1px solid #B8D7F8;
   border-radius:9px;
   background:#fff;
-  color:#5949D1;
+  color:#0060B9;
   font-size:12px;
   font-weight:600;
   overflow-wrap:anywhere;
@@ -412,7 +412,7 @@
   .client-portal-v2.rv-ui2 .rv-ui2-client-content .rv-ui2-client-heading {
     padding:18px 17px;
     border-radius:13px;
-    background:linear-gradient(140deg,#fff 30%,#F5F3FF 100%);
+    background:linear-gradient(140deg,#fff 30%,#E5F1FF 100%);
   }
   .client-portal-v2.rv-ui2 .rv-ui2-client-heading h1 {font-size:24px}
   .client-portal-v2.rv-ui2 .rv-ui2-client-identity {max-width:100%}

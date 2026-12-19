@@ -22,7 +22,7 @@
   position:absolute; right:-13px; top:45%; width:28px; height:28px;
   margin:0; padding:0; border:1px solid #dde1e9; border-radius:50%;
   display:flex; align-items:center; justify-content:center;
-  background:#fff; color:#6251ca; box-shadow:0 1px 3px #0b142a14; z-index:4;
+  background:#fff; color:#0073EA; box-shadow:0 1px 3px #0b142a14; z-index:4;
 }
 .planning-shell-refined .pw-collapse span {display:none}
 .planning-shell-refined.is-compact .pw-global-nav {width:68px; padding:20px 10px}
@@ -37,12 +37,12 @@
   font-size:12px; line-height:1.6; margin-bottom:15px;
 }
 .planning-shell-refined .rv-ui3-planning-header .pw-breadcrumb a {
-  color:#6251ca; text-decoration:none; border-radius:3px;
+  color:#0073EA; text-decoration:none; border-radius:3px;
 }
 .planning-shell-refined .rv-ui3-planning-header .pw-breadcrumb a:hover {text-decoration:underline}
 .planning-shell-refined .rv-ui3-planning-header .pw-breadcrumb a:focus-visible,
 .planning-shell-refined .planning-secondary-menu button:focus-visible {
-  outline:2px solid #6c5ce7; outline-offset:3px;
+  outline:2px solid #0073EA; outline-offset:3px;
 }
 .planning-shell-refined .rv-ui3-planning-title {
   display:flex; align-items:center; gap:15px; margin:0 0 18px;
@@ -64,8 +64,8 @@
   background:#fff;color:#354058;font-size:12px;font-weight:600;cursor:pointer;
 }
 .planning-shell-refined .planning-header-button:hover {background:#f7f5fc}
-.planning-shell-refined .planning-header-button.primary {background:#6c5ce7;color:white;border-color:#6c5ce7}
-.planning-shell-refined .planning-header-button.primary:hover {background:#5949d1}
+.planning-shell-refined .planning-header-button.primary {background:#0073EA;color:white;border-color:#0073EA}
+.planning-shell-refined .planning-header-button.primary:hover {background:#0060B9}
 .planning-shell-refined .planning-header-button:disabled {opacity:.55;cursor:not-allowed}
 .planning-shell-refined .planning-secondary-menu {position:relative}
 .planning-shell-refined .planning-secondary-list {
@@ -105,11 +105,11 @@
   list-style:none;display:flex;justify-content:center;cursor:pointer;
 }
 .planning-shell-refined .planning-secondary-menu>summary::-webkit-details-marker{display:none}
-.planning-shell-refined .planning-secondary-menu[open]>summary {background:#edeaff;color:#6251ca}
+.planning-shell-refined .planning-secondary-menu[open]>summary {background:#E5F1FF;color:#0073EA}
 .planning-shell-refined .planning-secondary-menu :is(summary,a,button):focus-visible,
 .planning-shell-refined .planning-view-switch button:focus-visible,
 .planning-shell-refined .planning-header-button:focus-visible {
- outline:2px solid #6c5ce7;outline-offset:2px;
+ outline:2px solid #0073EA;outline-offset:2px;
 }
 
 .planning-shell-refined.rv-ui3 .rv-ui3-planning-header .rv-ui3-planning-title .pw-project-identity h1 {font-size:clamp(20px,2vw,24px);line-height:1.25;font-weight:600;overflow-wrap:anywhere}

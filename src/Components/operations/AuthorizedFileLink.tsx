@@ -2,7 +2,7 @@
 import {useEffect,useState} from "react";
 import {request} from "@/lib/operations/api";
 import {safeLink} from "@/lib/operations/model";
-export default function AuthorizedFileLink({reference,children,download=false,className="text-sm font-semibold text-[#6D35F5]"}:{reference:string;children:React.ReactNode;download?:boolean;className?:string}){
+export default function AuthorizedFileLink({reference,children,download=false,className="text-sm font-semibold text-[#0073EA]"}:{reference:string;children:React.ReactNode;download?:boolean;className?:string}){
  const asset=/^asset:\/\/([0-9a-f-]{36})$/i.exec(reference)?.[1];
  const [result,setResult]=useState<{id:string;url?:string;error?:string}|null>(null),[retry,setRetry]=useState(0);
  useEffect(()=>{if(!asset)return;let alive=true;const load=()=>request<{links:Record<string,string>}>("/api/assets/resolve","POST",{ids:[asset],download}).then(r=>{if(alive)setResult({id:asset,url:r.links[asset]});}).catch(()=>{if(alive)setResult({id:asset,error:"Arquivo indisponível. Tentar novamente"});});void load();const timer=setInterval(()=>void load(),(download?4:15)*60*1000);return()=>{alive=false;clearInterval(timer)};},[asset,download,retry]);

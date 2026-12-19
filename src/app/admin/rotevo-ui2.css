@@ -6,8 +6,8 @@
   --ui2-border: #E3E6ED;
   --ui2-text: #323647;
   --ui2-muted: #687487;
-  --ui2-accent: #6C5CE7;
-  --ui2-accent-light: #EDEAFF;
+  --ui2-accent: #0073EA;
+  --ui2-accent-light: #E5F1FF;
   background: var(--ui2-canvas);
   color: var(--ui2-text);
   font-family: var(--font-body), Arial, sans-serif;
@@ -77,18 +77,18 @@
   gap:22px;
   padding:26px 28px;
   margin:0 0 22px;
-  border:1px solid #E6E2F8;
+  border:1px solid #B8D7F8;
   border-radius:16px;
-  background:linear-gradient(115deg,#FFFFFF 0%,#FFFFFF 50%,#F1EFFF 100%);
+  background:linear-gradient(115deg,#FFFFFF 0%,#FFFFFF 50%,#E5F1FF 100%);
   box-shadow:0 4px 18px rgba(65,56,126,.035);
 }
 .admin-v2.rv-ui2 .rv-ui2-heading-copy {min-width:0;max-width:670px}
 .admin-v2.rv-ui2 .rv-ui2-heading-eyebrow {
   display:flex;align-items:center;gap:9px;
-  color:#6C5CE7;font-size:10px;font-weight:750;letter-spacing:.12em;
+  color:#0073EA;font-size:10px;font-weight:750;letter-spacing:.12em;
   margin:0 0 12px;
 }
-.admin-v2.rv-ui2 .rv-ui2-heading-eyebrow span {color:#B3ACC5}
+.admin-v2.rv-ui2 .rv-ui2-heading-eyebrow span {color:#B8D7F8}
 .admin-v2.rv-ui2 .rv-ui2-workspace-heading h1 {
   font-size:clamp(23px,2.25vw,33px);
   line-height:1.18;
@@ -115,7 +115,7 @@
   padding:0 2px;
 }
 .admin-v2.rv-ui2 .rv-ui2-dashboard-label {
-  font-size:10px;font-weight:750;letter-spacing:.105em;color:#6C5CE7;
+  font-size:10px;font-weight:750;letter-spacing:.105em;color:#0073EA;
 }
 .admin-v2.rv-ui2 .rv-ui2-dashboard-intro h2 {
   margin:5px 0 0;font-size:19px;font-weight:650;
@@ -139,21 +139,21 @@
 .admin-v2.rv-ui2 .rv-ui2-overview-kpi::before {
   content:"";
   position:absolute;left:0;top:19px;bottom:19px;
-  width:3px;border-radius:0 5px 5px 0;background:#D8D1FF;
+  width:3px;border-radius:0 5px 5px 0;background:#B8D7F8;
 }
 .admin-v2.rv-ui2 .rv-ui2-kpi-icon {
   width:34px;height:34px;display:grid;place-items:center;
-  border-radius:9px;background:#F1EFFF;color:#6C5CE7;
+  border-radius:9px;background:#E5F1FF;color:#0060B9;
 }
 .admin-v2.rv-ui2 .rv-ui2-attention-panel {
   border:1px solid #E3E6ED;
-  border-left:3px solid #6C5CE7;
+  border-left:3px solid #0073EA;
 }
 @media(max-width:767px) {
   .admin-v2.rv-ui2 .rv-ui2-workspace .rv-ui2-workspace-heading {
     align-items:stretch;flex-direction:column;gap:17px;
     padding:19px 17px;border-radius:13px;
-    background:linear-gradient(140deg,#fff 25%,#F5F3FF 100%);
+    background:linear-gradient(140deg,#fff 25%,#E5F1FF 100%);
   }
   .admin-v2.rv-ui2 .rv-ui2-workspace-heading h1 {font-size:24px}
   .admin-v2.rv-ui2 .rv-ui2-heading-actions {width:100%}

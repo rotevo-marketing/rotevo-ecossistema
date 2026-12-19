@@ -42,9 +42,9 @@ export default function AdminUserMenu({email,name,avatarUrl,onLogout,onLifecycle
     {([{view:"archived",label:"Arquivados",icon:"archive"},{view:"trash",label:"Lixeira",icon:"trash"}] as const).map(item=>
       onLifecycle?<button type="button" key={item.view} className={actionClass} onClick={()=>{close();onLifecycle(item.view);}}><RotevoTablerIcon name={item.icon} size={18}/>{item.label}</button>:
         <Link key={item.view} href={"/admin?section="+item.view} onClick={close} className={actionClass}><RotevoTablerIcon name={item.icon} size={18}/>{item.label}</Link>)}
-    <button type="button" onClick={()=>{setChanging(true);setFeedback("");}} className="flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[13px] font-medium text-[#323647] hover:bg-[#F6F7FB] focus-visible:outline-2 focus-visible:outline-[#6C5CE7]"><RotevoTablerIcon name="key" size={18} stroke={1.7}/><span>Alterar senha</span></button>
+    <button type="button" onClick={()=>{setChanging(true);setFeedback("");}} className="flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[13px] font-medium text-[#323647] hover:bg-[#F6F7FB] focus-visible:outline-2 focus-visible:outline-[#0073EA]"><RotevoTablerIcon name="key" size={18} stroke={1.7}/><span>Alterar senha</span></button>
     {process.env.NEXT_PUBLIC_ROTEVO_APPEARANCE_ENABLED==="true"&&<AccountAppearancePreference/>}
-    <div className="my-1 border-t border-[#E3E7F0]"/><button type="button" onClick={()=>void onLogout()} className="flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[13px] font-medium text-[#B33A4D] hover:bg-[#FFF4F5] focus-visible:outline-2 focus-visible:outline-[#6C5CE7]"><RotevoTablerIcon name="logout" size={18} stroke={1.7}/><span>Sair</span></button>
+    <div className="my-1 border-t border-[#E3E7F0]"/><button type="button" onClick={()=>void onLogout()} className="flex min-h-10 w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[13px] font-medium text-[#B33A4D] hover:bg-[#FFF4F5] focus-visible:outline-2 focus-visible:outline-[#0073EA]"><RotevoTablerIcon name="logout" size={18} stroke={1.7}/><span>Sair</span></button>
    </div>}
  </>}</AccountMenuFrame>;
 }

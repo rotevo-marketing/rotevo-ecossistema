@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState,type FormEvent} from "react";
 import {parseCents,todayInBrazil,type FinanceState} from "@/lib/finance/model";
 export type LifecycleForm={kind:"supplier"|"supplierStatus"|"subscription"|"subscriptionStatus"|"invoiceEdit"|"accountEdit";id?:string;status?:string;active?:boolean};
-const control="mt-1.5 w-full rounded-xl border border-[#DDE2ED] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#6D35F5]";
+const control="mt-1.5 w-full rounded-xl border border-[#DDE2ED] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#0073EA]";
 export default function FinanceLifecycleDialog({form,state,onClose,onSubmit}:{form:LifecycleForm;state:FinanceState;onClose:()=>void;onSubmit:(action:string,input:Record<string,unknown>,requestId:string)=>Promise<void>}){
  const ref=useRef<HTMLDialogElement>(null),[pending,setPending]=useState(false),[error,setError]=useState("");
  const [requestId]=useState(()=>crypto.randomUUID());
@@ -41,6 +41,6 @@ export default function FinanceLifecycleDialog({form,state,onClose,onSubmit}:{fo
    {form.kind==="invoiceEdit"&&invoice&&<><p className="text-xs leading-5 text-[#697386]">Correção somente deste lançamento. Cliente, projeto, competência e vínculo contratual são preservados. Lançamentos com pagamento exigem estorno antes de editar.</p>{field("Descrição","title",invoice.title)}{field(invoice.direction==="out"?"Fornecedor / favorecido":"Cliente / pagador","counterparty",invoice.counterparty)}<div className="grid gap-4 sm:grid-cols-2">{amount(invoice.amount_cents)}{categories(invoice.category)}{field("Vencimento","due_date",invoice.due_date,"date")}{field("Referência / número da fatura (opcional)","document_reference",invoice.document_reference,"text",false)}</div>{notes(invoice.notes)}</>}
    {form.kind==="accountEdit"&&<>{field("Nome da conta","name",account?.name)}<label className="block text-xs font-semibold">Situação<select name="active" defaultValue={String(account?.active)} className={control}><option value="true">Ativa</option><option value="false">Arquivada</option></select></label><p className="text-xs leading-5 text-[#697386]">O saldo e o histórico permanecem preservados. Contas arquivadas deixam de aceitar novos pagamentos e transferências. O saldo inicial não é alterado.</p></>}
    {error&&<p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-  </div><footer className="flex justify-end gap-3 border-t border-[#E3E7F0] px-6 py-4"><button type="button" disabled={pending} onClick={onClose} className="rounded-xl border border-[#DDE2ED] px-4 py-2.5 text-sm">Voltar</button><button disabled={pending} className="rounded-xl bg-[#6D35F5] px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{pending?"Salvando…":"Salvar"}</button></footer>
+  </div><footer className="flex justify-end gap-3 border-t border-[#E3E7F0] px-6 py-4"><button type="button" disabled={pending} onClick={onClose} className="rounded-xl border border-[#DDE2ED] px-4 py-2.5 text-sm">Voltar</button><button disabled={pending} className="rounded-xl bg-[#0073EA] px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{pending?"Salvando…":"Salvar"}</button></footer>
  </form></dialog>;
 }

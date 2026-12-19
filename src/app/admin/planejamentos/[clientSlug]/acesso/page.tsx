@@ -239,7 +239,7 @@ function AcessoClienteContent() {
             <h1 className="mt-4 text-2xl font-bold tracking-[-0.04em]">{errorMessage}</h1>
             <Link
               href="/admin"
-              className="mt-8 inline-flex rounded-lg bg-[#6C5CE7] px-7 py-3 text-sm font-semibold text-white transition hover:bg-[#5949D1]"
+              className="mt-8 inline-flex rounded-lg bg-[#0073EA] px-7 py-3 text-sm font-semibold text-white transition hover:bg-[#0060B9]"
             >
               Voltar ao painel
             </Link>
@@ -335,7 +335,7 @@ function AcessoClienteContent() {
                       type="button"
                       onClick={handleCreateAccess}
                       disabled={isCreating || !email || !password}
-                      className="cursor-pointer rounded-lg bg-[#6C5CE7] px-8 py-3.5 text-sm font-semibold text-white transition hover:bg-[#5949D1] disabled:cursor-not-allowed disabled:opacity-50"
+                      className="cursor-pointer rounded-lg bg-[#0073EA] px-8 py-3.5 text-sm font-semibold text-white transition hover:bg-[#0060B9] disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {isCreating ? "Criando acesso..." : "Criar acesso automaticamente"}
                     </button>

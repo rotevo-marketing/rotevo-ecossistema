@@ -133,7 +133,7 @@ export function OperationalViewSwitcher<T extends string>({value,onChange,option
  value:T;onChange:(next:T)=>void;options:readonly {value:T;label:string;icon:RotevoIconName;disabled?:boolean}[];
 }){
  return <nav className="rv-work-views" aria-label="Visualização do quadro">
-  {options.map((option,index)=><button key={option.value} type="button" aria-label={option.label} aria-pressed={value===option.value} disabled={option.disabled} onClick={()=>onChange(option.value)} className={`inline-flex items-center gap-1 px-2.5 py-2 text-xs disabled:opacity-40 ${index?"border-l ":""}${value===option.value?"bg-[#EDE8FF] font-semibold text-[#0060B9]":"text-[#525B70]"}`}><RotevoTablerIcon name={option.icon} size={16}/> {option.label}</button>)}
+  {options.map((option,index)=><button key={option.value} type="button" aria-label={option.label} aria-pressed={value===option.value} disabled={option.disabled} onClick={()=>onChange(option.value)} className={`inline-flex items-center gap-1 px-2.5 py-2 text-xs disabled:opacity-40 ${index?"border-l ":""}${value===option.value?"bg-[#E5F1FF] font-semibold text-[#0060B9]":"text-[#525B70]"}`}><RotevoTablerIcon name={option.icon} size={16}/> {option.label}</button>)}
  </nav>;
 }
 

@@ -143,7 +143,7 @@ export default function ClientActionReviewPanel({projects,assignmentId,onReviewe
    </label>
    <div className="flex flex-wrap gap-2">
     {item.status!=="in_review"&&<button type="button" disabled={!!working} onClick={()=>void decide(item,"in_review")}
-     className="rounded-lg border border-[#D7C6FF] bg-[#F5F0FF] px-3 py-2 text-xs font-semibold text-[#0060B9] disabled:opacity-60">Iniciar revisão</button>}
+     className="rounded-lg border border-[#B8D7F8] bg-[#E5F1FF] px-3 py-2 text-xs font-semibold text-[#0060B9] disabled:opacity-60">Iniciar revisão</button>}
     <button type="button" data-review-validate disabled={!!working} onClick={()=>void decide(item,"validated")}
      className="rounded-lg border border-[#9DCBAD] bg-[#F0FBF3] px-3 py-2 text-xs font-semibold text-[#176F40] disabled:opacity-60">Validar entrega</button>
     <button type="button" disabled={!!working} onClick={()=>void decide(item,"correction_requested")}

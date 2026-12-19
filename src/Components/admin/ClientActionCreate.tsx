@@ -196,7 +196,7 @@ export default function ClientActionCreate({clientId,projectId,resourceId,resour
       {(onSaveDraft||onPrepare)&&<button type="submit" value="draft" className="rounded-lg border border-[#E3E7F0] px-4 py-2 text-sm font-semibold">
         {onPrepare?"Salvar subtarefa no rascunho":phase==="draft"?"Salvando rascunho…":"Salvar rascunho"}
       </button>}
-      {!onPrepare&&<button type="submit" value="assign" disabled={!eligible||!!assigned} className="rounded-lg bg-[#6C5CE7] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+      {!onPrepare&&<button type="submit" value="assign" disabled={!eligible||!!assigned} className="rounded-lg bg-[#0073EA] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
        {phase==="source"?"Salvando conteúdo…":phase==="assign"?"Atribuindo ao cliente…":"Salvar subtarefa"}
       </button>}
      </div>

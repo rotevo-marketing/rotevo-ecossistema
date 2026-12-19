@@ -25,7 +25,7 @@ export function DirectoryMetrics({items, selected, onSelect}: {
 
 export function ContactAvatar({name, url}: {name: string; url?: string | null}) {
   const [failedUrl,setFailedUrl] = useState<string | null>(null);
-  return <span className="inline-flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#EEE8FF] text-xs font-semibold text-[#5123C5]">
+  return <span className="inline-flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#E5F1FF] text-xs font-semibold text-[#0060B9]">
     {/* Signed avatars are served directly to preserve expiry and authorization. */}
     {/* eslint-disable-next-line @next/next/no-img-element */}
     {url && failedUrl !== url ? <img src={url} alt="" referrerPolicy="no-referrer" onError={() => setFailedUrl(url)} className="size-full object-cover"/> :

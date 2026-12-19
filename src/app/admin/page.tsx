@@ -33,7 +33,8 @@ import {request} from "@/lib/operations/api";
 import { supabase } from "@/lib/supabase";
 import {useSessionBoundary} from "@/hooks/useSessionBoundary";
 
-const directoryOnly=(section:string|null)=>section==="projects"||section==="clients"||section==="team"||section==="finance";
+// O Ambiente do Cliente (?client=) precisa dos dados completos dos projetos do cliente.
+const directoryOnly=(section:string|null,clientEnvironment=false)=>section==="projects"||(section==="clients"&&!clientEnvironment)||section==="team"||section==="finance";
 async function fetchAdminProjects(userId:string, signal?:AbortSignal, directory=false){
   const {data,error}=await supabase.auth.getSession();
   const session=data.session;
@@ -240,7 +241,7 @@ export default function AdminPage() {
   const overviewWasLeft=useRef(false);
   useEffect(()=>{
     if(workspaceTab!=="overview")overviewWasLeft.current=true;
-    if(directoryOnly(workspaceTab)||!userId||isLoading||sessionBlocked)return;
+    if(directoryOnly(workspaceTab,!!clientEnv)||!userId||isLoading||sessionBlocked)return;
     if(!metadataOnly&&(workspaceTab!=="overview"||!overviewWasLeft.current))return;
     overviewWasLeft.current=false;
     const controller=new AbortController();
@@ -256,9 +257,9 @@ export default function AdminPage() {
       if(!controller.signal.aborted)setErrorMessage("Não foi possível atualizar os planejamentos.");
     });
     return()=>controller.abort();
-  },[workspaceTab,userId,isLoading,sessionBlocked,metadataOnly]);
+  },[workspaceTab,userId,isLoading,sessionBlocked,metadataOnly,clientEnv]);
 
-  const modulesLoading=isLoading||(metadataOnly&&!directoryOnly(workspaceTab));
+  const modulesLoading=isLoading||(metadataOnly&&!directoryOnly(workspaceTab,!!clientEnv));
 
   async function loadAdminData() {
     setIsLoading(true);
@@ -301,7 +302,7 @@ export default function AdminPage() {
     setUserAvatar(typeof avatar==="string"&&/^https:\/\//.test(avatar)?avatar:null);
     const projectsStartedAt = performance.now();
 
-    const directory=directoryOnly(new URLSearchParams(window.location.search).get("section"));
+    const directory=directoryOnly(new URLSearchParams(window.location.search).get("section"),new URLSearchParams(window.location.search).has("client"));
     let data:PlanningProject[]|null=null;
     let error:Error|null=null;
     try {
@@ -497,7 +498,7 @@ export default function AdminPage() {
           const client=mine.length?getProjectClient(mine[0]):null;
           const changed=(id:string,data:ProjectData|null,updatedAt:string)=>setProjects(prev=>prev.map(p=>p.id===id?{...p,data,updated_at:updatedAt}:p));
           const goTab=(tab:ClientEnvironmentTab)=>{if(tab===clientEnv.tab)return;const url=new URL(window.location.href);url.searchParams.set("tab",tab);window.history.pushState(null,"",url.pathname+url.search+url.hash);setClientEnv({slug:clientEnv.slug,tab});};
-          if(!client)return <div className="mt-5 space-y-3"><p className="rounded-md bg-[#F6F7FB] p-3 text-sm text-[#525B70]">Este cliente ainda não tem projetos autorizados para você. O ambiente é montado a partir dos projetos do cliente.</p><Link href="/admin?section=clients" className="inline-flex min-h-9 items-center rounded-md border px-3 text-sm font-semibold text-[#0060B9]">Voltar aos clientes</Link></div>;
+          if(!client)return <div className="mt-5 space-y-3"><p className="rounded-md bg-[#F6F7FB] p-3 text-sm text-[#525B70]">Este cliente ainda não tem projetos autorizados para você. O ambiente é montado a partir dos projetos do cliente.</p><a href="/admin?section=clients" className="inline-flex min-h-9 items-center rounded-md border px-3 text-sm font-semibold text-[#0060B9]">Voltar aos clientes</a></div>;
           return <ClientEnvironmentShell name={client.name} slug={client.slug} tab={clientEnv.tab} onTab={goTab}>
             {clientEnv.tab==="summary"&&<div className="grid gap-3 sm:grid-cols-2">{mine.map(p=><div key={p.id} className="rounded-lg border border-[#E3E7F0] bg-white p-4"><h3 className="text-sm font-bold">{p.title}</h3><p className="mt-1 text-xs text-[#586274]">{projectStatus[p.status].label} · atualizado em {projectDate.format(new Date(p.updated_at))}</p><p className="mt-2 text-xs text-[#586274]">{p.data?.editorialCalendar?.length??0} conteúdos · {p.data?.executionTimeline?.length??0} tarefas</p></div>)}</div>}
             {clientEnv.tab==="onboarding"&&<AdminOnboardingHub projects={mine.map(p=>({...p,data:p.data??{}}))} onChanged={changed}/>}

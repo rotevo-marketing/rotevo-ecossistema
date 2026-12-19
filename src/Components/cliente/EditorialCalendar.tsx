@@ -45,7 +45,7 @@ export default function EditorialCalendar({projects,clientView=false,onNew,onEdi
  const [month,setMonth]=useState(()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;});
  const [preferredView,setView]=useState<"month"|"list"|"kanban"|"feed">("month");
  const compact=useCompactLayout();
- const view=compact?"list":preferredView;
+ const view=compact&&preferredView==="month"?"list":preferredView;
  const [selected,setSelected]=useState<string|null>(null);
  const [projectFilter,setProjectFilter]=useState("all");
  const [statusFilter,setStatusFilter]=useState("all");

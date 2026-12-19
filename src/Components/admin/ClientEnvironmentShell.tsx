@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import type {ReactNode} from "react";
 import {RotevoTablerIcon} from "@/Components/RotevoTablerIcon";
 
@@ -16,8 +15,8 @@ export const clientEnvironmentHref=(slug:string,tab:ClientEnvironmentTab="summar
 export default function ClientEnvironmentShell({name,slug,tab,onTab,children}:{name:string;slug:string;tab:ClientEnvironmentTab;onTab:(tab:ClientEnvironmentTab)=>void;children:ReactNode}){
  return <div className="rv-ds-module mt-5 space-y-4">
   <nav aria-label="Navegação do cliente" className="flex flex-wrap items-center gap-2 text-sm">
-   <Link href="/admin?section=clients" className="inline-flex min-h-9 items-center gap-1 rounded-md px-2 font-semibold text-[#0060B9] hover:bg-[#E5F1FF]"><RotevoTablerIcon name="chevron-left" size={16}/>Clientes</Link>
-   <span aria-hidden="true" className="text-[#586274]">/</span><h2 className="text-base font-bold text-[#1F2A44]">{name}</h2>
+   <a href="/admin?section=clients" className="inline-flex min-h-9 items-center gap-1 rounded-md px-2 font-semibold text-[#0060B9] hover:bg-[#E5F1FF]"><RotevoTablerIcon name="chevron-left" size={16}/>Clientes</a>
+   <span aria-hidden="true" className="text-[#586274]">/</span><h2 className="text-base font-bold text-[#344054]">{name}</h2>
   </nav>
   <div role="tablist" aria-label={"Ambiente de "+name} className="flex gap-1 overflow-x-auto border-b border-[#E3E7F0]">
    {clientEnvironmentTabs.map(t=><button key={t.id} role="tab" id={"cenv-tab-"+t.id} aria-selected={tab===t.id} aria-controls="cenv-panel" tabIndex={tab===t.id?0:-1} type="button" onClick={()=>onTab(t.id)}

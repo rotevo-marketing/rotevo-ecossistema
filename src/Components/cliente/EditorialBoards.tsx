@@ -15,6 +15,7 @@ const stages:{id:string;label:string;statuses:string[]}[]=[
  {id:"approved",label:"Aprovados e agendados",statuses:["approved","scheduled"]},
  {id:"published",label:"Publicados",statuses:["published"]}
 ];
+const known=new Set(stages.flatMap(s=>s.statuses));
 const keyOf=(r:Row)=>r.projectId+":"+r.id;
 const dateLabel=(v:string)=>/^\d{4}-\d{2}-\d{2}$/.test(v)?v.slice(8)+"/"+v.slice(5,7):"Sem data";
 
@@ -24,6 +25,8 @@ export default function EditorialBoards({rows,mode,statusOf,statusLabel,onSelect
 
 function Kanban({rows,statusOf,statusLabel,onSelect}:Omit<Props,"mode">){
  const columns=stages.map(s=>({...s,rows:rows.filter(r=>s.statuses.includes(statusOf(r))).sort((a,b)=>(a.publishDate||"9").localeCompare(b.publishDate||"9"))}));
+ const other=rows.filter(r=>!known.has(statusOf(r)));
+ if(other.length)columns.push({id:"other",label:"Sem etapa definida",statuses:[],rows:other});
  const shown=columns.filter(c=>c.id!=="published"||c.rows.length);
  return <div className="mt-4 flex snap-x gap-3 overflow-x-auto pb-2" role="region" aria-label="Quadro de conteúdos por etapa" tabIndex={0}>
   {shown.map(c=><section key={c.id} aria-labelledby={"kb-"+c.id} className="w-[min(18rem,85vw)] shrink-0 snap-start rounded-lg border border-[#E3E7F0] bg-[#F7F8FC] p-2">

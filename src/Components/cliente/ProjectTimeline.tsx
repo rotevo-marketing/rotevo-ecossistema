@@ -20,6 +20,7 @@ import type {OperationalParent} from "@/lib/security/operationalParent";
 export type ExecutionChecklistItem={id:string;text:string;done:boolean;visibleToClient?:boolean};
 export type ExecutionItem = {
   origin?:"client";
+  explicitShare?:boolean;
   clientVisibility?:"project"|"confidential"|"internal";
   clientConfidentialReason?:string;
   clientSummary?:string;
@@ -183,6 +184,12 @@ function TaskTimeline({projects,clientName,focusTask,initialStatus,assignmentUse
     status:assignmentStatus[assignment.status]??"planned",
     completedAt:assignment.status==="validated"?assignment.completedAt??assignment.updatedAt:undefined,
    });
+  }
+  // Acompanhamento: solicitações abertas pelo cliente e tarefas explicitamente compartilhadas (o legado implícito não vira linha).
+  for(const task of tasks.values()){
+   if(task.deletedAt||task.archivedAt||task.status==="cancelled"||!(task.origin==="client"||task.explicitShare===true))continue;
+   const id=task.id;
+   rows.set(id,{...task,...metadata,id,title:task.title,description:task.description,owner:task.owner?.trim()||(task.origin==="client"?"Em triagem pela equipe":"Equipe Rotevo"),status:task.status??"planned"});
   }
   return [...rows.values()];
  }),[projects,assignments,assigneeName,assigneeAvatarUrl,clientName,scope,approvals]);

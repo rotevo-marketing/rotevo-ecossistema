@@ -15,6 +15,10 @@ export function projectClientTask(value:unknown){
  const t=item(value);if(!t||!clientTaskVisible(t))return null;
  const result:Item&{id:string;title:string;visibleToClient:true}={id:t.id as string,title:t.title as string,visibleToClient:true};
  if(t.visibleToClient===true)result.sharedResponsibilityOrigin=true;
+ // Marcadores de acompanhamento: solicitacao do cliente e compartilhamento explicito (nunca o legado implicito).
+ if(t.origin==="client")result.origin="client";
+ if(t.clientVisibility==="project")result.explicitShare=true;
+ if(t.origin==="client"&&typeof t.referenceUrl==="string"&&/^https:\/\//i.test(t.referenceUrl))result.referenceUrl=t.referenceUrl.slice(0,1000);
  for(const key of ["phase","status","kind","startDate","dueDate","completedAt","priority","owner"])
   if(typeof t[key]==="string")result[key]=t[key];
  // Existing explicitly shared descriptions retain their prior approval. Previously private

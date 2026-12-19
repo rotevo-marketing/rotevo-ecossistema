@@ -417,7 +417,7 @@ export default function AdminPage() {
       `}</style>
       <header className="rv-ui2-topbar sticky top-0 z-40 border-b border-[#E5E8EF] bg-white text-[#303648]">
         <div className="flex w-full items-center justify-between gap-3 px-5 py-3">
-          <div className="flex items-center gap-3"><Link href="/admin" aria-label="Rotevo - Painel do Estrategista"><RotevoLogo variant="black" size={27}/></Link><span className="hidden border-l border-[#E5E8EF] pl-3 text-xs font-medium text-[#697386] sm:inline">Painel do Estrategista</span></div>
+          <div className="flex items-center gap-3"><Link href="/admin" aria-label="Rotevo - Painel do Estrategista"><RotevoLogo variant="black" size={27}/></Link><span className="hidden border-l border-[#E5E8EF] pl-3 text-xs font-medium text-[#5B6578] sm:inline">Painel do Estrategista</span></div>
           <div className="flex items-center gap-2">
             <button type="button" aria-label="Abrir menu do estrategista" aria-expanded={mobileMenu} onClick={()=>setMobileMenu(!mobileMenu)} className="cursor-pointer rounded-lg border border-[#DCE1EB] px-3 py-2 text-xs lg:hidden"><RotevoTablerIcon name="menu-2" size={19} stroke={1.7}/><span className="sr-only">Menu</span></button>
             <button type="button" aria-haspopup="dialog" onClick={()=>setPlanningOpen(true)} className="rv-aj-new-plan rv-ui2-heading-primary inline-flex h-8 shrink-0 items-center justify-center gap-2 rounded bg-[#0073EA] px-3 text-xs font-semibold text-white hover:bg-[#0058B5]"><RotevoTablerIcon name="square-rounded-plus" size={17} stroke={1.7}/><span className="rv-aj-new-plan-label">Novo planejamento</span></button>

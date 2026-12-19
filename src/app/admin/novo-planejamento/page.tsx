@@ -313,7 +313,7 @@ export default function NovoPlanejamentoPage() {
                         <p className="text-sm font-semibold text-slate-700">
                           Clique para selecionar uma imagem
                         </p>
-                        <p className="mt-1 text-xs text-slate-400">
+                        <p className="mt-1 text-xs text-slate-600">
                           PNG, JPEG ou WebP · Máximo 5 MB
                         </p>
                       </div>

@@ -6,7 +6,7 @@
 - Produção de referência: a0d2947a3d3eb19470fab5ad33c7b92dca85a3a3 no deployment dpl_2P7NgwDsNrXrcGcaCCwyLoB2cYcE.
 - Rollback histórico preservado: dpl_M1oCREnr2sNrCGzgNVihL6fGtGMp.
 - Branch de avaliação: feat/rotevo-clientes-projetos-aj3.
-- SQL avaliado em laboratório: supabase/migrations/20261205213000_directory_lifecycle.sql.
+- SQL avaliado em laboratório: supabase/migrations/20261219110000_directory_lifecycle.sql.
 - A autorização de implementação e versionamento da branch não cobre a migração remota, o avanço de main ou a publicação.
 
 ## Preflight para a autorização futura

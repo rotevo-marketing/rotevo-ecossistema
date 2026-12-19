@@ -9,7 +9,7 @@ assert.ok(modulePath && isAbsolute(modulePath), "Forneça o módulo local do PGl
 const {PGlite} = await import(pathToFileURL(modulePath).href);
 const db = new PGlite();
 const read = path => readFileSync(new URL("../../" + path, import.meta.url), "utf8");
-const migration = "supabase/migrations/20261205213000_directory_lifecycle.sql";
+const migration = "supabase/migrations/20261219110000_directory_lifecycle.sql";
 const ids = {
   admin: "00000000-0000-4000-8000-000000000001",
   clientUser: "00000000-0000-4000-8000-000000000002",

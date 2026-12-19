@@ -107,7 +107,7 @@ test("new operational owner assignments require an active team member on server"
 
 test("creating a V5 planning never overwrites an existing client profile",()=>{
  const source=readFileSync(new URL("app/api/admin/project/create/route.ts",root),"utf8");
- const migration=readFileSync(new URL("../supabase/migrations/20261205213000_directory_lifecycle.sql",root),"utf8");
+ const migration=readFileSync(new URL("../supabase/migrations/20261219110000_directory_lifecycle.sql",root),"utf8");
  assert.ok(source.includes('admin.rpc("rotevo_create_v5_draft"'));
  assert.ok(migration.includes("select * into company from public.clients where id = p_client_id for update;"));
  const creation=migration.slice(migration.indexOf("create function public.rotevo_create_v5_draft"));

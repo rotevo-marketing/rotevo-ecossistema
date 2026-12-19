@@ -1106,3 +1106,10 @@ html[data-rotevo-appearance="dark"] .rv-ui3 {
 }
 .rv3-modal-new-planning .admin-new-project-v2 h1,
 .rv3-modal-client-access .admin-access-v2 h1 {display:none;}
+
+/* Tema escuro: textos neutros escuros declarados em classes utilitarias passam a usar os tokens (WCAG 2.2 AA). */
+html[data-rotevo-appearance="dark"] :is(.rv-ui3,.rv-ui3-floating) :is([class~="text-[#303648]"],[class~="text-[#27364A]"],[class~="text-[#1A2640]"],[class~="text-[#0B142A]"],[class~="text-[#344054]"],[class~="text-[#253047]"],[class~="text-[#202A40]"],[class~="text-[#30394A]"],[class~="text-[#323338]"],[class~="text-[#4A5266]"],[class~="text-[#4A5368]"],[class~="text-[#475467]"]):not(:where(.se-paper *,.bn-editor *)){color:var(--rv3-text);}
+html[data-rotevo-appearance="dark"] :is(.rv-ui3,.rv-ui3-floating) :is([class~="text-[#7A8392]"],[class~="text-[#637087]"],[class~="text-[#677084]"],[class~="text-[#586274]"],[class~="text-[#768095]"],[class~="text-[#8992A5]"],[class~="text-[#5A6275]"],[class~="text-[#8A93A5]"],[class~="text-[#9AA2B2]"],[class~="text-[#8190AC]"],[class~="text-[#9CAAC1]"],[class~="text-[#676879]"]):not(:where(.se-paper *,.bn-editor *)){color:var(--rv3-muted);}
+html[data-rotevo-appearance="dark"] .rv-ui3 :is([data-aj-heading=today],[data-aj-metric=today]){--rv-aj-accent:#7DB8FF}
+html[data-rotevo-appearance="dark"] .rv-ui3 .rv-aj-metrics .rv-overview-metric-copy strong{color:var(--rv3-text)!important}
+html[data-rotevo-appearance="dark"] .rv-ui3 .rv-aj-metrics [data-aj-metric] :is(.rv-overview-metric-icon,.rv-overview-metric-label,.rv-overview-metric-copy strong){color:var(--rv-aj-accent)!important}

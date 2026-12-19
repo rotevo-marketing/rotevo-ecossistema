@@ -1125,3 +1125,6 @@ html[data-rotevo-appearance="dark"] .rv-ui3 .rv-aj-metrics [data-aj-metric] :is(
   .rv-ui3 :is(.rv-page-heading,.rv-ui2-workspace-heading) {padding-inline:12px;}
   .rv-ui3 .rv-overview-panel :is(a,button)[class*="Abrir"],.rv-ui3 .rv-overview-panel > div > :is(a,button):last-child {max-width:100%;}
 }
+
+/* Prazo vencido em tema escuro: vermelho claro com contraste AA sobre o fundo escuro */
+html[data-rotevo-appearance="dark"] .rv-ui3 [class~="text-[#C2384C]"] { color:#FF8C9D; }

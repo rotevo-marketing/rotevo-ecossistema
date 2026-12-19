@@ -78,3 +78,4 @@
 @media(max-width:767px){
  :global(.rv-p03-dense) :global(td[data-task-column="status"],td[data-task-column="priority"]) > .cell > .value {min-height:38px;}
 }
+:global(html[data-rotevo-appearance="dark"]) :global(.rv-ui3) .priority { color: var(--rv3-text,#E6E9F2); }

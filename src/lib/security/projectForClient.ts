@@ -15,6 +15,7 @@ function publishedArray(v: unknown, names: readonly string[], allowLink=false) {
     const item=object(value);
     if (!item || item.visibleToClient !== true || item.archivedAt || item.deletedAt || typeof item.id !== "string" || typeof item.title !== "string") return [];
     const projected: RecordObject & {id:string;title:string;visibleToClient:true} = {...fields(item,names), id:item.id, title:item.title, visibleToClient:true};
+    if(names.includes("media")){const media=readMedia(item.media);if(media)projected.media=media;}
     for(const key of ["meetingUrl","materialUrl"]){if(names.includes(key)){const link=https(item[key]);if(link)projected[key]=link;else delete projected[key];}}
     if (names.includes("minutes")) {
       if(item.agendaVisibleToClient === false) delete projected.notes;
@@ -73,7 +74,7 @@ export function projectForClient(project:PrivateProjectRow,allowedModules?:reado
       }).slice(0,15):[],
       executionTimeline:modules.includes("execution")&&Array.isArray(data.executionTimeline)?data.executionTimeline.flatMap(value=>{const row=object(value);if(row?.kind!=="task")return publishedArray([value],["phase","status","kind","startDate","dueDate","description","priority","owner"],true);const task=projectClientTask(value);return task?[task]:[];}):[],
       editorialCalendar:publishedArray(modules.includes("content")?data.editorialCalendar:[],
-        ["channel","format","publishDate","deadlineDate","caption","version","status","owner","priority","ideaSummary","objective","audience","funnelStage","keyMessage","cta","briefUrl","references","media"],true).map(item=>{const media=readMedia((item as Record<string,unknown>).media);const next={...item} as Record<string,unknown>;if(media)next.media=media;else delete next.media;return next;}),
+        ["channel","format","publishDate","deadlineDate","caption","version","status","owner","priority","ideaSummary","objective","audience","funnelStage","keyMessage","cta","briefUrl","references","media"],true),
       operationalAgenda:publishedArray(modules.includes("meetings")?data.operationalAgenda:[],["kind","date","time","status","notes","modality","location","duration","minutes","meetingUrl","materialUrl"]),
       marketingCampaigns:Array.isArray(data.marketingCampaigns)&&modules.includes("campaigns")?data.marketingCampaigns.flatMap(value=>{
         const c=object(value);if(!c||c.visibleToClient!==true||typeof c.id!=="string"||typeof c.title!=="string")return [];

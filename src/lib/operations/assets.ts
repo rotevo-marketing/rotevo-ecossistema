@@ -2,6 +2,7 @@ import {directoryClientAccess} from "./directoryAccess";
 import {administrator,authorizeProject,type Identity} from "./server";
 import {assetReferences} from "../planning/richContent";
 import {projectForPresentation} from "../security/projectForPresentation";
+import {projectForClient} from "../security/projectForClient";
 import {workspaceForClient} from "./model";
 export type Asset={id:string;client_id:string|null;project_id:string|null;invoice_id:string|null;owner_user_id:string;purpose:"planning"|"contract"|"invoice"|"receipt"|"avatar";storage_path:string;original_name:string;visible_to_client:boolean};
 export function financeWriter(value:Identity){return !!value.member?.active&&["strategist","staff"].includes(value.profile.role)&&["admin","finance"].includes(value.member.role);}
@@ -34,10 +35,13 @@ export async function mayReadAsset(value:Identity,asset:Asset):Promise<boolean>{
   if(!allowed?.modules.includes("finance")||!asset.visible_to_client||!asset.invoice_id)return false;
   const snapshot=await value.caller.rpc("rotevo_client_finance");return !snapshot.error&&Array.isArray(snapshot.data?.invoices)&&snapshot.data.invoices.some((i:{id:string})=>i.id===asset.invoice_id);
  }
- if(!asset.project_id||!allowed?.modules.includes("planning"))return false;
+ if(!asset.project_id||!(allowed?.modules.includes("planning")||allowed?.modules.includes("content")))return false;
  const project=await value.db.from("planning_projects").select("id,client_id,title,slug,description,status,data").eq("id",asset.project_id).eq("client_id",asset.client_id).maybeSingle();
  if(project.error||!project.data)return false;
  if(Array.isArray(project.data.data?.portalModules)&&!project.data.data.portalModules.includes("planning"))return false;
+ // Midia de previa editorial: autorizada somente se a versao publicada ao cliente (modulo Conteudo, item visivel) a referencia.
+ if(allowed.modules.includes("content")&&assetReferences(projectForClient({...project.data,clients:null} as never,["content"]).data?.editorialCalendar).includes(asset.id))return true;
+ if(!allowed.modules.includes("planning"))return false;
  const published=projectForPresentation({...project.data,clients:null},false);
  return published!==null&&assetReferences(published.data).includes(asset.id);
 }

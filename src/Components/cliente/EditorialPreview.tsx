@@ -71,15 +71,15 @@ export default function EditorialPreview({channel,format,title,caption,version,m
     </>}
    </div>
    {multi&&<div className="mt-2 flex items-center justify-center gap-1.5" role="group" aria-label="Posição no carrossel">
-    {slides.map((s,i)=><button key={s.id} type="button" aria-label={"Ir para o slide "+(i+1)} aria-current={i===index} onClick={()=>{setPlaying(null);setIndex(i);}} className={"h-2.5 w-2.5 cursor-pointer rounded-full "+(i===index?"bg-[#0073EA]":"bg-[#B8C4D9]")}/>)}
+    {slides.map((s,i)=><button key={s.id} type="button" aria-label={"Ir para o slide "+(i+1)} aria-current={i===index} onClick={()=>{setPlaying(null);setIndex(i);}} className="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-[#0073EA]"><span aria-hidden="true" className={"block h-2.5 w-2.5 rounded-full "+(i===index?"bg-[#0073EA]":"bg-[#B8C4D9]")}/></button>)}
     <span className="ml-2 text-[11px] text-[#586274]" aria-live="polite">{index+1}/{total}</span>
    </div>}
-   {spec.safeZone&&<label className="mt-2 flex min-h-6 cursor-pointer items-center justify-center gap-2 text-[11px] text-[#425066]"><input type="checkbox" checked={safe} onChange={e=>setSafe(e.target.checked)} className="h-4 w-4 accent-[#0073EA]"/>Mostrar zona segura</label>}
-   <div className="mt-3 rounded-lg bg-white p-3 text-xs text-[#323647]">
+   {spec.safeZone&&<label className="mt-2 flex min-h-6 cursor-pointer items-center justify-center gap-2 text-[11px] text-[#344054]"><input type="checkbox" checked={safe} onChange={e=>setSafe(e.target.checked)} className="h-4 w-4 accent-[#0073EA]"/>Mostrar zona segura</label>}
+   <div className="mt-3 rounded-lg bg-white p-3 text-xs text-[#344054]">
     <p className="font-semibold">{title}</p>
     <p className="mt-1 whitespace-pre-wrap break-words">{long&&!expanded?text.slice(0,180)+"…":text||"Sem legenda."}</p>
     {long&&<button type="button" onClick={()=>setExpanded(v=>!v)} aria-expanded={expanded} className="mt-1 min-h-6 cursor-pointer text-[11px] font-semibold text-[#0060B9] underline">{expanded?"Ver menos":"Ver legenda completa"}</button>}
-    {data?.transcript&&<details className="mt-2"><summary className="min-h-6 cursor-pointer text-[11px] font-semibold text-[#0060B9]">Transcrição</summary><p className="mt-1 whitespace-pre-wrap break-words text-[#425066]">{data.transcript}</p></details>}
+    {data?.transcript&&<details className="mt-2"><summary className="min-h-6 cursor-pointer text-[11px] font-semibold text-[#0060B9]">Transcrição</summary><p className="mt-1 whitespace-pre-wrap break-words text-[#344054]">{data.transcript}</p></details>}
     {current?.alt&&<p className="mt-2 text-[11px] text-[#586274]">Texto alternativo: {current.alt}</p>}
    </div>
   </div>

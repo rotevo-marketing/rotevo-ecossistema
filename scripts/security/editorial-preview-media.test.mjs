@@ -38,3 +38,10 @@ test("previa nao cria fluxo: sem chamadas de decisao, data ou publicacao",()=>{
  assert.doesNotMatch(c,/editorial\/decision|publishDate\s*:|\/api\/admin|publish\(/);
  assert.match(c,/preload="metadata"/);assert.match(c,/Reproduzir vídeo/);assert.match(c,/ArrowRight/);
 });
+test("autorizacao de midia do cliente exige modulo Conteudo e referencia na projecao publicada",()=>{
+ const a=readFileSync("src/lib/operations/assets.ts","utf8");
+ assert.match(a,/allowed\.modules\.includes\("content"\)&&assetReferences\(projectForClient\(/);
+ assert.match(a,/if\(!asset\.project_id\|\|!\(allowed\?\.modules\.includes\("planning"\)\|\|allowed\?\.modules\.includes\("content"\)\)\)return false;/);
+ const m=readFileSync("supabase/migrations/20261219150000_editorial_preview_media.sql","utf8");
+ assert.match(m,/video\/mp4/);assert.doesNotMatch(m,/delete|truncate|drop table/i);
+});

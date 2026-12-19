@@ -22,6 +22,8 @@ function harness({token="Bearer fixture",authenticated=true,reset=false,profileR
    select(columns){calls.push({type:"select",table,columns});return chain},
    eq(key,value){filters.push([key,value]);return chain},
    in(key,value){filters.push([key,value]);return chain},
+   is(key,value){filters.push(["is "+key,value]);return chain},
+   neq(key,value){filters.push(["not "+key,value]);return chain},
    async maybeSingle(){
     calls.push({type:"single",table,filters:[...filters]});
     if(table==="profiles")return {data:{role:profileRole},error:null};

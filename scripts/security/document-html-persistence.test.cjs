@@ -14,7 +14,7 @@ const pid='11111111-1111-4111-8111-111111111111';
 const read=()=>JSON.parse(fs.readFileSync(file,'utf8'));
 let storageError=null, deny=false;
 const response=(value,status=200)=>Response.json(value,{status});
-const db={from(table){assert.equal(table,'planning_projects');let update=null;const filters={};const q={select(){return q},eq(k,v){filters[k]=v;return q},update(value){update=value;return q},async maybeSingle(){if(storageError&&update)return {error:storageError};const row=read();if(Object.entries(filters).some(([k,v])=>row[k]!==v))return {data:null};if(update)fs.writeFileSync(file,JSON.stringify({...row,...update}));return {data:read()}}};return q;}};
+const db={from(table){assert.equal(table,'planning_projects');let update=null;const filters={};const q={select(){return q},is(){return q},neq(){return q},eq(k,v){filters[k]=v;return q},update(value){update=value;return q},async maybeSingle(){if(storageError&&update)return {error:storageError};const row=read();if(Object.entries(filters).some(([k,v])=>row[k]!==v))return {data:null};if(update)fs.writeFileSync(file,JSON.stringify({...row,...update}));return {data:read()}}};return q;}};
 const server={response,failure:(status,message='Acesso recusado')=>response({error:message},status),uuid:v=>typeof v==='string'&&/^[0-9a-f-]{36}$/i.test(v),authorizeProject:async()=>true,identity:async()=>deny?{error:response({error:'Sessão expirada'},401)}:{identity:{db}},body:async(request,max)=>{const text=await request.text();if(text.length>max)throw Error('Solicitação muito grande.');return JSON.parse(text)}};
 const resolve=Module._resolveFilename;
 Module._resolveFilename=function(name,...rest){if(name.startsWith('@/'))name=path.join(root,'src',name.slice(2));return resolve.call(this,name,...rest)};

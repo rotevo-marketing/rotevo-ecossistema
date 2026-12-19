@@ -1,5 +1,6 @@
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),ts=require("typescript");
 const {JSDOM}=require("jsdom"),dom=new JSDOM("<!doctype html><html><body><div id='app'></div></body></html>",{url:"http://127.0.0.1:3000"});
+dom.window.HTMLDialogElement.prototype.showModal=function(){this.setAttribute("open","")};dom.window.HTMLDialogElement.prototype.close=function(){this.removeAttribute("open")};
 for(const k of ["window","document","HTMLElement","Element","HTMLInputElement","HTMLTextAreaElement","HTMLSelectElement","Event","MouseEvent","MutationObserver"])globalThis[k]=dom.window[k];
 Object.defineProperty(globalThis,"navigator",{value:dom.window.navigator,configurable:true});
 Object.defineProperty(document,"visibilityState",{value:"visible",configurable:true});globalThis.IS_REACT_ACT_ENVIRONMENT=true;

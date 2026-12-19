@@ -58,3 +58,10 @@ test('existing priority flag categories and exact strategist colors have no miss
 });
 
 test('isolated validation cannot deploy or consume production Secrets',()=>{const workflow=fs.readFileSync(path.join(root,'.github/workflows/client-task-sharing-validation.yml'),'utf8');assert.match(workflow,/contents: read/);assert.match(workflow,/branches: \[fix\/client-portal-shared-details-20261119\]/);assert.doesNotMatch(workflow,/secrets\.|id-token:\s*write|vercel\s+(deploy|build)|supabase\s+link/i);assert.equal(JSON.parse(fs.readFileSync(path.join(root,'vercel.json'),'utf8')).git.deploymentEnabled,false);});
+test('legado marcado visibleToClient=false permanece privado; legado sem a marca e projeto explicito continuam compartilhados',()=>{
+ const base={id:uid(7),title:'T',kind:'task'};
+ assert.equal(policy.clientTaskVisible({...base,visibleToClient:false}),false);
+ assert.equal(policy.clientTaskVisible({...base}),true);assert.equal(policy.clientTaskVisible({...base,visibleToClient:true}),true);
+ assert.equal(policy.clientTaskVisible({...base,clientVisibility:'project',visibleToClient:false}),true);
+ for(const v of ['internal','confidential'])assert.equal(policy.clientTaskVisible({...base,clientVisibility:v,visibleToClient:true}),false);
+});

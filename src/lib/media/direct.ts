@@ -13,9 +13,9 @@ export const DIRECT_MIME:Record<string,string>={"image/png":"png","image/jpeg":"
 export const PURPOSES=["planning","contract","invoice","receipt","avatar"] as const;
 export type Purpose=typeof PURPOSES[number];
 const mb=(v:string|undefined,d:number,max:number)=>{const n=Number(v);return Math.round((Number.isFinite(n)&&n>=0.1&&n<=max?n:d)*1024*1024);};
-/** Limites do envio direto (configuraveis; teto absoluto de 200 MB). Material pesado continua so por link externo. */
+/** Limites do envio direto (padrao 8 MB imagem, 45 MB video curto, 10 MB documento; configuraveis, teto de 200 MB). Material pesado continua so por link externo. */
 export function directLimits(env:Env=process.env){
- return {imageBytes:mb(env.ROTEVO_MEDIA_DIRECT_MAX_IMAGE_MB,25,200),shortVideoBytes:mb(env.ROTEVO_MEDIA_DIRECT_MAX_SHORT_VIDEO_MB,100,200),documentBytes:mb(env.ROTEVO_MEDIA_DIRECT_MAX_DOCUMENT_MB,25,200)};
+ return {imageBytes:mb(env.ROTEVO_MEDIA_DIRECT_MAX_IMAGE_MB,8,200),shortVideoBytes:mb(env.ROTEVO_MEDIA_DIRECT_MAX_SHORT_VIDEO_MB,45,200),documentBytes:mb(env.ROTEVO_MEDIA_DIRECT_MAX_DOCUMENT_MB,10,200)};
 }
 export function directAllowed(purpose:string,mime:string,size:number,limits=directLimits()):{ok:true}|{ok:false;reason:string}{
  if(!(PURPOSES as readonly string[]).includes(purpose)||!(mime in DIRECT_MIME))return {ok:false,reason:"Formato de arquivo não permitido."};

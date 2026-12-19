@@ -14,14 +14,14 @@ async function setup(){
 }
 const put=(u,body,headers)=>fetch(u,{method:"PUT",body,headers});
 test("limites diretos: acima de 4 MB, configuraveis, com teto e regras por finalidade",()=>{
- const l=directLimits({});assert.equal(l.imageBytes,25*1024*1024);assert.equal(l.shortVideoBytes,100*1024*1024);
- assert.equal(directLimits({ROTEVO_MEDIA_DIRECT_MAX_IMAGE_MB:"900"}).imageBytes,25*1024*1024);
- assert.equal(directAllowed("planning","image/png",20*1024*1024).ok,true);
- assert.equal(directAllowed("planning","image/png",30*1024*1024).ok,false);
- assert.equal(directAllowed("planning","video/mp4",90*1024*1024).ok,true);
- const v=directAllowed("planning","video/mp4",101*1024*1024);assert.equal(v.ok,false);assert.match(v.reason,/Google Drive|YouTube/);
+ const l=directLimits({});assert.equal(l.imageBytes,8*1024*1024);assert.equal(l.shortVideoBytes,45*1024*1024);assert.equal(l.documentBytes,10*1024*1024);
+ assert.equal(directLimits({ROTEVO_MEDIA_DIRECT_MAX_IMAGE_MB:"900"}).imageBytes,8*1024*1024);
+ assert.equal(directAllowed("planning","image/png",8*1024*1024).ok,true);
+ assert.equal(directAllowed("planning","image/png",8*1024*1024+1).ok,false);
+ assert.equal(directAllowed("planning","video/mp4",45*1024*1024).ok,true);
+ const v=directAllowed("planning","video/mp4",45*1024*1024+1);assert.equal(v.ok,false);assert.match(v.reason,/Google Drive|YouTube/);
  for(const [p,m] of [["contract","video/mp4"],["planning","application/pdf"],["avatar","application/pdf"],["planning","image/gif"],["x","image/png"]])assert.equal(directAllowed(p,m,1000).ok,false,p+m);
- assert.equal(directAllowed("planning","image/png",0).ok,false);assert.equal(directAllowed("planning","image/png",1.5).ok,false);
+ assert.equal(directAllowed("contract","application/pdf",10*1024*1024).ok,true);assert.equal(directAllowed("contract","application/pdf",10*1024*1024+1).ok,false);assert.equal(directAllowed("planning","image/png",0).ok,false);assert.equal(directAllowed("planning","image/png",1.5).ok,false);
 });
 test("ativacao exige backend r2, flag, segredo de tiquete e destino valido; simulador so em loopback",()=>{
  const {env}={env:{ROTEVO_MEDIA_BACKEND:"r2",ROTEVO_MEDIA_DIRECT:"1",R2_ACCOUNT_ID:ACC,R2_BUCKET:BUCKET,R2_ACCESS_KEY_ID:AK,R2_SECRET_ACCESS_KEY:SK,ROTEVO_UPLOAD_TICKET_SECRET:TS}};

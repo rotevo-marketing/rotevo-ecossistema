@@ -2,11 +2,11 @@ type Item=Record<string,unknown>;
 const item=(v:unknown):Item|null=>!!v&&typeof v==="object"&&!Array.isArray(v)?v as Item:null;
 /** Operational task visibility is independent of a formal client responsibility.
  * Tarefas novas nascem "internal" (privadas por padrão, decisão de 19/12/2026). Somente "project" compartilha;
- * tarefas legadas sem o campo preservam o compartilhamento já existente. "confidential" e "internal" nunca saem. */
+ * tarefas legadas sem o campo preservam o compartilhamento já existente, exceto quando marcadas visibleToClient=false (decisão de 19/12/2026). "confidential" e "internal" nunca saem. */
 export function clientTaskVisible(value:unknown):boolean{
  const t=item(value);
  return !!t&&typeof t.id==="string"&&typeof t.title==="string"&&!t.deletedAt&&!t.archivedAt&&
-  (t.kind==="task"?(t.clientVisibility===undefined||t.clientVisibility==="project"):t.visibleToClient===true);
+  (t.kind==="task"?(t.clientVisibility===undefined?t.visibleToClient!==false:t.clientVisibility==="project"):t.visibleToClient===true);
 }
 export function clientResourceVisible(type:"task"|"content",value:unknown):boolean{
  const t=item(value);return type==="task"?clientTaskVisible(t):!!t&&t.visibleToClient===true&&!t.deletedAt&&!t.archivedAt;

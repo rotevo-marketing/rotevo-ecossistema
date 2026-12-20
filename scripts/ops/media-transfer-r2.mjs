@@ -11,7 +11,9 @@ import {r2Config} from "../../src/lib/media/storage.ts";
 import {signedHeaders,encodePath} from "../../src/lib/media/s3sign.ts";
 const BUCKET="rotevo-private";
 export async function transfer({db,env=process.env,mode="report",manifest="media-transfer-manifest.jsonl",maxBytes=200*1024*1024,limit=100,fetcher=fetch,origin}){
- const {data:rows,error}=await db.from("project_assets").select("id,storage_path,mime_type,size_bytes,storage_backend").eq("storage_backend","supabase").order("created_at",{ascending:true}).limit(limit);
+ let {data:rows,error}=await db.from("project_assets").select("id,storage_path,mime_type,size_bytes,storage_backend").eq("storage_backend","supabase").order("created_at",{ascending:true}).limit(limit);
+ // Producao sem a migration 160000 (coluna storage_backend ausente): todos os ativos estao no Supabase; copiar e permitido, alternar so apos a migration.
+ let semColuna=false;if(error&&/storage_backend/.test(error.message)){semColuna=true;({data:rows,error}=await db.from("project_assets").select("id,storage_path,mime_type,size_bytes").order("created_at",{ascending:true}).limit(limit));if(!error)rows=rows.map(x=>({...x,storage_backend:"supabase"}))}
  if(error)throw Error("Falha ao listar ativos: "+error.message);
  const pending=rows??[],total=pending.reduce((s,r)=>s+r.size_bytes,0);
  if(mode==="report")return {mode,pending:pending.length,bytes:total,copied:0,switched:0};
@@ -20,7 +22,9 @@ export async function transfer({db,env=process.env,mode="report",manifest="media
  const base=origin??"https://"+c.target.host,done=new Map();
  if(origin)c.target={...c.target,host:new URL(origin).host}; // somente testes locais (simulador em loopback)
  if(existsSync(manifest))for(const l of readFileSync(manifest,"utf8").split("\n").filter(Boolean)){const m=JSON.parse(l);if(m.ok)done.set(m.id,m);}
+
  if(mode==="switch"){
+  if(semColuna)throw Error("Alternancia bloqueada: a migration 160000 (storage_backend) ainda nao foi aplicada em producao.");
   let switched=0;
   for(const r of pending){const m=done.get(r.id);if(!m||m.path!==r.storage_path||m.size!==r.size_bytes)continue;
    const u=await db.from("project_assets").update({storage_backend:"r2"}).eq("id",r.id).eq("storage_backend","supabase");if(!u.error)switched++;}
@@ -50,5 +54,5 @@ if(import.meta.url===new URL(process.argv[1]??"","file:///").href||process.argv[
  const num=(f,d)=>{const i=a.indexOf(f);return i>=0?Number(a[i+1]):d};
  const {createClient}=await import("@supabase/supabase-js");
  const db=createClient(process.env.SUPABASE_URL,process.env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false}});
- console.log(JSON.stringify(await transfer({db,mode,maxBytes:num("--max-bytes",200*1024*1024),limit:num("--limit",100)})));
+ console.log(JSON.stringify(await transfer({db,mode,manifest:a.includes("--manifest")?a[a.indexOf("--manifest")+1]:undefined,maxBytes:num("--max-bytes",200*1024*1024),limit:num("--limit",100)})));
 }

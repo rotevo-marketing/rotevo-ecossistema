@@ -17,7 +17,7 @@ import ClientResponsibilityDialog from "./ClientResponsibilityDialog";
 import {canDeliverClientAction,clientActionColor,clientJourneyLabels,isClientActionOverdue,splitClientActionInstructions,type PreparedClientAction} from "@/lib/workflow/clientActionsContract";
 import {OperationalRecordLayout,OperationalBoardColumn,OperationalViewSwitcher} from "@/Components/shared/OperationalWorkspace";
 import type {OperationalParent} from "@/lib/security/operationalParent";
-export type ExecutionChecklistItem={id:string;text:string;done:boolean;visibleToClient?:boolean};
+export type ExecutionChecklistItem={id:string;text:string;done:boolean;visibleToClient?:boolean;owner?:string;dueDate?:string};
 export type ExecutionItem = {
   origin?:"client";
   explicitShare?:boolean;

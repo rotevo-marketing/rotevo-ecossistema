@@ -44,7 +44,7 @@ test("URL assinada recusa tipo diferente, tamanho diferente, assinatura adultera
   const i=req({size:5000}),up=issueDirectUpload(i,env);
   assert.equal((await put(up.uploadUrl,png(5000),{"content-type":"application/pdf"})).status,403,"tipo");
   assert.equal((await put(up.uploadUrl,png(5001),up.headers)).status,403,"tamanho");
-  assert.equal((await put(up.uploadUrl.replace(/Signature=./,"Signature=0"),png(5000),up.headers)).status,403,"assinatura");
+  assert.equal((await put(up.uploadUrl.replace(/Signature=(.)/,(_,c)=>"Signature="+(c==="0"?"1":"0")),png(5000),up.headers)).status,403,"assinatura");
   assert.equal((await put(up.uploadUrl.replace(i.id,crypto.randomUUID()),png(5000),up.headers)).status,403,"outra chave");
   assert.equal((await put(up.uploadUrl.replace("/"+C1+"/","/"+C2+"/"),png(5000),up.headers)).status,403,"outro cliente");
   const old=issueDirectUpload(i,env,Date.now()-2*3600*1000);assert.equal((await put(old.uploadUrl,png(5000),old.headers)).status,403,"expirada");

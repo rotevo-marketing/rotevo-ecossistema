@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { uploadViaR2 } from "@/lib/media/planningClient";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -182,7 +183,10 @@ export async function uploadPlanningMedia(
   const fileId = generateFileId();
   const path = `${trimmedProjectId}/${config.directory}/${fileId}.${extension}`;
 
-  // 11. Upload — upsert: false prevents overwriting any existing file
+  // 11. Envio ao R2 (assinado pelo servidor) quando ativo; senao, Supabase Storage (comportamento anterior).
+  const r2 = await uploadViaR2(PLANNING_MEDIA_BUCKET, path, file);
+  if (r2) return r2;
+
   const { error: uploadError } = await supabase.storage
     .from(PLANNING_MEDIA_BUCKET)
     .upload(path, file, {

@@ -1,5 +1,6 @@
 "use client";
 
+import { uploadViaR2 } from "@/lib/media/planningClient";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -135,6 +136,21 @@ export default function NovoPlanejamentoPage() {
     const timestamp = Date.now();
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
     const path = `${clientSlug}/${timestamp}-${safeName}`;
+
+    let r2: { url: string } | null = null;
+    try {
+      r2 = await uploadViaR2("planning-covers", path, file);
+    } catch {
+      setUploadError("Erro ao enviar a imagem. Tente novamente.");
+      setIsUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
+    if (r2) {
+      setCoverImageUrl(r2.url);
+      setIsUploading(false);
+      return;
+    }
 
     const { error: storageError } = await supabase.storage
       .from("planning-covers")

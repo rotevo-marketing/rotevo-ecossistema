@@ -68,7 +68,7 @@ test('approval loading paginates instead of treating a truncated first page as c
 test('financial summary reads authorized financial API without sample money; old decorative sections removed',()=>{
  const source=readFileSync(new URL('../../src/Components/admin/AdminOperationsOverview.tsx',import.meta.url),'utf8');
  assert.match(source,/financeRequest\(false\)/);assert.match(source,/financialError/);assert.doesNotMatch(source,/makeFinanceDemo|from\(["'].*finance|R\$\s*\d|Distribuição da carga|Próximas publicações/);
- for(const label of ['Projetos que exigem atenção','Resumo financeiro'])assert.ok(source.includes(label),label);
+ assert.ok(source.includes('FinanceAgenda'),'agenda financeira no painel');assert.ok(readFileSync(new URL('../../src/Components/admin/FinanceAgenda.tsx',import.meta.url),'utf8').includes('aria-label="Agenda financeira"'));assert.ok(source.includes('DailyTaskCenters'),'atencao operacional vem dos centros de tarefas');
  const admin=readFileSync(new URL('../../src/app/admin/page.tsx',import.meta.url),'utf8');assert.match(admin,/setUserId\(userData.user.id\)/);assert.match(admin,/userId=\{userId\}/);assert.match(admin,/<FinanceHub\/>/);assert.doesNotMatch(admin,/<EditorialOperations /);
 });
 test('meetings retain Sunday-first offset consistent with header and real date alignment',()=>{

@@ -17,9 +17,9 @@ test("onboarding uses central dialog, per-client resolved avatar and launch icon
  assert.match(text,/max-h-\[92dvh\].*max-w-\[860px\]/);
 });
 test("strategist user button presents readable name and photo on white header",()=>{
- const text=read("src/Components/admin/AdminUserMenu.tsx");
- assert.match(text,/text-\[#323647\]/);
- assert.match(text,/\{display\}<\/span>/);
- assert.match(text,/chevron-down/);
+ const text=read("src/Components/operations/AccountMenuFrame.tsx"); // botao da conta compartilhado; foco/Escape em account-menu-behavior.test.cjs
+ assert.match(text,/aria-label=\{"Abrir menu da conta de "\+display\}/);
+ assert.match(text,/<span aria-hidden="true"[^>]*>/); // avatar decorativo; o nome acessivel vem do aria-label
+ assert.match(text,/chevron-up/);assert.match(text,/chevron-down/);
  assert.doesNotMatch(text,/border-white\/20/);
 });

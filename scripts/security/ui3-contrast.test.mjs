@@ -12,9 +12,9 @@ test('work console metadata meets WCAG AA small-text contrast on its white surfa
 
 test('strategist overview and work console secondary text meet WCAG AA on tinted cards',()=>{
  const work=readFileSync(new URL('../../src/Components/admin/AdminWorkConsole.tsx',import.meta.url),'utf8');
- const overview=readFileSync(new URL('../../src/Components/admin/AdminOperationsOverview.tsx',import.meta.url),'utf8');
+ const overview=['AdminOperationsOverview','CentralTarefas','FinanceAgenda','WorkflowFocusQueue'].map(n=>readFileSync(new URL('../../src/Components/admin/'+n+'.tsx',import.meta.url),'utf8')).join('\n'); // painel agora e composto por estes componentes
  for(const [file,colors] of [["work console",[...work.matchAll(/text-\[#([0-9a-fA-F]{6})\]/g)].map(m=>m[1])],["overview",[...overview.matchAll(/text-\[#([0-9a-fA-F]{6})\]/g)].map(m=>m[1])]]){
-  assert.ok(colors.includes('606D82'),file+' must use accessible secondary color');
+  if(file==='work console')assert.ok(colors.includes('606D82'),file+' must use accessible secondary color');
   const secondary=[...new Set(colors.filter(color=>["606D82","69778E","7A8799","697386"].includes(color.toUpperCase())))];
   for(const fg of secondary)for(const bg of ["FFFFFF","F6F7FB","F7F8FB"]){
    const ratio=(luminance(bg)+.05)/(luminance(fg)+.05);
@@ -23,17 +23,21 @@ test('strategist overview and work console secondary text meet WCAG AA on tinted
  }
 });
 
-test('client execution status and priority pills use accessible contrast',()=>{
+test('client execution status and priority pills use accessible contrast',async()=>{
+ // Comportamento: o texto do chip e escolhido por statusStyle (branco se >=4.5:1, senao preto). Verifica a regra no codigo
+ // e que, para TODA cor de status/prioridade em uso, a opcao escolhida atinge 4.5:1.
+ const cells=readFileSync(new URL('../../src/Components/shared/TaskCenterCells.tsx',import.meta.url),'utf8');
+ assert.match(cells,/1\.05\/\(luminance\+0\.05\)>=4\.5\?"#fff":"#000"/);
+ const {clientActionColor}=await import('../../src/lib/workflow/clientActionsContract.ts');
  const source=readFileSync(new URL('../../src/Components/cliente/ProjectTimeline.tsx',import.meta.url),'utf8');
- const shades=[...source.matchAll(/color:"#([0-9a-fA-F]{6})"/g)].map(m=>m[1]);
- const statuses=[...source.matchAll(/(?:planned|in_progress|blocked|completed|cancelled):"#([0-9a-fA-F]{6})"/g)].map(m=>m[1]);
- const colors=[...new Set([...shades,...statuses])];
+ const fixed=[...source.matchAll(/color:"#([0-9a-fA-F]{6})"/g)].map(m=>m[1]);
+ const journey=['pending','in_progress','submitted','in_review','correction_requested','validated','cancelled'].flatMap(st=>[clientActionColor(st).slice(1),clientActionColor(st,true).slice(1)]);
+ const colors=[...new Set([...fixed,...journey])];
  assert.ok(colors.length>=8,'all task status and priority colors tested');
- assert.match(source,/text-xs font-semibold text-\[#050810\]/);
  for(const bg of colors){
-  const a=luminance('050810'),b=luminance(bg);
-  const ratio=(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
-  assert.ok(ratio>=4.5,'status/priority dark text on '+bg+' must reach 4.5:1, got '+ratio.toFixed(2));
+  const L=luminance(bg),white=1.05/(L+.05),black=(L+.05)/.05;
+  const chosen=white>=4.5?white:black;
+  assert.ok(chosen>=4.5,'chip '+bg+' text must reach 4.5:1, got '+chosen.toFixed(2));
  }
 });
 

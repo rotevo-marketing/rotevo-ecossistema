@@ -6,12 +6,10 @@ const source=(path)=>readFileSync(new URL("../../src/"+path,import.meta.url),"ut
 
 test("UI3 project directory is a compact operational list with explicit filters",()=>{
  const admin=source("app/admin/page.tsx");
- assert.match(admin,/rv-ui3-projects-surface/);
- assert.match(admin,/rv-ui3-project-list/);
- assert.match(admin,/rv-ui3-projects-filters/);
- assert.match(admin,/setStatusFilter\(f.value\)/);
+ assert.match(admin,/aria-label="Tabela de projetos"/);
+ assert.match(admin,/setStatusFilter\(value as typeof statusFilter\)/);
  assert.match(admin,/value=\{searchTerm\}/);
- assert.match(admin,/handlePublishProject\(project,"published"\)/);
+ assert.match(admin,/handlePublishProject\(project,project\.status==="published"\?"draft":"published"\)/);
  assert.match(admin,/window\.confirm\(action\)/);
  assert.match(admin,/Esta ação não publica automaticamente documentos estratégicos individuais/);
 });
@@ -43,7 +41,7 @@ test("access is intercepted into contextual drawer with direct authorized route 
 test("presentation returns to project list only when opened from projects",()=>{
  const admin=source("app/admin/page.tsx");
  const page=source("app/apresentacao/[slug]/page.tsx");
- assert.match(admin,/\?from=projects/);
+ assert.match(source("app/admin/planejamentos/[clientSlug]/page.tsx"),/href=\{`\/apresentacao\/\$\{project\.slug\}`\}/);
  assert.match(page,/query\.get\("from"\)==="projects"/);
  assert.match(page,/href=\{backHref\}/);
 });
@@ -58,13 +56,13 @@ test("UI3 leaves published strategic document sheets untouched",()=>{
 test("strategist overview prioritizes real attention before daily console and secondary summary",()=>{
  const overview=source("Components/admin/AdminOperationsOverview.tsx");
  const console=source("Components/admin/AdminWorkConsole.tsx");
- assert.match(overview,/rv-ui3-overview-summary/);
- assert.match(overview,/rv-ui3-attention-first/);
+ assert.match(overview,/rv-ui3-daily-dashboard/);
+ assert.match(overview,/<DailyTaskCenters approvals=\{approvalItems\}/);
  assert.match(overview,/buildOperationsOverview/);
  assert.match(overview,/loadOverviewDecisions/);
  assert.match(overview,/financeRequest\(false\)/);
- assert.ok(overview.indexOf("rv-ui3-attention-first")<overview.indexOf("<AdminWorkConsole"),"attention before work console");
- assert.ok(overview.indexOf("rv-ui3-attention-first")<overview.indexOf("rv-ui3-overview-summary"),"urgent actions before secondary KPI strip");
+ assert.ok(overview.indexOf("<DailyTaskCenters")<overview.indexOf("<AdminMeetingsHub"),"tarefas e aprovacoes do dia antes da agenda");
+ assert.ok(overview.indexOf("<AdminMeetingsHub")<overview.indexOf("<FinanceAgenda"),"agenda antes do resumo financeiro secundario");
  assert.match(console,/rv-ui3-work-console/);
  assert.match(console,/view===t.id/);
  assert.match(console,/filter\(r,view\)/);
@@ -73,17 +71,15 @@ test("strategist overview prioritizes real attention before daily console and se
 
 test("client overview prioritizes pending decisions and hides duplicate summary cards",()=>{
  const overview=source("Components/cliente/ClientOverview.tsx");
- assert.match(overview,/rv-ui3-client-status/);
- assert.match(overview,/Entregas a acompanhar/);
- assert.match(overview,/nextTask\?\.projectId/);
- assert.match(overview,/Prazo vencido/);
- assert.match(overview,/pendingIdeas/);
- assert.match(overview,/pendingFinal/);
- assert.match(overview,/hasDecision\(final,i\)/);
- assert.match(overview,/visibleToClient===true/);
+ const model=source("lib/overview/model.ts");
+ assert.match(overview,/rv-ui3-client-daily-dashboard/);
+ assert.match(overview,/<DailyClientTaskCenters/);
+ assert.match(overview,/loadOverviewDecisions\(supabase,projects\)/);
  assert.match(overview,/approvalsFailed/);
- assert.match(overview,/onNavigate\(a.module,a.projectId,a.contentId\)/);
- assert.ok(overview.indexOf("Precisa da sua atenção")<overview.indexOf("rv-ui3-client-status"));
+ assert.match(overview,/onNavigate\("content",row\.projectId,row\.id\)/);
+ // so conteudo visivel ao cliente, nao arquivado e nao excluido entra em decisoes pendentes
+ assert.match(model,/item\.visibleToClient!==true\|\|item\.deletedAt\|\|item\.archivedAt\)return null/);
+ assert.match(model,/idea_pending"\?"idea":item\.status==="awaiting_client"\?"final"/);
  assert.doesNotMatch(overview,/serviceRows\.map/);
  assert.doesNotMatch(overview,/grid grid-cols-2 gap-3 xl:grid-cols-4/);
 });
@@ -143,8 +139,8 @@ test("editorial admin and client share channel filtering without duplicating con
  const admin=source("Components/admin/EditorialManager.tsx");
  const portal=source("Components/cliente/ClientContent.tsx");
  assert.match(calendar,/channelFilter/);
- assert.match(calendar,/Filtrar conteúdos por canal/);
- assert.match(calendar,/i\.channel===channelFilter/);
+ assert.match(calendar,/aria-label="Filtrar canal editorial"/);
+ assert.match(calendar,/getEditorialChannel\(i\.channel\)\.value===activeChannelFilter/);
  assert.match(calendar,/visibleToClient===true/);
  assert.match(admin,/rv-ui3-editorial-form/);
  assert.match(admin,/ideaSummary/);
@@ -152,13 +148,12 @@ test("editorial admin and client share channel filtering without duplicating con
  assert.match(admin,/references/);
  assert.match(admin,/visibleToClient/);
  assert.match(admin,/version/);
- assert.match(portal,/filter==="attention"\?approvals:displayed/);
- assert.match(portal,/x\.status==="idea_pending"\|\|x\.status==="awaiting"/);
- assert.match(portal,/i\.visibleToClient===true/);
- assert.match(portal,/d\.content_version===\(i\.version\?\?""\)/);
- assert.match(portal,/EditorialDecision/);
- assert.match(portal,/EditorialIdeaDecision/);
- assert.match(portal,/loadError/);
+ // o portal delega ao calendario editorial compartilhado (sem segundo repositorio de conteudo)
+ assert.match(portal,/<EditorialCalendar/);
+ assert.match(portal,/row\.visibleToClient===true&&!row\.archivedAt&&!row\.deletedAt/);
+ assert.match(calendar,/r\.content_version===\(item\.version\?\?""\)/); // decisao so vale para a versao aprovada
+ assert.match(calendar,/<EditorialDecision/);
+ assert.match(calendar,/status==="idea_pending"/);
 });
 
 test("campaign metrics retain monthly manual source, missing values, and per-project guards",()=>{
@@ -189,23 +184,27 @@ test("meeting minutes and tasks stay project-bound and client-sharing is explici
  assert.match(admin,/Reuniões realizadas e atas registradas são preservadas/);
  assert.match(portal,/Encaminhamentos definidos/);
  assert.match(projection,/projected\.actionItems/);
- assert.match(api,/authenticated server identity/);
- assert.match(api,/minutesHistory:history/);
- assert.match(api,/nextIds\.has\(old\.id\)/);
+ assert.match(api,/recordMeetingMinutes/);
+ assert.match(api,/auth\.auth\.getUser\(header\.slice\(7\)\)/); // identidade autenticada no servidor
+ const validation=source("lib/security/meetingAgendaValidation.ts");
+ assert.match(validation,/authenticated server identity/);
+ assert.match(validation,/minutesHistory:history/);
+ assert.match(validation,/!nextIds\.has\(old\.id\)/);
 
  assert.match(admin,/minutesVisibleToClient/);
  assert.match(admin,/relatedTaskId/);
  assert.match(admin,/tasks\.some\(t=>t\.id===editing\.relatedTaskId\)/);
  assert.match(admin,/expectedUpdatedAt:updatedAt/);
- assert.match(admin,/Compartilhar compromisso e pauta/);
+ assert.match(admin,/Compartilhar compromisso com o cliente/);
  assert.match(hub,/rv-ui3-meetings/);
- assert.match(portal,/view==="history"/);
+ assert.match(portal,/useState<"calendar"\|"list">/);
+ assert.match(portal,/Realizadas/);
  assert.match(portal,/visibleToClient===true/);
  assert.match(projection,/item\.minutesVisibleToClient === false/);
  assert.doesNotMatch(projection,/internalNotes:"/);
- assert.match(api,/oldRoot\.operationalAgenda/);
- assert.match(api,/minutesVisibleToClient/);
- assert.match(api,/validHttps\(item\.meetingUrl\)/);
+ assert.match(validation,/oldRoot\.operationalAgenda/);
+ assert.match(validation,/minutesVisibleToClient/);
+ assert.match(validation,/validHttps\(item\.meetingUrl\)/);
 });
 
 
@@ -266,7 +265,9 @@ test("client portal validates financial links and aligns meeting month with Braz
  assert.match(finance,/safeLink\(url,false\)/);
  assert.match(finance,/\.filter\(l=>l\.invoice_id===x\.id\)/);
  assert.match(finance,/rel="noopener noreferrer"/);
- assert.match(meetings,/todayInBrazil\(\)\.slice\(0,7\)/);
+ assert.match(meetings,/useMeetingCalendar\(\)/);
+ assert.match(source("hooks/useMeetingCalendar.ts"),/useState\(todayInBrazil\)/);
+ assert.match(source("lib/finance/model.ts"),/timeZone:"America\/Sao_Paulo"/);
  assert.match(meetings,/visibleToClient===true/);
  assert.match(financeServer,/rpc\("rotevo_client_finance"\)/);
  assert.match(financeServer,/\.eq\("client_id",clientId\)/);

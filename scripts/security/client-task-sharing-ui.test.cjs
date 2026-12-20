@@ -6,16 +6,16 @@ globalThis.self=dom.window;
 Object.defineProperty(globalThis,"navigator",{value:dom.window.navigator,configurable:true});
 Object.defineProperty(document,"visibilityState",{value:"visible",configurable:true});globalThis.IS_REACT_ACT_ENVIRONMENT=true;
 const React=require("react"),{act}=React,{createRoot}=require("react-dom/client"),root=path.resolve(__dirname,"../..");
-let actor="00000000-0000-4000-8000-000000000021",notifications=[],messages=[],requests=[],failStatus=0,authListeners=[];
+let assignmentsMock=[],actor="00000000-0000-4000-8000-000000000021",notifications=[],messages=[],requests=[],failStatus=0,authListeners=[];
 class RequestError extends Error{constructor(message,status){super(message);this.status=status;}}
 const api={RequestError,async request(url,method="GET",body){requests.push({url,method,body});if(failStatus)throw new RequestError("Synthetic failure",failStatus);
  if(url.includes("/notifications")){if(method==="PATCH"){notifications=notifications.map(n=>n.notification_id===body.notificationId?{...n,read_at:"2026-11-18T12:01:00Z"}:n);return {read:true};}return {notifications,unreadCount:notifications.filter(n=>!n.read_at).length};}
- if(url.includes("/client-actions"))return {assignments:[]};
+ if(url.includes("/client-actions"))return {assignments:assignmentsMock};
  if(url.includes("/messages")){if(method==="POST"){messages.push({id:"message-1",author_role:"client",author_name:"Cliente sintético",author_avatar_url:null,body:body.body,created_at:"2026-11-18T12:00:00Z",content_version:"01"});return {message:messages.at(-1)};}return {messages:structuredClone(messages),nextCursor:null};}
  throw Error("Unexpected request "+url);
 }};
 const mocks={"@/lib/operations/api":api,"@/lib/supabase":{supabase:{auth:{getUser:async()=>({data:{user:{id:actor}},error:null}),onAuthStateChange:fn=>{authListeners.push(fn);return {data:{subscription:{unsubscribe(){authListeners=authListeners.filter(x=>x!==fn);}}}};}}}},
- "@/Components/RotevoTablerIcon":{RotevoTablerIcon:()=>null},"@/Components/admin/TaskGridCells":{TaskAvatar:({name})=>React.createElement("span",{},name),TaskDropdown:()=>null,TaskDueDateCell:()=>null},"@/Components/ui/DialogFocus":{default:()=>null}};
+ "@/Components/RotevoTablerIcon":{RotevoTablerIcon:()=>null},"@/Components/admin/TaskGridCells":{TaskAvatar:({name})=>React.createElement("span",{},name),TaskOwnerAvatar:({name})=>React.createElement("span",{},name),ProjectClientAvatar:({name})=>React.createElement("span",{},name),TaskDropdown:()=>null,TaskDueDateCell:()=>null},"@/Components/ui/DialogFocus":{default:()=>null}};
 const cache=new Map();
 function load(file){const full=path.resolve(root,file);if(cache.has(full))return cache.get(full).exports;const m={exports:{}};cache.set(full,m);const code=ts.transpileModule(fs.readFileSync(full,"utf8"),{fileName:full,compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText;
  const req=name=>{if(mocks[name])return {__esModule:true,...mocks[name]};if(name.endsWith(".css"))return new Proxy({},{get:(_,k)=>k});let rel;if(name.startsWith("@/"))rel="src/"+name.slice(2);else if(name.startsWith("."))rel=path.relative(root,path.resolve(path.dirname(full),name));else return require(name);if(!fs.existsSync(path.join(root,rel)))rel+=fs.existsSync(path.join(root,rel+".tsx"))?".tsx":".ts";return load(rel);};new Function("require","module","exports",code)(req,m,m.exports);return m.exports;}
@@ -25,18 +25,18 @@ const Timeline=load('src/Components/cliente/ProjectTimeline.tsx').default,Overvi
 const container=document.getElementById("app");let mounted;
 const tick=()=>new Promise(r=>setTimeout(r,15));
 async function mount(Component,props){await act(async()=>{mounted=createRoot(container);mounted.render(React.createElement(Component,props));await tick();});await act(async()=>{await tick();});}
-async function unmount(){if(mounted){await act(async()=>mounted.unmount());mounted=null;}requests=[];failStatus=0;notifications=[];}
+async function unmount(){if(mounted){await act(async()=>mounted.unmount());mounted=null;}assignmentsMock=[];requests=[];failStatus=0;notifications=[];}
 async function click(button){assert.ok(button);await act(async()=>{button.click();await tick();});}
 const button=label=>[...container.querySelectorAll("button")].find(b=>b.textContent.trim()===label);
-const rawTask=()=>({id:'task-safe',title:'Roteiro compartilhado',kind:'task',status:'in_progress',clientProjectionVersion:1,clientSummary:'Resumo aprovado',checklist:[{id:'a',text:'Briefing recebido',done:true,visibleToClient:true},{id:'b',text:'PRIVATE_STEP',done:true},{id:'c',text:'Validar roteiro',done:false,visibleToClient:true}]});
+const rawTask=()=>({id:'task-safe',title:'Roteiro compartilhado',kind:'task',status:'in_progress',clientVisibility:'project',visibleToClient:true,clientProjectionVersion:1,clientSummary:'Resumo aprovado',checklist:[{id:'a',text:'Briefing recebido',done:true,visibleToClient:true},{id:'b',text:'PRIVATE_STEP',done:true},{id:'c',text:'Validar roteiro',done:false,visibleToClient:true}]});
 const row=t=>({id:'project-safe',client_id:'client-safe',title:'Projeto sintético',slug:'synthetic',description:null,status:'draft',updated_at:'2026-11-19T12:00:00Z',data:{portalModules:['execution','content'],executionTimeline:[t],editorialCalendar:[]}});
 test('open read-only task updates checklist and progress on focus and on confirmed strategist changes, without closing the dialog',async()=>{
  let source=row(rawTask());
  function Panel(){const [project,setProject]=React.useState(()=>projectForClient(source));usePortalRefresh(()=>setProject(projectForClient(source)));return React.createElement(Timeline,{projects:[project],assignmentUserId:actor});}
- try{await mount(Panel,{});await click(button('Roteiro compartilhado'));let dialog=container.querySelector('[role="dialog"]');assert.ok(dialog);assert.match(dialog.textContent,/Briefing recebido|Validar roteiro/);assert.doesNotMatch(dialog.textContent,/PRIVATE_STEP/);assert.equal(dialog.querySelectorAll('input[type="checkbox"]').length,0);assert.equal(dialog.querySelector('progress').value,2);assert.equal(dialog.querySelector('progress').max,3);
- source.data.executionTimeline[0].checklist[2].done=true;source.data.executionTimeline[0].clientSummary='Resumo atualizado';await act(async()=>{window.dispatchEvent(new Event('focus'));await tick();});dialog=container.querySelector('[role="dialog"]');assert.match(dialog.textContent,/Resumo atualizado/);assert.equal(dialog.querySelector('progress').value,3);assert.equal(dialog.querySelectorAll('[data-checklist-done="true"]').length,2);
- source.data.executionTimeline[0].checklist[0].done=false;await act(async()=>{window.dispatchEvent(new Event('rotevo:operational-change'));await tick();});assert.equal(dialog.querySelector('progress').value,2);assert.equal(requests.filter(r=>r.url.includes('/admin/project/update')).length,0);
- await unmount();await mount(Panel,{});await click(button('Roteiro compartilhado'));assert.equal(container.querySelector('progress').value,2);
+ try{await mount(Panel,{});await click(button('Roteiro compartilhado'));let dialog=container.querySelector('[role="dialog"]');assert.ok(dialog);assert.match(dialog.textContent,/Briefing recebido|Validar roteiro/);assert.doesNotMatch(dialog.textContent,/PRIVATE_STEP/);assert.equal(dialog.querySelectorAll('input[type="checkbox"]').length,0);assert.equal(dialog.querySelector('progress').value,1);assert.equal(dialog.querySelector('progress').max,2); // progresso conta apenas etapas compartilhadas (a privada nao entra)
+ source.data.executionTimeline[0].checklist[2].done=true;source.data.executionTimeline[0].clientSummary='Resumo atualizado';await act(async()=>{window.dispatchEvent(new Event('focus'));await tick();});dialog=container.querySelector('[role="dialog"]');assert.match(dialog.textContent,/Resumo atualizado/);assert.equal(dialog.querySelector('progress').value,2);assert.equal(dialog.querySelectorAll('[data-checklist-done="true"]').length,2);
+ source.data.executionTimeline[0].checklist[0].done=false;await act(async()=>{window.dispatchEvent(new Event('rotevo:operational-change'));await tick();});assert.equal(dialog.querySelector('progress').value,1);assert.equal(requests.filter(r=>r.url.includes('/admin/project/update')).length,0);
+ await unmount();await mount(Panel,{});await click(button('Roteiro compartilhado'));assert.equal(container.querySelector('progress').value,1);
  }finally{await unmount();}
 });
 test('strategist opts into description and individual steps; old flags remain private until selected',async()=>{
@@ -98,6 +98,8 @@ test('both strategist modals save explicit sharing on an existing task with nine
    assert.ok(steps.every(step=>!step.checked));
    await click(description);
    await click(steps[0]);
+   // Tarefa legada privada so passa a ser compartilhada por decisao explicita: marcar descricao/etapas sozinho nao a expoe.
+   if(!container.querySelector('[role="dialog"] select[aria-label*="isibilidade"]')){const conf=[...container.querySelectorAll('[role="dialog"] label')].find(l=>/Manter tarefa confidencial/.test(l.textContent))?.querySelector('input');if(conf){await click(conf);await click(conf);}}
    const priorRefreshEvents=refreshEvents;
    await click(button(save));
    assert.equal(refreshEvents,priorRefreshEvents+1);
@@ -111,7 +113,7 @@ test('both strategist modals save explicit sharing on an existing task with nine
    const [projected]=projectForClient(saved).data.executionTimeline;
    assert.equal(projected.description,'Descrição interna sintética');
    assert.deepEqual(projected.checklist,[{id:'step-0',text:'Etapa autorizada',done:true}]);
-   assert.deepEqual(projected.progress,{completed:3,total:9});
+   assert.deepEqual(projected.progress,{completed:1,total:1}); // so etapas compartilhadas contam: nao revela quantas etapas privadas existem
    await unmount();
    await mount(Component,props(saved));
    await click(button(open));
@@ -132,14 +134,17 @@ test('today, overdue and approval rows preserve counts and targets and show only
  const date=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
  const p=row(rawTask());p.data.executionTimeline=[{...rawTask(),id:'today-urgent',title:'Hoje urgente',visibleToClient:true,dueDate:date,priority:'urgent'},{...rawTask(),id:'today-none',title:'Hoje sem prioridade',visibleToClient:true,dueDate:date},{...rawTask(),id:'late',title:'Entrega atrasada',visibleToClient:true,dueDate:'2020-01-01',priority:'high'}];
  p.data.editorialCalendar=[{id:'content-1',title:'Aprovação com prioridade',channel:'Instagram',format:'Reels',publishDate:date,status:'awaiting_client',visibleToClient:true,priority:'low',version:'01'},{id:'content-2',title:'Aprovação sem prioridade',channel:'Instagram',format:'Reels',publishDate:date,status:'awaiting_client',visibleToClient:true,version:'01'}];
+ const asg=(id,title,dueDate,priority)=>({id,projectId:'project-safe',resourceType:'task',resourceId:'task-safe',resourceVersion:null,actionType:'custom',instructions:'',dueDate,status:'pending',priority,subtask:{title,startDate:null,checklist:[]}});
+ assignmentsMock=[asg('as-1','Hoje urgente',date,'urgent'),asg('as-2','Hoje sem prioridade',date),asg('as-3','Entrega atrasada','2020-01-01','high')];
  const calls=[];
  const previousFrom=mocks["@/lib/supabase"].supabase.from;
  mocks["@/lib/supabase"].supabase.from=()=>({select(){return this;},in(){return this;},order(){return this;},range:async()=>({data:[],error:null})});
  try{
-  await mount(Overview,{projects:[p],workspace:{modules:['execution','content']},onNavigate:(...args)=>calls.push(args)});
+  await mount(Overview,{projects:[projectForClient(p)],assignmentUserId:actor,// o portal sempre recebe a projecao autorizada (explicitShare so existe nela)
+   workspace:{modules:['execution','content']},onNavigate:(...args)=>calls.push(args)});
   const sections=['Para hoje','Atrasadas','Aprovações'].map(name=>container.querySelector(`section[aria-label="${name}"]`));
   assert.deepEqual(sections.map(section=>section.querySelectorAll('table').length),[1,1,1]);
-  assert.deepEqual(sections.map(section=>section.querySelectorAll('tbody tr').length),[3,2,3]);
+  assert.deepEqual(sections.map(section=>section.querySelectorAll('tbody tr').length),[2,1,2]);
   const rowFor=(section,title)=>[...section.querySelectorAll('tbody tr')].find(row=>row.textContent.includes(title));
   assert.match(rowFor(sections[0],'Hoje urgente').textContent,/Urgente/);
   assert.doesNotMatch(rowFor(sections[0],'Hoje sem prioridade').textContent,/Normal|Urgente|Alta|Baixa/);
@@ -149,10 +154,14 @@ test('today, overdue and approval rows preserve counts and targets and show only
   await click(container.querySelector('button[aria-label="Fechar detalhes"]'));
   await click(button('Aprovação com prioridade'));
   assert.deepEqual(calls,[['content','project-safe','content-1']]);
-  await click(sections[0].querySelector('[aria-label="Kanban"]'));
-  assert.equal(sections[0].querySelector('table'),null);
-  assert.match(sections[0].querySelector('[aria-label^="Quadro Kanban"]').textContent,/Hoje urgente/);
   assert.doesNotMatch(sections[0].textContent,/Entrega atrasada/);
+  assert.equal(sections[0].querySelector('[aria-label="Kanban"]'),null,'secoes diarias embutidas nao tem barra de visualizacao');
+  // O quadro Kanban existe na Central de tarefas completa (nao embutida), com as mesmas responsabilidades.
+  await unmount();assignmentsMock=[asg('as-1','Hoje urgente',date,'urgent'),asg('as-2','Hoje sem prioridade',date),asg('as-3','Entrega atrasada','2020-01-01','high')];
+  await mount(Timeline,{projects:[projectForClient(p)],assignmentUserId:actor});
+  await click(container.querySelector('[aria-label="Kanban"]'));
+  assert.equal(container.querySelector('table'),null);
+  assert.match(container.querySelector('[aria-label^="Quadro Kanban"]').textContent,/Hoje urgente/);
  }finally{
   await unmount();
   mocks["@/lib/supabase"].supabase.from=previousFrom;

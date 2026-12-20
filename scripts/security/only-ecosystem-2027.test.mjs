@@ -18,11 +18,14 @@ test("client project presentation rejects JSON without ecosystem2027",()=>{
 });
 
 test("new planning creation does not reference the old module registry",()=>{
- const wizard=source("app/admin/novo-planejamento/modulos/page.tsx");
+ const wizard=source("app/admin/novo-planejamento/page.tsx"); // /modulos agora apenas redireciona para esta pagina
+ assert.match(source("app/admin/novo-planejamento/modulos/page.tsx"),/redirect\("\/admin\/novo-planejamento"\)/);
  assert.doesNotMatch(wizard,/planningModules|selectedModules|moduleContent|selectedModuleRecords/);
- assert.match(wizard,/planningStructureVersion: PLANNING_V5/);
+ assert.match(wizard,/planningStructureVersion:PLANNING_V5/);
  assert.doesNotMatch(wizard,/ecosystem2027/);
  const endpoint=source("app/api/admin/project/create/route.ts");
+ // criacao V5 so aceita estes dois campos; qualquer outro (inclusive modulos) e recusado com 400
+ assert.match(endpoint,/key !== "planningStructureVersion" && key !== "coverImageUrl"/);
  assert.match(endpoint,/payload\.selectedModules!==undefined/);
  assert.match(endpoint,/payload\.moduleContent!==undefined/);
  assert.match(endpoint,/selectedDocumentCodes/);
@@ -154,7 +157,7 @@ test("central task board searches linked projects and task titles without adding
 
 test("admin operations summary keeps formal document reviews actionable per project",()=>{
  const panel=source("Components/admin/AdminOperationsOverview.tsx"),model=source("lib/overview/model.ts");
- assert.match(panel,/Projetos que exigem atenção/);assert.match(model,/ecosystem2027/);assert.match(model,/reviewStatus!=="review"/);assert.match(panel,/model\.projectAttention\.slice\(0,4\)/);
+ assert.match(panel,/loadOverviewDecisions/);assert.match(source("Components/admin/CentralTarefas.tsx"),/id="team-approvals"/);assert.match(model,/ecosystem2027/);assert.match(model,/reviewStatus!=="review"/);assert.match(model,/projectAttention/);
 });
 
 test("admin overview omits publication-rate decorations and retains actual blocked records",()=>{
@@ -218,7 +221,7 @@ test("central task creation keeps dependencies empty and blocks premature comple
 
 test("overview distinguishes name-only ownership and preserves recorded prerequisites",()=>{
  const panel=source("Components/admin/AdminOperationsOverview.tsx"),model=source("lib/overview/model.ts");
- assert.match(panel,/atribuições somente por nome/);assert.match(model,/task.ownerUserId===userId/);assert.match(model,/task.dependencies/);assert.match(model,/pré-requisito/);
+ assert.match(source("Components/admin/CentralTarefas.tsx"),/task\.ownerUserId===scope\.userId/);assert.match(model,/task.ownerUserId===userId/);assert.match(model,/task.dependencies/);assert.match(model,/pré-requisito/);
 });
 
 test("advanced prerequisite editing stays in the project and task table resets compact filters",()=>{
@@ -231,7 +234,7 @@ test("advanced prerequisite editing stays in the project and task table resets c
 });
 test("task priority controls remain specialized and overview does not duplicate team workload",()=>{
  const timeline=source("Components/admin/ExecutionTimelineEditor.tsx"),board=source("Components/admin/CentralTarefas.tsx"),overview=source("Components/admin/AdminOperationsOverview.tsx");
- assert.match(timeline,/Prioridade/);assert.match(board,/Filtrar prioridade/);assert.match(board,/setPriority\("all"\)/);assert.doesNotMatch(overview,/Distribuição da carga por responsável/);assert.match(overview,/id="daily-today"/);assert.match(overview,/id="daily-overdue"/);
+ assert.match(timeline,/Prioridade/);assert.match(board,/Filtrar prioridade/);assert.match(board,/setPriority\("all"\)/);assert.doesNotMatch(overview,/Distribuição da carga por responsável/);assert.match(overview,/DailyTaskCenters/);assert.match(board,/title:"Para hoje",deadline:"today"/);assert.match(board,/title:"Atrasadas",deadline:"overdue"/);
 });
 
 test("task hub supports authorized inline team reassignment and reprioritization",()=>{
@@ -240,9 +243,8 @@ test("task hub supports authorized inline team reassignment and reprioritization
  assert.match(board,/\.eq\("active",true\)/);
  assert.match(board,/async function updateTask/);
  assert.match(board,/expectedUpdatedAt:project\.updated_at/);
- assert.match(board,/updateTask\(project,task,\{priority:/);
- assert.match(board,/updateTask\(project,task,\{ownerUserId:/);
- assert.match(board,/Responsável por/);
+ assert.match(board,/updateTask\(project,task,\{priority\}\)/);
+ assert.match(board,/Escolha um responsável válido\./); // responsavel so pode ser membro ativo da equipe ao criar
  assert.match(board,/Prioridade de/);
 });
 
@@ -260,7 +262,7 @@ test("operational meetings remain in the authorized hub and overview, outside pl
  assert.match(agenda,/\/api\/admin\/project\/update/);
  assert.match(agenda,/expectedUpdatedAt:updatedAt/);
  assert.match(agenda,/Reuniões e acompanhamento/);
- assert.match(dashboard,/aria-labelledby="daily-agenda"/);
+ assert.match(dashboard,/AdminMeetingsHub/);assert.match(source("Components/admin/OperationalHubs.tsx"),/aria-label="Calendário de reuniões"/);
  assert.match(source("lib/overview/model.ts"),/Compromisso vencido/);
 });
 

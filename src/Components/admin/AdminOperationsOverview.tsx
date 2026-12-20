@@ -46,7 +46,7 @@ export default function AdminOperationsOverview({projects,userId=null,userName="
   const formattedToday=todayDate.charAt(0).toUpperCase()+todayDate.slice(1);
   return <main aria-label="Meu dia na Rotevo" className="rv-overview rv-ui3-daily-dashboard">
     <OverviewHeading date={formattedToday} greeting={greeting+(firstName?", "+firstName:"")+"."}/>
-    {!ready?<section role={state==="loading"?"status":"alert"} className={surface}><p className="text-sm font-semibold">{state==="loading"?"Preparando a visão geral":state==="forbidden"?"Acesso não autorizado":"Não foi possível carregar a visão geral"}</p><p className="mt-2 text-xs text-[#697386]">Os indicadores só aparecem quando as fontes autorizadas estiverem disponíveis.</p></section>:<>
+    {!ready?<section role={state==="loading"?"status":"alert"} className={surface}><p className="text-sm font-semibold">{state==="loading"?"Preparando a visão geral":state==="forbidden"?"Acesso não autorizado":"Não foi possível carregar a visão geral"}</p><p className="mt-2 text-xs text-[#5B6578]">Os indicadores só aparecem quando as fontes autorizadas estiverem disponíveis.</p></section>:<>
      {(model.executionUnavailable||model.agendaUnavailable||model.editorialUnavailable||source==="unavailable"||source==="forbidden")&&<p role="status" className="rounded-lg border border-[#F4DBA6] bg-[#FFFAEF] p-3 text-xs text-[#826321]">Há informações operacionais indisponíveis. Totais desconhecidos foram apresentados como “—”, sem presumir valores.</p>}
      <DailyTaskCenters approvals={approvalItems} projects={projects} day={today} userId={userId} onChanged={onChanged} onOpenTasks={onOpenTasks} onOpenContent={onOpenContent} onOpenAssignedContent={onOpenNotification} onOpenApprovals={onOpenContent} executionUnavailable={model.executionUnavailable} approvalsSource={source==="ready"&&model.editorialUnavailable?"unavailable":source}/>
      {process.env.NEXT_PUBLIC_ROTEVO_NOTIFICATIONS_ENABLED==="true"&&userId&&onOpenNotification&&<WorkflowFocusQueue userId={userId} onOpenContent={onOpenNotification} onOpenTask={onOpenTaskNotification}/>}
@@ -57,7 +57,7 @@ export default function AdminOperationsOverview({projects,userId=null,userName="
      <FinanceAgenda financial={financial} error={financialError} onOpen={onOpenFinance}/>
 
 
-     {model.invalidDates>0&&<p role="status" className="text-xs text-[#697386]">Algumas datas inválidas não foram incluídas nos indicadores.</p>}
+     {model.invalidDates>0&&<p role="status" className="text-xs text-[#5B6578]">Algumas datas inválidas não foram incluídas nos indicadores.</p>}
     </>}
    </main>;
 }

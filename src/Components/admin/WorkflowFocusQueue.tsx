@@ -51,12 +51,12 @@ export default function WorkflowFocusQueue({userId,onOpenContent,onOpenTask}:{
  if(status==="unavailable")return null;
  return <div className="mt-4 border-t border-[#EDF0F6] pt-3" aria-label="Notificações que exigem atenção">
   <p className="text-xs font-semibold text-[#525B70]">Ajustes solicitados e mensagens não lidas</p>
-  {status==="loading"&&<p role="status" className="mt-2 text-xs text-[#697386]">Consultando pendências...</p>}
-  {status==="ready"&&!items.length&&<p className="mt-2 text-xs text-[#697386]">Nenhuma solicitação de ajuste ou mensagem não lida.</p>}
+  {status==="loading"&&<p role="status" className="mt-2 text-xs text-[#5B6578]">Consultando pendências...</p>}
+  {status==="ready"&&!items.length&&<p className="mt-2 text-xs text-[#5B6578]">Nenhuma solicitação de ajuste ou mensagem não lida.</p>}
   {status==="ready"&&items.length>0&&<ul className="mt-2 divide-y divide-[#EDF0F6]">{items.map(n=><li key={n.notification_id}>
    <button type="button" onClick={()=>{if(n.event_type==="message_sent"&&n.event_phase==="task")onOpenTask?.(n.project_id,n.resource_id);else onOpenContent(n.project_id,n.resource_id);}}
     className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-2 py-3 text-left hover:bg-[#F8F7FC] focus-visible:outline-2 focus-visible:outline-[#0073EA]">
-    <span className="min-w-0"><span className="block text-xs font-medium text-[#263146]">{n.event_type==="adjustments_requested"?"Ajustes solicitados":"Nova mensagem"}</span><span className="mt-1 block truncate text-[11px] text-[#697386]">{n.project_title}</span></span>
+    <span className="min-w-0"><span className="block text-xs font-medium text-[#263146]">{n.event_type==="adjustments_requested"?"Ajustes solicitados":"Nova mensagem"}</span><span className="mt-1 block truncate text-[11px] text-[#5B6578]">{n.project_title}</span></span>
     <RotevoTablerIcon name="external-link" size={16} stroke={1.7}/>
    </button>
   </li>)}</ul>}

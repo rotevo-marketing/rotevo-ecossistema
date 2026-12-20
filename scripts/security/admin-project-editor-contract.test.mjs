@@ -220,23 +220,25 @@ test("switching between client projects isolates editor state and late save call
 test("execution editor never shares unmarked tasks with the client",()=>{
  const editor=readFileSync(new URL("Components/admin/ExecutionTimelineEditor.tsx",root),"utf8");
  assert.match(editor,/visibleToClient:editing\.visibleToClient===true/);
- assert.match(editor,/item\.visibleToClient===true\?"Visível ao cliente":"Interno"/);
+ assert.match(editor,/import \{clientTaskVisible,projectClientTask\} from "@\/lib\/security\/clientTaskPolicy"/);
+ assert.match(editor,/clientTaskVisible\(item\)\?"Visível ao cliente":"Confidencial"/); // rotulo deriva da politica unica (legado visibleToClient=false permanece privado)
  assert.doesNotMatch(editor,/visibleToClient:editing\.visibleToClient!==false/);
 });
 
 test("admin onboarding and meetings tabs use real project-bound editors",()=>{
  const page=readFileSync(new URL("app/admin/page.tsx",root),"utf8");
  const hubs=readFileSync(new URL("Components/admin/OperationalHubs.tsx",root),"utf8");
- assert.match(page,/workspaceTab==="onboarding" && !isLoading && <AdminOnboardingHub/);
- assert.match(page,/workspaceTab==="meetings" && !isLoading && <AdminMeetingsHub/);
+ assert.match(page,/workspaceTab==="onboarding" && !modulesLoading && <AdminOnboardingHub/);
+ assert.match(page,/workspaceTab==="meetings" && !modulesLoading && <AdminMeetingsHub/);
  assert.match(hubs,/<ProjectOnboarding key=\{project.id\} projectId=\{project.id\}/);
- assert.match(hubs,/<OperationalAgenda key=\{selectedProject.id/);
- assert.match(hubs,/projectId=\{selectedProject.id\}/);
+ assert.match(hubs,/<OperationalAgenda key=\{newOpen\?"new":\(selectedProject\?\.id\?\?"personal"\)\+"-edit"\}/); // remonta por projeto; modo pessoal separado
+ assert.match(hubs,/projectId=\{selectedProject\?\.id\?\?""\}/);
  assert.match(hubs,/startNew=\{newOpen\}/);
  assert.match(hubs,/onChanged\(project.id,data,updatedAt\)/);
  assert.match(hubs,/aria-label="Selecionar projeto operacional"/);
  assert.match(hubs,/Agenda de \{labelDate\(activeDay\)\}/);
- assert.match(hubs,/dateKey\(new Date\(month.getFullYear\(\),month.getMonth\(\),i\+1\)\)/);
+ assert.match(hubs,/useMeetingCalendar\(\)/); // datas do calendario vem do hook (UTC, domingo primeiro), nao de aritmetica local
+ assert.match(readFileSync(new URL("hooks/useMeetingCalendar.ts",root),"utf8"),/first\.getUTCDay\(\)/);
 });
 
 test("campaign overview scopes monthly spend and performance to one project",()=>{

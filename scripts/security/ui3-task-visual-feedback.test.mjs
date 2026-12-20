@@ -11,20 +11,20 @@ test("successful task creation locates item across clients and pages",()=>{
 });
 test("archive is reversible and its controls are accessible",()=>{
  assert.match(task,/aria-label=\{\`Ações da tarefa/);
- assert.match(task,/window\.confirm\("Arquivar a tarefa/);
+ assert.match(task,/window\.confirm\(labels\[action\]\+" "\+wanted\.length\+" tarefa\(s\)\?"\)/); // arquivar/restaurar sempre pedem confirmacao
  assert.match(task,/action==="restoreArchive"\?\{\.\.\.task,archivedAt:undefined\}/);
  assert.match(task,/archivedAt:task\.archivedAt\?undefined:new Date\(\)\.toISOString\(\)/);
  assert.match(icons,/"archive":/);
  assert.match(icons,/"restore":/);
 });
 test("table separators, compact project avatar and orange overdue state",()=>{
- assert.match(task,/scope="col" key=\{name\} className="border-b border-r/);
+ assert.match(task,/scope="col" data-task-column=\{key\}/);
  assert.match(task,/aria-label=\{`Abrir projeto/);
- assert.match(task,/const columnSpan=3\+columnKeys/);
- assert.match(task,/bg-\[#FFF2DC\]/);
+ assert.match(task,/const columnSpan=4\+columnKeys/);
+ assert.match(task,/scope\.deadline==="overdue"\?"var\(--rv3-orange,#FDAB3D\)"/); // atraso usa o laranja operacional aprovado
 });
 test("Kanban offers smaller editable badges instead of duplicate priority labels",()=>{
- assert.match(task,/presentation=\{compact\?"board":"cell"\}/);
+ assert.match(task,/<TaskPriorityCell label=\{"Prioridade de "\+task\.title\}[^>]*compact=\{compact\}/);
  assert.match(cells,/presentation\?:"cell"\|"detail"\|"board"/);
  assert.match(cells,/isBoard\?"min-h-8 justify-between/);
 });

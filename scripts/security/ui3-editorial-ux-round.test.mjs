@@ -20,7 +20,7 @@ test("saved content reveals its channel and month and additional filters stay pr
 test("content creation is centered and preserves protected save and conflict checks",()=>{
  assert.match(manager,/aria-label="Editor de conteúdo"/);
  assert.match(manager,/flex items-center justify-center p-2 sm:p-5/);
- assert.match(manager,/max-w-\[1080px\]/);
+ assert.match(manager,/max-w-\[1260px\]/);
  assert.match(manager,/expectedUpdatedAt:target\.updated_at/);
  assert.match(manager,/response\.status===409/);
 });
@@ -43,7 +43,7 @@ test("task-like editorial metadata is optional and bounded on server",()=>{
  assert.match(validator,/item\.owner\.length>120/);
 });
 test("client and strategist details are two-pane, keeping formal approvals separated from editable operational status",()=>{
- assert.match(calendar,/aria-label="Atualizações e aprovações do conteúdo"/);
+ assert.match(calendar,/aria-label="Detalhes do conteúdo"/);
  assert.match(client,/<EditorialCalendar projects=\{projects\} clientView/);
  assert.match(calendar,/ideaDecisions\.filter/);
  assert.match(calendar,/<EditorialDecision/);

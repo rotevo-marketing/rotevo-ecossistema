@@ -5,8 +5,8 @@ const task=readFileSync(new URL("../../src/Components/admin/CentralTarefas.tsx",
 const grid=readFileSync(new URL("../../src/Components/admin/TaskGridCells.tsx",import.meta.url),"utf8");
 test("task detail title and description are editable without permanent input frames",()=>{
  assert.match(task,/aria-label="Título da tarefa"/);
- assert.match(task,/border border-transparent bg-transparent px-1 py-2 text-xl/);
- assert.match(task,/hover:border-\[#DCE2ED\] focus:border-\[#A897ED\]/);
+ assert.match(task,/aria-label="Título da tarefa" maxLength=\{140\}/);
+ assert.match(task,/border border-transparent bg-transparent px-0 py-1 text-\[21px\]/); // campo sem moldura permanente
 });
 test("detail properties reuse full-label inline dropdowns without affecting table cells",()=>{
  assert.match(grid,/presentation\?:"cell"\|"detail"/);

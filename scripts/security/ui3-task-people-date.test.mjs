@@ -12,7 +12,7 @@ test("people uses avatar-only in grid and avatar plus full name in task details"
 });
 test("due date uses edit popover with apply and clear, without an implicit write on opening",()=>{
  assert.match(grid,/export function TaskDueDateCell/);
- assert.match(grid,/aria-haspopup="dialog"/);
+ assert.match(grid,/aria-haspopup=\{readOnly\?undefined:"dialog"\}/); // comportamento em task-due-date-behavior.test.cjs
  assert.match(grid,/type="date" value=\{draft\}/);
  assert.match(grid,/onClick=\{\(\)=>save\(draft\)\}/);
  assert.match(grid,/onClick=\{\(\)=>save\(""\)\}/);

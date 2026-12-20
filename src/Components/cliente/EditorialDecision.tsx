@@ -28,6 +28,7 @@ export default function EditorialDecision({projectId,item,onDecision,composer,hi
  }void load();return()=>{alive=false};},[projectId,item.id,version]);
  async function decide(decision:"approved"|"changes_requested"){
   if(pending.current||loading||working||composer?.disabled||!available||existing||item.status!=="awaiting_client")return;
+  if(!version.trim()){setError("Este conteúdo ainda não tem uma versão válida para aprovação. A equipe Rotevo foi sinalizada para corrigir.");return;}
   const comment=decision==="changes_requested"?text.trim():null;
   if(comment!==null&&comment.length<3){setError("Descreva o ajuste solicitado com pelo menos 3 caracteres.");return;}
   pending.current=true;setWorking(true);composer?.onBusy(true);setError("");
@@ -35,7 +36,7 @@ export default function EditorialDecision({projectId,item,onDecision,composer,hi
    const {data:auth,error:authError}=await supabase.auth.getUser();
    if(authError||!auth.user){setError("Sua sessão expirou. Entre novamente para registrar a decisão.");return;}
    const {data,error:err}=await supabase.rpc("rotevo_editorial_decide",{p_project_id:projectId,p_content_id:item.id,p_content_version:version,p_decision:decision,p_comment:comment});
-   if(err){setError(err.code==="23505"?"Esta versão já recebeu uma decisão.":"Não foi possível registrar a decisão. Tente novamente ou contate a equipe Rotevo.");return;}
+   if(err){setError(err.code==="23505"?"Esta versão já recebeu uma decisão.":err.code==="40001"?"Esta versão foi atualizada ou já não está aguardando aprovação. Atualize a página para ver a versão atual.":err.code==="42501"?"Você não tem permissão para decidir este conteúdo. Fale com a equipe Rotevo.":"Não foi possível registrar a decisão. Tente novamente ou contate a equipe Rotevo.");return;}
    setExisting((Array.isArray(data)?data[0]:data) as Decision);setCompleted(true);
    if(comment!==null){setNote("");composer?.clear();}
    onDecision?.(decision);

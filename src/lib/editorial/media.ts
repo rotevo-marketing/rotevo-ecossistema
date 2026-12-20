@@ -56,3 +56,12 @@ export function previewSpec(channel:string|undefined,format:string|undefined):Pr
  if(f.includes("imagem")||f.includes("estatic"))return {kind:"static",ratio:c==="linkedin"?"1:1":"4:5",css:c==="linkedin"?"1 / 1":"4 / 5",label:"Estático "+(c==="linkedin"?"1:1":"4:5"),safeZone:false};
  return {kind:"other",ratio:"1:1",css:"1 / 1",label:"Prévia",safeZone:false};
 }
+
+/** Prontidao para aprovacao do cliente: versao valida e, fora de ideias/rascunhos, o material do formato. */
+export function approvalReadiness(item:{status?:string;version?:string;media?:unknown;driveUrl?:string;caption?:string;format?:string}):string|null{
+ if(item.status!=="awaiting_client")return null;
+ if(!item.version?.trim())return "Informe uma versão válida antes de enviar o conteúdo para aprovação do cliente.";
+ const media=readMedia(item.media);
+ if(!media&&!item.driveUrl?.trim())return "Anexe a mídia (imagem, vídeo ou link de material) antes de enviar para aprovação. Ideias e rascunhos não exigem mídia.";
+ return null;
+}

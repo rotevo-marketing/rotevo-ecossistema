@@ -1,5 +1,6 @@
 "use client";
 import {operationalOrange} from "@/lib/operations/taskPriority";
+import {approvalReadiness} from "@/lib/editorial/media";
 import EditorialMediaEditor from "@/Components/admin/EditorialMediaEditor";
 import {useEffect,useMemo,useRef,useState} from "react";
 import type {PreparedClientAction} from "@/lib/workflow/clientActionsContract";
@@ -138,6 +139,7 @@ export default function EditorialManager({projects,onChanged,notificationTarget,
    setError("Esta versão já recebeu uma decisão do cliente. Informe um novo número de versão antes de alterar o material.");
    return;
   }
+  const notReady=approvalReadiness(editing);if(notReady){setError(notReady);return;}
   if(editing.relatedTaskId&&!project.data?.executionTimeline?.some(t=>t.id===editing.relatedTaskId)){setError("A tarefa vinculada precisa pertencer ao mesmo projeto.");return;}
   const item={...editing,...(privateDraft?{visibleToClient:false}:{}),preparedClientAction:preparedClientAction?.projectId===project.id?preparedClientAction:undefined,id:editing.id||(newContentId.current??=crypto.randomUUID()),title:editing.title.trim(),driveUrl:editing.driveUrl?.trim(),references:refs.map(ref=>({url:ref.url.trim(),note:ref.note.trim()}))};
   if(keepEditor&&original&&JSON.stringify(original)===JSON.stringify(item))return {id:original.id,version:original.version};

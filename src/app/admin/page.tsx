@@ -21,6 +21,7 @@ import {AdminOnboardingHub,AdminMeetingsHub} from "@/Components/admin/Operationa
 import type {OnboardingItem} from "@/Components/admin/ProjectOnboarding";
 import type {AgendaItem} from "@/Components/admin/OperationalAgenda";
 import ClientsDirectory from "@/Components/admin/ClientsDirectory";
+import ClientRegistryPanel from "@/Components/admin/ClientRegistryPanel";
 import GlobalSearchCreate,{type SearchEntry} from "@/Components/admin/GlobalSearchCreate";
 import PlanningLinkPanel from "@/Components/admin/PlanningLinkPanel";
 import ClientEnvironmentShell,{clientEnvironmentHref,readClientEnvironmentTab,type ClientEnvironmentTab} from "@/Components/admin/ClientEnvironmentShell";
@@ -527,6 +528,7 @@ export default function AdminPage() {
           if(!client)return <div className="mt-5 space-y-3"><p className="rounded-md bg-[#F6F7FB] p-3 text-sm text-[#525B70]">Este cliente ainda não tem projetos autorizados para você. O ambiente é montado a partir dos projetos do cliente.</p><a href="/admin?section=clients" className="inline-flex min-h-9 items-center rounded-md border px-3 text-sm font-semibold text-[#0060B9]">Voltar aos clientes</a></div>;
           return <ClientEnvironmentShell name={client.name} slug={client.slug} tab={clientEnv.tab} onTab={goTab}>
             {clientEnv.tab==="summary"&&<div className="grid gap-3 sm:grid-cols-2">{mine.map(p=><div key={p.id} className="rounded-lg border border-[#E3E7F0] bg-white p-4"><h3 className="text-sm font-bold">{p.title}</h3><p className="mt-1 text-xs text-[#586274]">{projectStatus[p.status].label} · atualizado em {projectDate.format(new Date(p.updated_at))}</p><p className="mt-2 text-xs text-[#586274]">{p.data?.editorialCalendar?.length??0} conteúdos · {p.data?.executionTimeline?.length??0} tarefas</p></div>)}</div>}
+            {(clientEnv.tab==="register"||clientEnv.tab==="files"||clientEnv.tab==="history")&&<ClientRegistryPanel mode={clientEnv.tab} clientName={client.name} clientSlug={client.slug} projects={mine as never}/>}
             {clientEnv.tab==="onboarding"&&<AdminOnboardingHub projects={mine.map(p=>({...p,data:p.data??{}}))} onChanged={changed}/>}
             {clientEnv.tab==="planning"&&<div className="space-y-3">{mine.map(p=><PlanningLinkPanel key={p.id} project={{id:p.id,title:p.title,updated_at:p.updated_at,data:p.data as Record<string,unknown>|null}} onChanged={changed as never}/>)}</div>}
             {clientEnv.tab==="content"&&<EditorialManager projects={mine} onOpenTask={openTask} notificationTarget={null} onChanged={changed}/>}

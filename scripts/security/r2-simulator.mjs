@@ -10,6 +10,14 @@ export async function startR2Simulator({accessKeyId,secretAccessKey,bucket}){
   const done=(c,h={})=>{r.writeHead(c,h);r.end()};
   const key=path.startsWith("/"+bucket+"/")?path.slice(bucket.length+2):null;if(!key)return done(404);
   const chunks=[];for await(const c of q)chunks.push(c);const body=Buffer.concat(chunks);
+  if(q.method==="PUT"&&!url.searchParams.get("X-Amz-Signature")){
+   // PUT servidor-a-servidor com cabecalho Authorization (SigV4 com hash do corpo).
+   const au=q.headers.authorization??"",am=q.headers["x-amz-date"];if(!au||!am)return done(403);
+   const w1=new Date(am.replace(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/,"$1-$2-$3T$4:$5:$6Z"));
+   const e1=signedHeaders(t(),"PUT","/"+bucket+"/"+key,body,q.headers["content-type"],w1);
+   if(e1.authorization!==au){log.push("badauth");return done(403);}
+   store.set(key,{body,type:q.headers["content-type"]});return done(200);
+  }
   if(q.method==="PUT"){
    // URL pre-assinada: valida expiracao, cabecalhos assinados e assinatura.
    const sp=url.searchParams,amz=sp.get("X-Amz-Date"),exp=Number(sp.get("X-Amz-Expires")),sig=sp.get("X-Amz-Signature");
@@ -22,6 +30,17 @@ export async function startR2Simulator({accessKeyId,secretAccessKey,bucket}){
    const expected=presign(t(),"PUT","/"+bucket+"/"+key,exp,when,extra,signed);
    if(new URL(expected).searchParams.get("X-Amz-Signature")!==sig){log.push("badsig");return done(403);}
    store.set(key,{body,type:q.headers["content-type"]});return done(200);
+  }
+  // GET com URL pre-assinada (leitura privada): valida expiracao e assinatura; o cabecalho Range nao e assinado.
+  if(q.method==="GET"&&url.searchParams.get("X-Amz-Signature")){
+   const sp=url.searchParams,amz0=sp.get("X-Amz-Date"),exp0=Number(sp.get("X-Amz-Expires"));
+   const w=new Date(amz0.replace(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/,"$1-$2-$3T$4:$5:$6Z"));
+   if(Date.now()>w.getTime()+exp0*1000)return done(403);
+   const ex=presign(t(),"GET","/"+bucket+"/"+key,exp0,w,{},{});
+   if(new URL(ex).searchParams.get("X-Amz-Signature")!==sp.get("X-Amz-Signature"))return done(403);
+   const o0=store.get(key);if(!o0)return done(404);
+   const m0=/bytes=(\d+)-(\d+)/.exec(q.headers.range??""),p0=m0?o0.body.subarray(+m0[1],+m0[2]+1):o0.body;
+   r.writeHead(m0?206:200,{"content-length":p0.length,"content-type":o0.type});return r.end(p0);
   }
   // Cabecalhos Authorization (HEAD/GET/DELETE)
   const auth=q.headers.authorization??"",amz=q.headers["x-amz-date"];if(!auth||!amz)return done(403);

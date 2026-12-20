@@ -5,7 +5,7 @@ import {request} from "@/lib/operations/api";
 import {mediaAssetIds,previewSpec,readMedia,type EditorialMedia} from "@/lib/editorial/media";
 import {externalLinkLabel} from "@/lib/media/policy";
 
-type Props={channel?:string;format?:string;title:string;caption?:string;version?:string;media?:unknown;variant?:"detail"|"feed"};
+type Props={channel?:string;format?:string;title:string;caption?:string;version?:string;media?:unknown;variant?:"detail"|"feed"|"stage"};
 const kindLabel:Record<string,string>={static:"Publicação estática",carousel:"Carrossel",reel:"Reel",story:"Story",video:"Vídeo",other:"Prévia"};
 
 /**
@@ -42,13 +42,14 @@ export default function EditorialPreview({channel,format,title,caption,version,m
  const near=(i:number)=>Math.abs(i-index)<=1; // so o slide aberto e o adjacente sao carregados
  const text=caption??"";
  const long=text.length>180;
- return <section aria-label={"Prévia: "+kindLabel[spec.kind]} data-editorial-preview={spec.kind} className={"rv-editorial-preview mt-5 rounded-xl border border-[#B8D7F8] bg-[#F3F6FB] p-4 "+(variant==="feed"?"max-w-[320px]":"")}>
-  <header className="flex flex-wrap items-center justify-between gap-2">
+ const stage=variant==="stage";
+ return <section aria-label={"Prévia: "+kindLabel[spec.kind]} data-editorial-preview={spec.kind} className={stage?"rv-editorial-preview":"rv-editorial-preview mt-5 rounded-xl border border-[#B8D7F8] bg-[#F3F6FB] p-4 "+(variant==="feed"?"max-w-[320px]":"")}>
+  {!stage&&<header className="flex flex-wrap items-center justify-between gap-2">
    <p className="inline-flex items-center gap-2 text-xs font-semibold text-[#0060B9]"><RotevoTablerIcon name="photo" size={16} stroke={1.7}/>Prévia · {spec.label}{channel?" · "+channel:""}</p>
    {version&&<span className="rounded-md bg-[#E5F1FF] px-2 py-0.5 text-[11px] font-semibold text-[#0060B9]">Versão {version}</span>}
-  </header>
-  <p className="mt-1 text-[11px] text-[#586274]">Simulação de apresentação. A aparência final pode variar em cada rede; nada é publicado a partir daqui.</p>
-  <div className="mx-auto mt-3 w-full max-w-[360px]">
+  </header>}
+  {!stage&&<p className="mt-1 text-[11px] text-[#586274]">Simulação de apresentação. A aparência final pode variar em cada rede; nada é publicado a partir daqui.</p>}
+  <div className={"mx-auto w-full "+(stage?"":"mt-3 ")+(stage&&spec.kind==="video"?"max-w-[560px]":stage&&spec.ratio==="9:16"?"max-w-[300px]":"max-w-[360px]")}>
    <div className="relative overflow-hidden rounded-xl border border-[#C9D5E8] bg-[#0B142A]" style={{aspectRatio:spec.css}} role="group" aria-roledescription={multi?"carrossel":undefined} aria-label={title}
     tabIndex={multi?0:undefined}
     onKeyDown={e=>{if(!multi)return;if(e.key==="ArrowRight"){e.preventDefault();go(1);}else if(e.key==="ArrowLeft"){e.preventDefault();go(-1);}}}
@@ -82,13 +83,13 @@ export default function EditorialPreview({channel,format,title,caption,version,m
     <span className="ml-2 text-[11px] text-[#586274]" aria-live="polite">{index+1}/{total}</span>
    </div>}
    {spec.safeZone&&<label className="mt-2 flex min-h-6 cursor-pointer items-center justify-center gap-2 text-[11px] text-[#344054]"><input type="checkbox" checked={safe} onChange={e=>setSafe(e.target.checked)} className="h-4 w-4 accent-[#0073EA]"/>Mostrar zona segura</label>}
-   <div className="mt-3 rounded-lg bg-white p-3 text-xs text-[#344054]">
+   {!stage&&<div className="mt-3 rounded-lg bg-white p-3 text-xs text-[#344054]">
     <p className="font-semibold">{title}</p>
     <p className="mt-1 whitespace-pre-wrap break-words">{long&&!expanded?text.slice(0,180)+"…":text||"Sem legenda."}</p>
     {long&&<button type="button" onClick={()=>setExpanded(v=>!v)} aria-expanded={expanded} className="mt-1 min-h-6 cursor-pointer text-[11px] font-semibold text-[#0060B9] underline">{expanded?"Ver menos":"Ver legenda completa"}</button>}
     {data?.transcript&&<details className="mt-2"><summary className="min-h-6 cursor-pointer text-[11px] font-semibold text-[#0060B9]">Transcrição</summary><p className="mt-1 whitespace-pre-wrap break-words text-[#344054]">{data.transcript}</p></details>}
     {current?.alt&&<p className="mt-2 text-[11px] text-[#586274]">Texto alternativo: {current.alt}</p>}
-   </div>
+   </div>}
   </div>
  </section>;
 }

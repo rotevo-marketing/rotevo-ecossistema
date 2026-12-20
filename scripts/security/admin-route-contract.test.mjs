@@ -75,7 +75,7 @@ test("team invitation rejects extra permission grants and malformed body shapes"
 });
 test("team invitation requires active team admin, and UI stays read only", () => {
  before(invite, 'member.role !== "admin" || member.active !== true', "auth.admin.createUser(", "team admin authorization");
- assert.match(teamDirectory, /Novo usuário/);
+ assert.match(teamDirectory, /Convidar colaborador/);
  assert.doesNotMatch(teamDirectory, /inviteUserByEmail|\/api\/team\/invite/);
 });
 

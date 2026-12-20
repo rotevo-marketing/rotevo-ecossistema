@@ -64,6 +64,13 @@ const NAV_ITEMS:{id:string;label:string;icon:RotevoIconName}[]=[
 
 /* Cliente é a unidade central: Projetos deixa o menu, mas a rota ?section=projects e os dados permanecem (acesso pela ficha do cliente). */
 const VISIBLE_NAV_ITEMS=NAV_ITEMS.filter(item=>item.id!=="projects");
+/* Agrupamento do menu (auditoria): Operação, Clientes e Gestão. Mesmos módulos e rotas; só a organização muda. */
+const NAV_GROUPS:{label:string;ids:string[]}[]=[
+ {label:"Operação",ids:["overview","tasks","content","meetings","campaigns"]},
+ {label:"Clientes",ids:["clients","onboarding"]},
+ {label:"Gestão",ids:["team","finance"]},
+];
+const GROUPED_NAV=NAV_GROUPS.map(g=>({label:g.label,items:g.ids.map(id=>VISIBLE_NAV_ITEMS.find(item=>item.id===id)).filter((item):item is typeof VISIBLE_NAV_ITEMS[number]=>!!item)})).filter(g=>g.items.length);
 
 type ClientRecord = {
   id: string;
@@ -420,7 +427,7 @@ export default function AdminPage() {
           <div className="flex items-center gap-3"><Link href="/admin" aria-label="Rotevo - Painel do Estrategista"><RotevoLogo variant="black" size={27}/></Link><span className="hidden border-l border-[#E5E8EF] pl-3 text-xs font-medium text-[#5B6578] sm:inline">Painel do Estrategista</span></div>
           <div className="flex items-center gap-2">
             <button type="button" aria-label="Abrir menu do estrategista" aria-expanded={mobileMenu} onClick={()=>setMobileMenu(!mobileMenu)} className="cursor-pointer rounded-lg border border-[#DCE1EB] px-3 py-2 text-xs lg:hidden"><RotevoTablerIcon name="menu-2" size={19} stroke={1.7}/><span className="sr-only">Menu</span></button>
-            <button type="button" aria-haspopup="dialog" onClick={()=>setPlanningOpen(true)} className="rv-aj-new-plan rv-ui2-heading-primary inline-flex h-8 shrink-0 items-center justify-center gap-2 rounded bg-[#0073EA] px-3 text-xs font-semibold text-white hover:bg-[#0058B5]"><RotevoTablerIcon name="square-rounded-plus" size={17} stroke={1.7}/><span className="rv-aj-new-plan-label">Novo planejamento</span></button>
+            {(workspaceTab==="clients"||workspaceTab==="projects")&&<button type="button" aria-haspopup="dialog" onClick={()=>setPlanningOpen(true)} className="rv-aj-new-plan rv-ui2-heading-primary inline-flex h-8 shrink-0 items-center justify-center gap-2 rounded bg-[#0073EA] px-3 text-xs font-semibold text-white hover:bg-[#0058B5]"><RotevoTablerIcon name="square-rounded-plus" size={17} stroke={1.7}/><span className="rv-aj-new-plan-label">Novo planejamento</span></button>}
             {process.env.NEXT_PUBLIC_ROTEVO_NOTIFICATIONS_ENABLED==="true"&&userId&&!sessionBlocked&&<WorkflowNotificationBell userId={userId} onOpenAssignedAction={(projectId,taskId)=>{if(!projects.some(project=>project.id===projectId)||!confirmDiscardChanges())return;navigateWorkspace("tasks");setNotificationTaskTarget({projectId,taskId,assignment:true,nonce:Date.now()});}} onOpenContent={openWorkflowContent} onOpenTask={openWorkflowTask}/>}
             <AdminUserMenu email={userEmail} name={userName} avatarUrl={userAvatar} onLogout={handleLogout} onLifecycle={view=>{if(confirmDiscardChanges())navigateWorkspace(view);}}/>
           </div>
@@ -429,11 +436,14 @@ export default function AdminPage() {
       <div className="flex min-h-0 flex-1">
       <aside className={`rv-ui2-sidebar relative hidden shrink-0 border-r border-[#E3E7F0] bg-white px-2.5 py-5 lg:block ${sidebarCollapsed?"w-[68px]":"w-[232px]"}`}>
         <nav aria-label="Menu do estrategista" className="space-y-0.5">
-          {VISIBLE_NAV_ITEMS.map(item=><button key={item.id} type="button" onClick={()=>{if(item.id!==workspaceTab&&!confirmDiscardChanges())return;navigateWorkspace(item.id)}} title={item.label} aria-current={workspaceTab===item.id?"page":undefined} className={`rv-ui2-nav-item flex w-full cursor-pointer items-center gap-3 px-3 py-2.5 text-left text-[13px] font-medium ${sidebarCollapsed?"justify-center":""} ${workspaceTab===item.id?"bg-[var(--rv-nav-selected)] text-[var(--rv-nav-text)]":"text-[#4A5266] hover:bg-[#F6F7FB]"}`}><RotevoTablerIcon name={item.icon} size={19} stroke={1.7}/>{!sidebarCollapsed&&<span>{item.label}</span>}</button>)}
+          {GROUPED_NAV.map((group,gi)=><div key={group.label} role="group" aria-label={group.label} className={gi?"mt-3 space-y-0.5 border-t border-[#EEF0F5] pt-3":"space-y-0.5"}>
+            {!sidebarCollapsed&&<p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[#8A93A6]">{group.label}</p>}
+            {group.items.map(item=><button key={item.id} type="button" onClick={()=>{if(item.id!==workspaceTab&&!confirmDiscardChanges())return;navigateWorkspace(item.id)}} title={item.label} aria-current={workspaceTab===item.id?"page":undefined} className={`rv-ui2-nav-item flex w-full cursor-pointer items-center gap-3 px-3 py-2.5 text-left text-[13px] font-medium ${sidebarCollapsed?"justify-center":""} ${workspaceTab===item.id?"bg-[var(--rv-nav-selected)] text-[var(--rv-nav-text)]":"text-[#4A5266] hover:bg-[#F6F7FB]"}`}><RotevoTablerIcon name={item.icon} size={19} stroke={1.7}/>{!sidebarCollapsed&&<span>{item.label}</span>}</button>)}
+          </div>)}
         </nav>
         <button type="button" onClick={()=>setSidebarCollapsed(!sidebarCollapsed)} aria-label={sidebarCollapsed?"Expandir menu":"Recolher menu"} className="absolute -right-3 top-[45%] flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-[#DDE1E9] bg-white text-[#0073EA] shadow-sm"><RotevoTablerIcon name={sidebarCollapsed?"chevron-right":"chevron-left"} size={17} stroke={1.7}/></button>
       </aside>
-      {mobileMenu&&<aside className="rv-ui3-mobile-nav w-full border-b border-[#E3E7F0] bg-white p-4 lg:hidden"><div className="space-y-2">{VISIBLE_NAV_ITEMS.map(item=><button key={item.id} type="button" onClick={()=>{if(item.id!==workspaceTab&&!confirmDiscardChanges())return;navigateWorkspace(item.id);setMobileMenu(false)}} aria-current={workspaceTab===item.id?"page":undefined} className={`block w-full cursor-pointer p-3 text-left text-sm ${workspaceTab===item.id?"bg-[var(--rv-nav-selected)] text-[var(--rv-nav-text)]":"text-[#4A5266] hover:bg-[#F6F7FB]"}`}>{item.label}</button>)}</div></aside>}
+      {mobileMenu&&<aside className="rv-ui3-mobile-nav w-full border-b border-[#E3E7F0] bg-white p-4 lg:hidden"><div className="space-y-2">{GROUPED_NAV.flatMap(g=>g.items).map(item=><button key={item.id} type="button" onClick={()=>{if(item.id!==workspaceTab&&!confirmDiscardChanges())return;navigateWorkspace(item.id);setMobileMenu(false)}} aria-current={workspaceTab===item.id?"page":undefined} className={`block w-full cursor-pointer p-3 text-left text-sm ${workspaceTab===item.id?"bg-[var(--rv-nav-selected)] text-[var(--rv-nav-text)]":"text-[#4A5266] hover:bg-[#F6F7FB]"}`}>{item.label}</button>)}</div></aside>}
       <div className={`min-w-0 flex-1 ${mobileMenu?"hidden lg:block":""}`}>
       <section className="rv-ui2-workspace mx-auto w-full max-w-[1580px] px-4 pb-14 pt-7 sm:px-6 lg:px-8">
         {workspaceTab!=="overview"&&<header className="rv-page-heading rv-ui2-workspace-heading"><div className="rv-ui2-heading-copy"><h1>{workspaceTab==="archived"||workspaceTab==="trash"?lifecycleLabel[workspaceTab]:NAV_ITEMS.find(item=>item.id===workspaceTab)?.label}</h1></div></header>}

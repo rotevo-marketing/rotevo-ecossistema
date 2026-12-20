@@ -20,14 +20,20 @@ test("Ver como cliente: somente leitura, usa a projecao do Portal e checa permis
  assert.doesNotMatch(c,/request\([^)]*"(POST|PUT|PATCH|DELETE)"/);
  assert.match(c,/somente leitura/i);
 });
-test("Kanban e Feed simulado reorganizam os mesmos itens e abrem o mesmo detalhe de aprovacao",()=>{
+test("Kanban reorganiza os mesmos itens e abre o mesmo detalhe de aprovacao; Feed global removido",()=>{
  const cal=rd("src/Components/cliente/EditorialCalendar.tsx"),b=rd("src/Components/cliente/EditorialBoards.tsx");
- assert.match(cal,/<EditorialBoards rows=\{filteredItems\} mode=\{view\}/);
- assert.match(cal,/value:"kanban",label:"Kanban"/);assert.match(cal,/value:"feed",label:"Feed"/);
+ assert.match(cal,/<EditorialBoards rows=\{filteredItems\} mode="kanban"/);
+ assert.match(cal,/value:"kanban",label:"Kanban"/);assert.doesNotMatch(cal,/value:"feed"/);
+ assert.match(cal,/value:"month",label:"Mês"/);assert.match(cal,/value:"list",label:"Lista"/);
  assert.match(b,/onSelect\(keyOf\(r\)\)/);
  assert.doesNotMatch(b,/(onStatusChange|"PATCH"|"DELETE"|decision)/,"as visoes nao alteram estado nem decidem");
- assert.match(b,/loading="lazy"/);assert.match(b,/aria-label="Feed simulado"/);assert.match(b,/não uma cópia da rede social/);
- assert.match(b,/ids=useMemo[\s\S]*slice\(0,48\)/,"capas limitadas a 48 por vez");
+ assert.doesNotMatch(b,/Feed simulado/);
+});
+test("atividade mostra cartao compacto e a janela dedicada reutiliza a aprovacao existente",()=>{
+ const cal=rd("src/Components/cliente/EditorialCalendar.tsx"),p=rd("src/Components/cliente/PublicationExperience.tsx");
+ assert.match(cal,/<PublicationCard /);assert.match(cal,/<PublicationViewer /);assert.doesNotMatch(cal,/<EditorialPreview /);
+ assert.match(p,/Visualizar publicação/);assert.match(p,/Anexar mídia/);assert.match(p,/EditorialDecision/);
+ assert.match(p,/não são resultados reais/);assert.doesNotMatch(p,/\b\d+\s*(curtidas|likes)/i);
 });
 test("solicitacao do cliente avisa a equipe no mesmo commit da criacao, sem novo tipo de evento",()=>{
  const m=rd("supabase/migrations/20261219140000_client_initiated_requests.sql"),bell=rd("src/Components/shared/WorkflowNotificationBell.tsx");

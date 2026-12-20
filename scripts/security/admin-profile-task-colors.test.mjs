@@ -121,7 +121,7 @@ test("admin navigation keeps consistent project lifecycle order on desktop and m
  const positions=ids.map(id=>admin.indexOf('{id:"'+id+'",label:'));
  assert.ok(positions.every(n=>n>=0),"all tabs are present");
  assert.ok(positions.every((n,i)=>i===0||n>positions[i-1]),"tabs follow approved sequence");
- assert.match(admin,/NAV_ITEMS\.map\(item=><button/);
+ assert.match(admin,/group\.items\.map\(item=><button/);assert.match(admin,/GROUPED_NAV\.flatMap\(g=>g\.items\)\.map\(item=><button/);
  assert.match(admin,/workspaceTab==="campaigns"/);
  assert.match(admin,/<CampaignsHub projects=/);
  assert.doesNotMatch(admin,/Área reservada para acompanhar campanhas/);

@@ -67,6 +67,15 @@ export default function ClientOverview({projects,workspace,onNavigate,clientName
  const today=todayInBrazil();
  return <main aria-label="Visão geral do cliente" className="rv-overview rv-ui3-client-daily-dashboard">
   <OverviewHeading date={datedLabel} greeting={greeting+(greetingName?", "+greetingName:"")+"."}/>
+  {contentAllowed&&<section aria-label="O que precisa de você" className="mb-4 rounded-2xl border border-[#E3E7F0] bg-white p-4 sm:p-5">
+   <h2 className="text-base font-semibold text-[#252B3A]">O que precisa de você</h2>
+   {approvalsLoading?<p role="status" className="mt-2 text-sm text-[#697386]">Verificando o que aguarda a sua decisão…</p>
+    :approvalsFailed?<p className="mt-2 text-sm text-[#697386]">Não foi possível confirmar agora. Consulte o módulo <button type="button" onClick={()=>onNavigate("content")} className="font-semibold underline">Conteúdo</button>.</p>
+    :approvals.length===0?<p className="mt-2 text-sm text-[#525B70]">Nada aguardando a sua decisão agora.</p>
+    :<ul className="mt-3 divide-y divide-[#EEF1F7]">{approvals.slice(0,5).map(row=><li key={row.projectId+":"+row.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
+      <div className="min-w-0"><p className="truncate text-sm font-semibold text-[#252B3A]">{row.title}</p><p className="mt-0.5 text-xs text-[#697386]">{row.phase==="idea"?"Aprovar ideia":"Aprovar publicação"}{row.dueDate?" · "+row.dueDate.slice(8,10)+"/"+row.dueDate.slice(5,7):""}</p></div>
+      <button type="button" onClick={row.open} className="inline-flex min-h-9 cursor-pointer items-center rounded-lg bg-[#0073EA] px-3 text-xs font-semibold text-white hover:bg-[#0060B9]">Ver e decidir</button></li>)}</ul>}
+  </section>}
   <DailyClientTaskCenters day={today} projects={projects} clientName={clientName} assigneeName={personName} assigneeAvatarUrl={personAvatarUrl}
    assignmentUserId={assignmentUserId} showTasks={allowed("execution")||!!assignmentUserId} openModule={()=>onNavigate("execution")}
    openFilter={openTaskFilter} approvals={contentAllowed?approvals:undefined} approvalsUnknown={approvalsLoading||approvalsFailed} approvalsLoading={approvalsLoading}/>

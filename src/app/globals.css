@@ -1,3 +1,4 @@
+:root{--font-body:var(--font-poppins),Poppins,Arial,sans-serif;--font-heading:var(--font-poppins),Poppins,Arial,sans-serif;--font-operational-body:var(--font-poppins),Poppins,Arial,sans-serif;--font-operational-heading:var(--font-poppins),Poppins,Arial,sans-serif}
 @import "tailwindcss";
 
 :root {

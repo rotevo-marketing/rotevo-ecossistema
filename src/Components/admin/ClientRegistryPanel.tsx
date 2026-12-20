@@ -26,7 +26,7 @@ export default function ClientRegistryPanel({mode,clientName,clientSlug,projects
  const history=useMemo(()=>{
   const out:{at:string;text:string;scope:string}[]=[];
   for(const p of projects){
-   out.push({at:p.created_at,text:"Projeto “"+p.title+"” criado",scope:"Cadastro"});
+   out.push({at:p.created_at,text:"Frente “"+p.title+"” criada",scope:"Cadastro"});
    for(const t of p.data?.executionTimeline??[]){for(const a of t.activityLog??[])out.push({at:a.at,text:t.title+" — "+a.summary,scope:"Tarefa"});if(t.completedAt)out.push({at:t.completedAt,text:"Tarefa concluída: "+t.title,scope:"Tarefa"});}
    for(const e of p.data?.editorialCalendar??[])if(e.publishDate&&!e.deletedAt)out.push({at:e.publishDate,text:"Conteúdo “"+e.title+"” — "+editorialStatusLabel(String(e.status??"")),scope:"Conteúdo"});
   }

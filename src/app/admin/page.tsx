@@ -21,8 +21,9 @@ import {AdminOnboardingHub,AdminMeetingsHub} from "@/Components/admin/Operationa
 import type {OnboardingItem} from "@/Components/admin/ProjectOnboarding";
 import type {AgendaItem} from "@/Components/admin/OperationalAgenda";
 import ClientsDirectory from "@/Components/admin/ClientsDirectory";
+import GlobalSearchCreate,{type SearchEntry} from "@/Components/admin/GlobalSearchCreate";
 import PlanningLinkPanel from "@/Components/admin/PlanningLinkPanel";
-import ClientEnvironmentShell,{readClientEnvironmentTab,type ClientEnvironmentTab} from "@/Components/admin/ClientEnvironmentShell";
+import ClientEnvironmentShell,{clientEnvironmentHref,readClientEnvironmentTab,type ClientEnvironmentTab} from "@/Components/admin/ClientEnvironmentShell";
 import ClientPortalPreview from "@/Components/admin/ClientPortalPreview";
 import TeamDirectory from "@/Components/admin/TeamDirectory";
 import FinanceHub from "@/Components/finance/FinanceHub";
@@ -131,6 +132,19 @@ export default function AdminPage() {
   const router = useRouter();
 
   const [projects, setProjects] = useState<PlanningProject[]>([]);
+  const searchEntries=useMemo<SearchEntry[]>(()=>{
+    const out:SearchEntry[]=[];const seen=new Set<string>();
+    for(const p of projects){
+      const c=getProjectClient(p);const slug=c?.slug;if(!slug||p.status==="archived")continue;
+      if(!seen.has(slug)){seen.add(slug);out.push({id:slug,kind:"Cliente",title:c.name,context:"Ambiente do cliente",href:clientEnvironmentHref(slug,"summary")});}
+      const cn=c.name;
+      for(const t of p.data?.executionTimeline??[])if(!t.archivedAt&&!t.deletedAt)out.push({id:p.id+t.id,kind:"Tarefa",title:t.title,context:cn,href:clientEnvironmentHref(slug,"tasks")});
+      for(const e of p.data?.editorialCalendar??[])if(!e.archivedAt&&!e.deletedAt)out.push({id:p.id+e.id,kind:"Conteúdo",title:e.title,context:cn+" · "+e.channel,href:clientEnvironmentHref(slug,"content")});
+      for(const m of (p.data?.marketingCampaigns??[]) as {id:string;name?:string;title?:string}[])out.push({id:p.id+m.id,kind:"Campanha",title:m.name??m.title??"Campanha",context:cn,href:clientEnvironmentHref(slug,"campaigns")});
+    }
+    return out;
+  },[projects]);
+  const quickCreate=[{label:"Nova tarefa",href:"/admin?section=tasks"},{label:"Novo conteúdo",href:"/admin?section=content"},{label:"Nova campanha",href:"/admin?section=campaigns"},{label:"Nova reunião",href:"/admin?section=meetings"},{label:"Novo planejamento",href:"/admin?section=clients"}];
   const [metadataOnly,setMetadataOnly]=useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isDeletingId, setIsDeletingId] = useState("");
@@ -427,6 +441,7 @@ export default function AdminPage() {
         <div className="flex w-full items-center justify-between gap-3 px-5 py-3">
           <div className="flex items-center gap-3"><Link href="/admin" aria-label="Rotevo - Painel do Estrategista"><RotevoLogo variant="black" size={27}/></Link><span className="hidden border-l border-[#E5E8EF] pl-3 text-xs font-medium text-[#5B6578] sm:inline">Painel do Estrategista</span></div>
           <div className="flex items-center gap-2">
+            {!isLoading&&<GlobalSearchCreate entries={searchEntries} quick={quickCreate}/>}
             <button type="button" aria-label="Abrir menu do estrategista" aria-expanded={mobileMenu} onClick={()=>setMobileMenu(!mobileMenu)} className="cursor-pointer rounded-lg border border-[#DCE1EB] px-3 py-2 text-xs lg:hidden"><RotevoTablerIcon name="menu-2" size={19} stroke={1.7}/><span className="sr-only">Menu</span></button>
             {(workspaceTab==="clients"||workspaceTab==="projects")&&<button type="button" aria-haspopup="dialog" onClick={()=>setPlanningOpen(true)} className="rv-aj-new-plan rv-ui2-heading-primary inline-flex h-8 shrink-0 items-center justify-center gap-2 rounded bg-[#0073EA] px-3 text-xs font-semibold text-white hover:bg-[#0058B5]"><RotevoTablerIcon name="square-rounded-plus" size={17} stroke={1.7}/><span className="rv-aj-new-plan-label">Novo planejamento</span></button>}
             {process.env.NEXT_PUBLIC_ROTEVO_NOTIFICATIONS_ENABLED==="true"&&userId&&!sessionBlocked&&<WorkflowNotificationBell userId={userId} onOpenAssignedAction={(projectId,taskId)=>{if(!projects.some(project=>project.id===projectId)||!confirmDiscardChanges())return;navigateWorkspace("tasks");setNotificationTaskTarget({projectId,taskId,assignment:true,nonce:Date.now()});}} onOpenContent={openWorkflowContent} onOpenTask={openWorkflowTask}/>}

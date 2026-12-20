@@ -20,3 +20,8 @@ Legenda: IMPLEMENTADO (código + verificação local) · PARCIAL · PENDENTE. Br
 | 14 | Modelos de conteúdo, legendas por canal, duplicação, histórico de versões | Aut. §8 | PENDENTE |
 | 15 | Onboarding, Reuniões, Notificações, Configurações, desempenho | Aut. §12 | PENDENTE |
 | 16 | Migrations locais reversíveis | Aut. §13 | Nenhuma necessária até aqui |
+
+## Correção de escopo (20/12/2026 13:59Z) — formulário de criação de conteúdo
+- O formulário completo permanece, com todos os campos estratégicos, editoriais, criativos e operacionais. Nada é eliminado.
+- A criação rápida (se implementada) será apenas opcional, para ideias e rascunhos. A proposta de "três campos" do Documento 03 fica revogada como substituição.
+- Melhoria prevista: seções, hierarquia visual, campos condicionais, agrupamentos e melhor uso do espaço, sem remover informação.

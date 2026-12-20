@@ -1,8 +1,9 @@
 -- Portal do Cliente: expõe ao cliente SOMENTE os próprios contratos (título, vigência, valor mensal, dia de vencimento, situação).
--- Reversível: reaplicar a definição anterior de rotevo_finance.client_snapshot() (migration 20261219110000_directory_lifecycle.sql).
+-- Altera SOMENTE rotevo_finance.client_snapshot_before_directory(); o wrapper client_snapshot() (verificação de cliente ativo no diretório) permanece intacto.
+-- Reversível: reaplicar a definição anterior de client_snapshot_before_directory() (sem a chave 'contracts').
 -- Uso restrito: laboratório local até autorização expressa de publicação.
 begin;
-CREATE OR REPLACE FUNCTION rotevo_finance.client_snapshot()
+CREATE OR REPLACE FUNCTION rotevo_finance.client_snapshot_before_directory()
  RETURNS jsonb
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER

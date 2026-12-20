@@ -20,8 +20,8 @@ const label=(n:Notice)=>{
  if(n.event_type==="adjustments_requested")return "Cliente solicitou ajustes";
  if(n.event_type==="message_sent")return n.event_phase==="task"?"Nova mensagem em uma tarefa":"Nova mensagem na conversa";
  if(n.event_type==="assignment_changed")return "Atualização de atividade atribuída";
- if(n.event_type==="item_ready"&&n.resource_id.startsWith("cr-"))return "Nova solicitação do cliente";
- if(n.event_type==="item_ready")return "Entrega do cliente aguardando revisão";
+ if(n.event_type==="item_ready"&&n.resource_id.startsWith("cr-"))return "Cliente enviou uma nova solicitação";
+ if(n.event_type==="item_ready")return "Cliente enviou uma entrega para revisão";
  if(n.event_type==="task_delivery_accepted")return "Entrega validada pela equipe";
  return "Atualização do projeto";
 };
@@ -94,7 +94,7 @@ function NotificationInbox({userId,onOpenContent,onOpenTask,onOpenAssignedAction
   </button>
   <dialog ref={dialog} aria-label="Central de notificações" onCancel={()=>setOpen(false)} onClose={()=>{setOpen(false);trigger.current?.focus();}} className="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-dvh w-[min(600px,100vw)] max-w-none border-l border-[#E3E7F0] bg-white p-4 shadow-xl backdrop:bg-[#090D1C]/25">
    <div className="flex items-center justify-between border-b border-[#EFF1F5] pb-2">
-    <h3 className="text-2xl font-medium text-[#30394A]">Notificações</h3>
+    <div><h3 className="text-2xl font-medium text-[#30394A]">Notificações</h3><p className="mt-1 text-xs text-[#5B6578]">Histórico de eventos. Para o que ainda exige ação, veja Aprovações na Visão geral.</p></div>
     <button type="button" onClick={()=>setOpen(false)} aria-label="Fechar" className="cursor-pointer px-2 py-1 text-xs text-[#697386]"><RotevoTablerIcon name="x" size={20}/></button>
    </div>
    <div role="group" aria-label="Tipos de notificações" className="my-3 flex flex-wrap gap-1">{([["all","Todas"],["mentions","Com menção"],["assigned","Atribuídas a mim"]] as const).map(([id,title])=><button key={id} type="button" aria-pressed={tab===id} onClick={()=>setTab(id)} className={"border-b-2 px-3 py-2 text-sm "+(tab===id?"border-[#0073EA] text-[#0058B5] font-medium":"border-transparent text-[#525B70]")}>{title}</button>)}</div>

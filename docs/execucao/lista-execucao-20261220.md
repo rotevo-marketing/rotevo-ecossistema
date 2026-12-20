@@ -33,3 +33,11 @@ Legenda: IMPLEMENTADO (código + verificação local) · PARCIAL · PENDENTE. Br
 - Gate do Financeiro aceita http://127.0.0.1:<porta> sem VERCEL_ENV (produção sempre tem VERCEL_ENV). Flags do lab: ROTEVO_FINANCE_ENABLED=true, NEXT_PUBLIC_ROTEVO_FINANCE_MODE=local em e2e/tmp/lab-flags.env.
 - Dados fictícios no lab: conta, contrato e 3 parcelas do cliente Aurora e uma despesa; linha de settings do Financeiro inserida no lab.
 - Verificação final: tsc limpo, next build --webpack aprovado, todos os testes de contrato (exceto http-negative) aprovados.
+
+## Verificações de fechamento (20/12/2026)
+1. Notificações × Visão Geral: o sino é histórico de eventos; Aprovações na Visão Geral é o estado atual. Textos do sino não afirmam mais "aguardando" e o painel informa a diferença. CORRIGIDO.
+2. Visão Geral: agenda financeira (vencimentos) já existia e funciona com Financeiro conectado; adicionada "Carteira de clientes" (atrasadas, aprovações, financeiro em atraso por cliente, mesmos critérios dos módulos). Conferido no lab (R$ 7.000,00 em atraso = 2 parcelas vencidas do Aurora). IMPLEMENTADO.
+3. Campanhas × tarefas × criativos: vínculos gravados na campanha (validados no servidor), abertura da tarefa/conteúdo a partir da campanha e selo reverso na Central de Tarefas, sobre o mesmo registro. Conferido no lab. FUNCIONAL.
+4. Migration financeira: cliente1 vê 1 contrato, cliente2 vê 0; acesso direto à tabela de contratos, snapshot administrativo e mutações negados a clientes; papel anônimo negado.
+5. Gate do Financeiro: produção/preview/localhost/host falso/caminho/flag desligada negados; só 127.0.0.1:porta sem VERCEL_ENV ou ambiente aprovado passam.
+6. Omissões remanescentes (P2/P3 do Doc 03, não essenciais): chip colorido no calendário, confirmações de cancelar/fechar, Arquivo/Lixeira em menu, filtros compactos do Portal (≤3) e ocultar módulos vazios no Portal. Notificações e Configurações preservadas sem alteração funcional.

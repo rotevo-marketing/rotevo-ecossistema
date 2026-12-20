@@ -11,6 +11,7 @@ import {usePortalRefresh} from "@/hooks/usePortalRefresh";
 import WorkflowFocusQueue from "./WorkflowFocusQueue";
 import {OverviewHeading} from "@/Components/shared/OverviewHeading";
 import FinanceAgenda from "./FinanceAgenda";
+import PortfolioIndicators from "./PortfolioIndicators";
 export type {OperationsProject} from "@/lib/overview/model";
 type Props={onChanged:(id:string,data:TaskProject["data"],updatedAt:string)=>void;projects:OperationsProject[];userId?:string|null;userName?:string;state?:"ready"|"loading"|"error"|"forbidden";onOpenProjects:()=>void;onOpenTasks?:()=>void;onOpenMeetings?:()=>void;onOpenContent?:()=>void;onOpenFinance?:()=>void;onOpenNotification?:(projectId:string,contentId:string)=>void;onOpenTaskNotification?:(projectId:string,taskId:string)=>void};
 export default function AdminOperationsOverview({projects,userId=null,userName="",state="ready",onChanged,onOpenProjects,onOpenTasks,onOpenMeetings,onOpenContent,onOpenFinance,onOpenNotification,onOpenTaskNotification}:Props){
@@ -55,6 +56,7 @@ export default function AdminOperationsOverview({projects,userId=null,userName="
       <AdminMeetingsHub projects={projects.map(p=>({...p,data:p.data??{}}))} userId={userId} embeddedCalendar onOpenAgenda={onOpenMeetings}/>
      </section>
      <FinanceAgenda financial={financial} error={financialError} onOpen={onOpenFinance}/>
+     <PortfolioIndicators projects={projects as never} financial={financial}/>
 
 
      {model.invalidDates>0&&<p role="status" className="text-xs text-[#5B6578]">Algumas datas inválidas não foram incluídas nos indicadores.</p>}

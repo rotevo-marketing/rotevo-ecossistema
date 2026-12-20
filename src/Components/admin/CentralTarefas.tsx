@@ -133,6 +133,7 @@ export function DailyTaskCenters({day,userId,onOpenTasks,approvals,onOpenApprova
  const assignmentRows=sources.assignmentSource.rows.filter(row=>props.projects.some(project=>project.id===row.projectId&&activeProject(project)));
  const overviewStates=["pending","in_progress","submitted","in_review","correction_requested","validated"] as const;
  const dueCount=(deadline:Scope["deadline"])=>props.projects.reduce((count,project)=>count+(project.data?.executionTimeline??[]).filter(task=>ownDeadline(project,task,{title:"",day,deadline,userId,anchor:""})).length,0);
+ const teamDueCount=(deadline:Scope["deadline"])=>props.projects.reduce((count,project)=>count+(activeProject(project)?(project.data?.executionTimeline??[]).filter(task=>!task.archivedAt&&!task.deletedAt&&matchesOverviewDeadline(task,deadline,day)).length:0),0);
  const [reviewCount,setReviewCount]=useState<number|"—">("—");
  const [reviewOpen,setReviewOpen]=useState(false);
  const unknown=sources.assignmentSource.loading||!!sources.assignmentSource.error;
@@ -140,6 +141,7 @@ export function DailyTaskCenters({day,userId,onOpenTasks,approvals,onOpenApprova
   <section aria-label="Indicadores operacionais" tabIndex={0} className="rv-aj-metrics">
    <OperationalMetric title="Para hoje (minhas)" icon="calendar-due" color="#2458C6" value={executionUnavailable?"-":dueCount("today")} href="#team-today"/>
    <OperationalMetric title="Atrasadas (minhas)" icon="alert-circle" color="#C91C29" value={executionUnavailable?"-":dueCount("overdue")} href="#team-overdue" emphasized/>
+   <OperationalMetric title="Atrasadas (equipe)" icon="alert-circle" color="#C91C29" value={executionUnavailable?"-":teamDueCount("overdue")} href="/admin?section=tasks"/>
    <OperationalMetric title="Aprovações" icon="checklist" color="#885A07" value={typeof reviewCount==="number"&&approvalsSource==="ready"?reviewCount+approvals.length:"—"} href="#team-approvals"/>
   </section>
   <section aria-label="Responsabilidades dos clientes" tabIndex={0} className="rv-aj-metrics">
@@ -428,7 +430,7 @@ function TaskCenter({projects,onChanged,onOpenContent,onOpenAssignedContent,noti
  return <div className={"rv-ds-module rv-ui2-module rv-ui2-tasks mt-5 space-y-4"+(embedded?"":" rv-workspace") }>
   {!embedded&&<>
   <section data-ui2-surface aria-label="Prioridades e reuniões do dia" className="rv-work-daybar rv-ui2-section flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E3E6ED] bg-white p-3 sm:p-4">
-   <div><h2 className="text-sm font-bold">Minha visão do dia</h2><p className="mt-1 text-xs text-[#5B6578]">Tarefas e reuniões dos projetos · {formatted(today())}</p></div>
+   <div><h2 className="text-sm font-bold">Minha visão do dia</h2><p className="mt-1 text-xs text-[#5B6578]">Contagem de todos os responsáveis · {formatted(today())}</p></div>
    <div className="flex flex-wrap gap-2">
     <button type="button" data-rv-tone="blue" aria-pressed={deadline==="today"} onClick={()=>{setDeadline("today");setStatus("all");}} className={buttonClass}>Hoje <strong>{todayCount}</strong></button>
     <button type="button" data-rv-tone="red" aria-pressed={deadline==="overdue"} onClick={()=>{setDeadline("overdue");setStatus("all");}} className={"inline-flex min-h-9 items-center gap-2 rounded-lg border border-[#F1B6BA] bg-[#FFF3F3] px-3 py-2 text-xs font-semibold text-[#A91F2B] hover:bg-[#FDE5E6] "+(deadline==="overdue"?"ring-2 ring-[#DA4C55]":"")}>Atrasadas <strong>{overdue}</strong></button>

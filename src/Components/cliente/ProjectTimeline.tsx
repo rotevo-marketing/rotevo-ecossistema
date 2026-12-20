@@ -254,7 +254,7 @@ function TaskTimeline({projects,clientName,focusTask,initialStatus,assignmentUse
   </div>}
    {!embedded&&<nav aria-label="Organização das tarefas" className="mt-4 flex flex-wrap gap-2">{([{id:"active",label:"Ativas"},{id:"completed",label:"Concluídas"}] as const).map(t=><button type="button" key={t.id} aria-pressed={section===t.id} onClick={()=>{setSection(t.id);setPage(1);setStatus("all");}} className={"cursor-pointer rounded-lg border px-4 py-2 text-xs font-semibold "+(section===t.id?"border-[#0073EA] bg-[#CCE5FF] text-[#0060B9]":"border-[#DCE2EC] text-[#525B70]")}>{t.label}</button>)}</nav>}
    {filterOpen&&<div role="group" aria-label="Filtros avançados das tarefas" className="mt-3 flex flex-wrap items-center gap-3 rounded-lg border border-[#E3E7F0] bg-[#FBFCFE] p-3">{[
-    {label:"Projeto",value:projectFilter,set:setProjectFilter,choices:[{id:"all",name:"Todos os projetos"},...projects.map(p=>({id:p.id,name:p.title}))]},
+    {label:"Cliente",value:projectFilter,set:setProjectFilter,choices:[{id:"all",name:"Todos os clientes"},...projects.map(p=>({id:p.id,name:p.title}))]},
     {label:"Situação",value:status,set:setStatus,choices:[{id:"all",name:"Todas as situações"},...visibleStatuses.map(s=>({id:s.id,name:s.name}))]},
     {label:"Prioridade",value:priority,set:setPriority,choices:[{id:"all",name:"Todas as prioridades"},{id:"none",name:"Sem prioridade"},...priorities.map(p=>({id:p.id,name:p.name}))]},
     {label:"Prazo",value:deadline,set:setDeadline,choices:[{id:"all",name:"Todos os prazos"},{id:"today",name:"Hoje"},{id:"overdue",name:"Atrasadas"},{id:"upcoming",name:"Futuras"}]}

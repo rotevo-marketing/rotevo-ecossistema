@@ -1,5 +1,6 @@
 import {directoryClientAccess} from "@/lib/operations/directoryAccess";
 import {workspaceForClient, type PortalModule} from "@/lib/operations/model";
+import {readPlanningLink} from "@/lib/planning/externalLink";
 import {NextRequest,NextResponse} from "next/server";
 import {createClient} from "@supabase/supabase-js";
 import {projectForActivePresentation,type PresentationProjectRow} from "@/lib/security/projectForPresentation";
@@ -50,5 +51,7 @@ export async function GET(req:NextRequest){
  }
  const projected=projectForActivePresentation(project as PresentationProjectRow,profile.role==="strategist",clientModules);
  if(!projected)return fail(404);
- return NextResponse.json({project:projected},{headers:{"Cache-Control":"no-store"}});
+ const link=readPlanningLink(project.data);
+ const planningLink=link&&(profile.role==="strategist"||link.sharedWithClient)?{url:link.url,title:link.title??null}:null;
+ return NextResponse.json({project:projected,planningLink},{headers:{"Cache-Control":"no-store"}});
 }

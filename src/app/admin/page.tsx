@@ -516,6 +516,8 @@ export default function AdminPage() {
             {clientEnv.tab==="planning"&&<div className="space-y-3">{mine.map(p=><PlanningLinkPanel key={p.id} project={{id:p.id,title:p.title,updated_at:p.updated_at,data:p.data as Record<string,unknown>|null}} onChanged={changed as never}/>)}</div>}
             {clientEnv.tab==="content"&&<EditorialManager projects={mine} onOpenTask={openTask} notificationTarget={null} onChanged={changed}/>}
             {clientEnv.tab==="tasks"&&<CentralTarefas projects={mine} notificationTask={null} onOpenAssignedContent={openWorkflowContent} onOpenContent={()=>goTab("content")} onChanged={changed}/>}
+            {clientEnv.tab==="campaigns"&&<CampaignsHub projects={mine.map(p=>({...p,data:p.data??{}}))} onOpenContent={openWorkflowContent} onOpenTask={openTask} onChanged={changed}/>}
+            {clientEnv.tab==="finance"&&<section className="rounded-lg border border-[#E3E7F0] bg-white p-4"><h3 className="text-sm font-semibold text-[#344054]">Financeiro de {client.name}</h3><p className="mt-1 text-sm text-[#586274]">Contratos, mensalidades, parcelas e pagamentos deste cliente ficam no módulo Financeiro e alimentam o Portal quando autorizados.</p><a href="/admin?section=finance" className="mt-3 inline-flex min-h-10 items-center rounded-md bg-[#0060B9] px-4 text-sm font-medium text-white">Abrir Financeiro</a></section>}
             {clientEnv.tab==="meetings"&&<AdminMeetingsHub key={userId??"no-user"} userId={userId} projects={mine.map(p=>({...p,data:p.data??{}}))} onChanged={changed}/>}
             {clientEnv.tab==="portal"&&<ClientPortalPreview clientId={client.id}/>}
           </ClientEnvironmentShell>;

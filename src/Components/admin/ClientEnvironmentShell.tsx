@@ -4,7 +4,7 @@ import {RotevoTablerIcon} from "@/Components/RotevoTablerIcon";
 
 export const clientEnvironmentTabs=[
  {id:"summary",label:"Resumo"},{id:"onboarding",label:"Onboarding"},{id:"planning",label:"Planejamento"},
- {id:"content",label:"Conteúdo"},{id:"tasks",label:"Tarefas"},{id:"meetings",label:"Reuniões"},{id:"portal",label:"Ver como cliente"}
+ {id:"content",label:"Conteúdo"},{id:"tasks",label:"Tarefas"},{id:"campaigns",label:"Campanhas"},{id:"meetings",label:"Reuniões"},{id:"finance",label:"Financeiro"},{id:"portal",label:"Ver como cliente"}
 ] as const;
 export type ClientEnvironmentTab=typeof clientEnvironmentTabs[number]["id"];
 export const readClientEnvironmentTab=(value:string|null):ClientEnvironmentTab=>clientEnvironmentTabs.some(t=>t.id===value)?value as ClientEnvironmentTab:"summary";

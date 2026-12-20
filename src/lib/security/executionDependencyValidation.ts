@@ -67,6 +67,8 @@ export function validExecutionDependencies(data:unknown):boolean{
    if(!item)continue;
    if(item.preparedClientAction!==undefined&&!validPreparedClientAction(item.preparedClientAction))return false;
    if(item.owner!==undefined&&(typeof item.owner!=="string"||item.owner.length>120))return false;
+   if(item.channelCaptions!==undefined){const cc=object(item.channelCaptions);if(!cc||Object.keys(cc).length>12||Object.entries(cc).some(([k,v])=>k.length>40||typeof v!=="string"||v.length>5000))return false;}
+   if(item.versionHistory!==undefined&&(!Array.isArray(item.versionHistory)||item.versionHistory.length>100||item.versionHistory.some(v=>{const r=object(v);return !r||typeof r.version!=="string"||r.version.length>40||typeof r.at!=="string"||r.at.length>40||(r.note!==undefined&&(typeof r.note!=="string"||r.note.length>300));})))return false;
    if(item.priority!==undefined&&!["low","normal","high","urgent"].includes(String(item.priority)))return false;
   }
  }

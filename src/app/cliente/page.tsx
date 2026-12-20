@@ -25,6 +25,7 @@ import ClientContracts from "@/Components/cliente/ClientContracts";
 import {type ClientWorkspace} from "@/lib/operations/model";
 import ClientDrive from "@/Components/cliente/ClientDrive";
 import ClientFinance from "@/Components/finance/ClientFinance";
+import ClientFinanceContracts from "@/Components/finance/ClientFinanceContracts";
 import ClientOverview from "@/Components/cliente/ClientOverview";
 import ClientPlanning from "@/Components/cliente/ClientPlanning";
 import type {OnboardingItem} from "@/Components/admin/ProjectOnboarding";
@@ -175,7 +176,7 @@ export default function ClientAreaPage(){
        tab==="campaigns"?<ClientCampaigns key={scopedProjects[0]?.id??"no-project"} projects={scopedProjects}/>:
        tab==="onboarding"?<Block title="Etapas do seu projeto" icon="alert-square-rounded"><div className="space-y-4">{projects.flatMap(p=>(p.data?.onboardingChecklist??[]).filter(i=>i.visibleToClient===true).map(i=>({...i,projectTitle:p.title}))).length===0?<p className="text-sm text-[#697386]">Nenhuma etapa de onboarding foi compartilhada pela equipe até o momento.</p>:projects.map(p=><div key={p.id}><h3 className="mb-2 text-sm font-semibold">{p.title}</h3><div className="divide-y divide-[#E3E7F0]">{(p.data?.onboardingChecklist??[]).filter(i=>i.visibleToClient===true).map(i=><div key={i.id} className="flex items-center justify-between gap-2 py-3"><span className="text-sm">{i.done?"✓":"○"} {i.title}</span>{i.link&&i.link.startsWith("https://")&&<a href={i.link} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-[#0073EA]">Abrir material ↗</a>}</div>)}</div></div>)}</div></Block> :
        tab==="meetings"?<ClientMeetings projects={projects}/>:
-       tab==="contract"?<ClientContracts contracts={workspace?.contracts??[]}/>:
+       tab==="contract"?<div className="space-y-4"><ClientFinanceContracts emptyFallback={workspace?.contracts?.length?null:<ClientContracts contracts={[]}/>}/>{!!workspace?.contracts?.length&&<ClientContracts contracts={workspace.contracts}/>}</div>:
        tab==="drive"?<ClientDrive folders={workspace?.folders??[]}/>:
        <Block title={selected.name} icon={selected.icon}>
          <p className="text-sm leading-6 text-[#525B70]">{"Links de acesso às plataformas e planilhas autorizadas. As senhas não serão copiadas para a Rotevo."}</p>

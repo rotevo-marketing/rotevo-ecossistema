@@ -13,13 +13,13 @@ Legenda: IMPLEMENTADO (código + verificação local) · PARCIAL · PENDENTE. Br
 | 7 | Estados vazios orientativos no Portal (Contrato, Financeiro) | Doc 02 p.26–27 | IMPLEMENTADO |
 | 8 | Agenda semanal às 07:00 | Doc 02 p.1.2 | IMPLEMENTADO |
 | 9 | Contadores com escopo explícito (minhas) | Doc 03 P0 | PARCIAL (rótulo; unificação de fonte pendente) |
-| 10 | Visão Geral: busca global e botão Criar contextual | Aut. §3 | IMPLEMENTADO (indicadores de carteira/vencimentos e fonte única de contadores permanecem pendentes) |
+| 10 | Visão Geral: busca global, botão Criar, indicador Atrasadas (equipe) com o mesmo critério da Central de Tarefas | Aut. §3 | IMPLEMENTADO |
 | 11 | Central de Tarefas: etapas com responsável e prazo (internas); pré-requisitos já existentes | Aut. §7 | PARCIAL (formulário simplificado e agrupamentos adicionais pendentes) |
-| 12 | Campanhas × tarefas × criativos | Aut. §9 | PENDENTE (vínculos básicos já existem) |
-| 13 | Financeiro: abas agrupadas (Receitas, Despesas, Contratos e serviços, Caixa e relatórios) | Aut. §10–11 | PARCIAL (conexão ao Portal exige flags/ambiente aprovado; não homologável no lab) |
-| 14 | Conteúdo: duplicação como novo rascunho; formulário completo preservado | Aut. §8 | PARCIAL (modelos, legendas por canal e histórico de versões pendentes) |
-| 15 | Onboarding, Reuniões, Notificações, Configurações, desempenho | Aut. §12 | PENDENTE |
-| 16 | Migrations locais reversíveis | Aut. §13 | Nenhuma necessária até aqui |
+| 12 | Campanhas × tarefas × criativos: vínculos existentes + selo da campanha na Central de Tarefas (mesmo registro) | Aut. §9 | IMPLEMENTADO |
+| 13 | Financeiro: abas agrupadas; contratos e parcelas no Portal (homologado no lab com dados fictícios; migration local 20261220150000) | Aut. §10–11 | IMPLEMENTADO (produção depende de flags e autorização) |
+| 14 | Conteúdo: modelos, legendas por canal, histórico de versões, duplicação; formulário completo preservado | Aut. §8 | IMPLEMENTADO |
+| 15 | Onboarding (rótulo Cliente, modelo de 10 etapas existente), Reuniões (agenda 07:00), Notificações e Configurações (sem alteração funcional nesta rodada) | Aut. §12 | PARCIAL |
+| 16 | Migrations locais reversíveis: 20261220150000_client_finance_contracts.sql (somente lab; NÃO aplicada em produção) | Aut. §13 | IMPLEMENTADO (local) |
 
 ## Correção de escopo (20/12/2026 13:59Z) — formulário de criação de conteúdo
 - O formulário completo permanece, com todos os campos estratégicos, editoriais, criativos e operacionais. Nada é eliminado.
@@ -28,3 +28,8 @@ Legenda: IMPLEMENTADO (código + verificação local) · PARCIAL · PENDENTE. Br
 
 ## Verificação final desta rodada
 - tsc limpo; next build --webpack aprovado; testes de contrato do repositório sem regressão (as suítes http-negative exigem stack local).
+
+## Laboratório (somente local)
+- Gate do Financeiro aceita http://127.0.0.1:<porta> sem VERCEL_ENV (produção sempre tem VERCEL_ENV). Flags do lab: ROTEVO_FINANCE_ENABLED=true, NEXT_PUBLIC_ROTEVO_FINANCE_MODE=local em e2e/tmp/lab-flags.env.
+- Dados fictícios no lab: conta, contrato e 3 parcelas do cliente Aurora e uma despesa; linha de settings do Financeiro inserida no lab.
+- Verificação final: tsc limpo, next build --webpack aprovado, todos os testes de contrato (exceto http-negative) aprovados.

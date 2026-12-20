@@ -1,0 +1,15 @@
+/* Refinamento visual aprovado (20/12/2026): chips de situação leves, tipografia única Poppins, hierarquia consistente. */
+html:not([data-rotevo-appearance="dark"]) .rv-ui3 [data-ui3-color-cell]{
+ background-color:color-mix(in srgb,var(--rv3-cell-color,#8994A7) 13%,#fff) !important;
+ color:color-mix(in srgb,var(--rv3-cell-color,#8994A7) 62%,#1F2A44) !important;
+ border:1px solid color-mix(in srgb,var(--rv3-cell-color,#8994A7) 26%,#fff) !important;
+ border-radius:999px !important;
+ font-weight:500 !important;
+}
+html:not([data-rotevo-appearance="dark"]) .rv-ui3 [data-ui3-color-cell] > .rv-ui3-task-cell-label{background:transparent !important;border:0 !important;padding:0 !important;color:inherit !important}
+html:not([data-rotevo-appearance="dark"]) .rv-ui3 button[data-ui3-color-cell]:hover{background-color:color-mix(in srgb,var(--rv3-cell-color,#8994A7) 20%,#fff) !important}
+.rv-product,.rv-product button,.rv-product input,.rv-product select,.rv-product textarea{font-family:var(--font-poppins),Poppins,Arial,sans-serif}
+.rv-product :is(h1,h2,h3,h4){font-family:var(--font-poppins),Poppins,Arial,sans-serif;letter-spacing:-0.005em}
+.rv-product :is(h1){font-weight:600}.rv-product :is(h2,h3){font-weight:600}
+.rv-product :focus-visible{outline:2px solid #0060B9;outline-offset:2px}
+@media (max-width:767px){.rv-product table{display:block;overflow-x:auto}}

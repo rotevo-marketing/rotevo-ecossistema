@@ -67,7 +67,7 @@ function ProjectPicker({projects,value,onChange,allowAll=false,photos={}}:{proje
 
  const options=projects.filter(p=>((getClient(p)?.name??"Cliente")+" "+p.title).toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR")));
  return <div ref={pickerRef} className="relative min-w-0">
-  <button type="button" aria-label={allowAll?"Filtrar cliente":"Cliente da tarefa"} aria-expanded={open} aria-haspopup="listbox" className="flex min-h-10 w-full cursor-pointer items-center gap-2 rounded-lg border border-[#DDE2ED] bg-white px-2.5 py-2 text-left hover:border-[#B8D7F8]" onClick={()=>{setOpen(v=>!v);setQuery("");}}>
+  <button type="button" aria-label={allowAll?"Filtrar projeto":"Cliente da tarefa"} aria-expanded={open} aria-haspopup="listbox" className="flex min-h-10 w-full cursor-pointer items-center gap-2 rounded-lg border border-[#DDE2ED] bg-white px-2.5 py-2 text-left hover:border-[#B8D7F8]" onClick={()=>{setOpen(v=>!v);setQuery("");}}>
    <TaskAvatar name={selectedName} src={current?photos[getClient(current)?.id??""]:null} size={32}/>
    <span className="min-w-0 flex-1"><span className="block truncate text-xs font-semibold">{selectedName}</span>{current&&<span className="block truncate text-[11px] text-[#718096]">{current.title}</span>}</span><RotevoTablerIcon name={open?"chevron-up":"chevron-down"} size={17}/>
   </button>

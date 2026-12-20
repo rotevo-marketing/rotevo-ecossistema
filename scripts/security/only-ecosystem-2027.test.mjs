@@ -152,7 +152,7 @@ test("central task board searches linked projects and task titles without adding
  assert.match(board,/task.title/);
  assert.match(board,/project.title/);
  assert.match(board,/query.toLocaleLowerCase/);
- for(const name of ["Tarefa","Projeto","Responsável","Situação","Prioridade","Prazo"])assert.ok(board.includes('["'+name+'",'),name);
+ for(const name of ["Tarefa","Cliente","Responsável","Situação","Prioridade","Prazo"])assert.ok(board.includes('["'+name+'",'),name);
 });
 
 test("admin operations summary keeps formal document reviews actionable per project",()=>{

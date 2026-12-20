@@ -32,7 +32,9 @@ try{
  ok("verificacao tamanho/tipo/assinatura de conteudo",t&&(await verifyDirectUpload(t,env)).ok);
  // leitura privada: sem assinatura = negado; com assinatura = ok; assinatura adulterada = negado
  const objUrl=d.origin+encodePath("/"+d.bucket+"/"+up.path);
- ok("leitura sem assinatura negada (bucket privado)",(await fetch(objUrl)).status===403||(await fetch(objUrl)).status===401);
+ // O R2 responde 400 (InvalidArgument: Authorization) a requisicao S3 anonima; o simulador responde 403. Qualquer resposta sem 2xx e sem corpo do objeto = negado.
+ const anon=await fetch(objUrl);const anonBody=Buffer.from(await anon.arrayBuffer());
+ ok("leitura sem assinatura negada (bucket privado)",[400,401,403].includes(anon.status)&&!anonBody.includes(Buffer.from([137,80,78,71])),"status "+anon.status);
  const get=O(presign(d.target,"GET","/"+d.bucket+"/"+up.path,60));
  ok("leitura por URL assinada (GET)",(await fetch(get,{headers:{range:"bytes=0-7"}})).status<300);
  ok("assinatura adulterada recusada",(await fetch(get.replace(/X-Amz-Signature=./,m=>m.endsWith("0")?"X-Amz-Signature=1":"X-Amz-Signature=0"))).status===403);
@@ -55,7 +57,8 @@ try{
  ({i,up}=await issue("video/mp4",40*1024*1024));
  r=await put(up.uploadUrl,mp4(40*1024*1024),up.headers);ok("PUT assinado MP4 40 MB aceito",r.status===200,"status "+r.status);
  // CORS (informativo): preflight com a origem configurada em R2_CORS_ORIGIN
- if(process.env.R2_CORS_ORIGIN){const o=await fetch(up.uploadUrl,{method:"OPTIONS",headers:{origin:process.env.R2_CORS_ORIGIN,"access-control-request-method":"PUT","access-control-request-headers":"content-type"}});ok("CORS permite PUT da origem configurada",o.status<300&&o.headers.get("access-control-allow-origin")!==null,"status "+o.status);}
+ if(process.env.R2_CORS_ORIGIN){const o=await fetch(up.uploadUrl,{method:"OPTIONS",headers:{origin:process.env.R2_CORS_ORIGIN,"access-control-request-method":"PUT","access-control-request-headers":"content-type"}});ok("CORS permite PUT da origem configurada",o.status<300&&o.headers.get("access-control-allow-origin")!==null,"status "+o.status);
+  const n=await fetch(up.uploadUrl,{method:"OPTIONS",headers:{origin:"https://origem-nao-autorizada.example","access-control-request-method":"PUT","access-control-request-headers":"content-type"}});ok("CORS recusa origem nao autorizada",n.status>=400&&n.headers.get("access-control-allow-origin")===null,"status "+n.status);}
  else console.log("INFO    CORS nao testado (defina R2_CORS_ORIGIN=https://dominio)");
 }catch(e){ok("execucao sem excecao",false,String(e.message).slice(0,120));}
 finally{for(const p of keys)await del(p);await del(C1+"/"+P+"/exp-"+run+".png");}

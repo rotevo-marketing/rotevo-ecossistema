@@ -1,5 +1,6 @@
 import {NextRequest,NextResponse} from "next/server";
 import {createClient} from "@supabase/supabase-js";
+import {signedUrl,type MediaBackend} from "@/lib/media/storage";
 
 export const runtime="nodejs";
 const fail=(status:number)=>NextResponse.json({error:"Não foi possível consultar a equipe autorizada."},{status,headers:{"Cache-Control":"no-store"}});
@@ -29,12 +30,14 @@ export async function GET(req:NextRequest){
  if(preferences.error)return fail(503);
  const prefs=new Map((preferences.data??[]).map(item=>[item.user_id,item]));
  const avatarIds=(preferences.data??[]).flatMap(item=>item.avatar_asset_id?[item.avatar_asset_id]:[]);
- const assets=avatarIds.length?await admin.from("project_assets").select("id,storage_path").eq("purpose","avatar").in("id",avatarIds):{data:[],error:null};
+ const assets=avatarIds.length?await admin.from("project_assets").select("id,storage_path,storage_backend").eq("purpose","avatar").in("id",avatarIds):{data:[],error:null};
  if(assets.error)return fail(503);
- const paths=new Map((assets.data??[]).map(item=>[item.id,item.storage_path]));
- const signed=paths.size?await admin.storage.from("rotevo-private").createSignedUrls([...paths.values()],3600):{data:[],error:null};
- if(signed.error||signed.data?.some(item=>item.error))return fail(503);
- const urls=new Map((signed.data??[]).map(item=>[item.path,item.signedUrl]));
+ const paths=new Map((assets.data??[]).map(item=>[item.id,item.storage_path as string]));
+ /* Avatares podem estar no Supabase ou no R2 (por ativo). Falha em um avatar nunca derruba o diretório. */
+ const urls=new Map<string,string>();
+ await Promise.all((assets.data??[]).map(async item=>{
+  try{const url=await signedUrl(admin as never,(item.storage_backend==="r2"?"r2":"supabase") as MediaBackend,item.storage_path as string,3600);if(url)urls.set(item.storage_path as string,url);}catch{/* sem avatar */}
+ }));
  const directory=(members??[]).map(item=>{const p=prefs.get(item.user_id);return {...item,display_name:p?.display_name||item.display_name,avatar_ref:p?.avatar_asset_id?"asset://"+p.avatar_asset_id:"",avatar_url:p?(p.avatar_asset_id?urls.get(paths.get(p.avatar_asset_id)??"")??null:null):item.avatar_url,profile_updated_at:p?.updated_at??null};});
  const {data:assignments,error:assignmentsError}=await admin.from("team_project_assignments").select("user_id,project_id");
  if(assignmentsError)return fail(503);

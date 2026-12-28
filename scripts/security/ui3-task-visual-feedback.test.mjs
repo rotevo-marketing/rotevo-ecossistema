@@ -19,7 +19,7 @@ test("archive is reversible and its controls are accessible",()=>{
 });
 test("table separators, compact project avatar and orange overdue state",()=>{
  assert.match(task,/scope="col" data-task-column=\{key\}/);
- assert.match(task,/aria-label=\{`Abrir projeto/);
+ assert.match(task,/aria-label=\{`Abrir o ambiente de/);assert.match(task,/const showClientColumn=visibleColumns\.project&&groupMode!=="client"/);
  assert.match(task,/const columnSpan=4\+columnKeys/);
  assert.match(task,/scope\.deadline==="overdue"\?"var\(--rv3-orange,#FDAB3D\)"/); // atraso usa o laranja operacional aprovado
 });

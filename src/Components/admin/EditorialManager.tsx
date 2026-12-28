@@ -28,7 +28,7 @@ type Project=Omit<EditorialProject,"data"> & {updated_at:string;clients:Client|C
 const blank:EditorialItem={id:"",title:"",channel:"Instagram",format:"Reels",publishDate:"",caption:"",driveUrl:"",version:"01",status:"idea",visibleToClient:false};
 function client(p:Project){return Array.isArray(p.clients)?p.clients[0]:p.clients;}
 function safe(u:string){if(!u)return true;try{return new URL(u).protocol==="https:";}catch{return false;}}
-export default function EditorialManager({projects,onChanged,notificationTarget,onOpenTask}:{onOpenTask?:(projectId:string,taskId:string)=>void;projects:Project[];onChanged:(id:string,data:Project["data"],updatedAt:string)=>void;notificationTarget?:{projectId:string;contentId:string;nonce:number}|null}){
+export default function EditorialManager({projects,onChanged,notificationTarget,onOpenTask,createRequest,onCreateHandled}:{onOpenTask?:(projectId:string,taskId:string)=>void;projects:Project[];onChanged:(id:string,data:Project["data"],updatedAt:string)=>void;notificationTarget?:{projectId:string;contentId:string;nonce:number}|null;createRequest?:{nonce:number}|null;onCreateHandled?:()=>void}){
  const [projectId,setProjectId]=useState(""),[editing,setEditing]=useState<EditorialItem|null>(null);
  const [assignmentSaving,setAssignmentSaving]=useState(false);
  const persisting=useRef(false);
@@ -52,6 +52,9 @@ export default function EditorialManager({projects,onChanged,notificationTarget,
   setFocusItem({projectId:target!.id,contentId:item.id,channel:item.channel,publishDate:item.publishDate,nonce:notificationTarget.nonce});
  },[notificationTarget,projects]);
  const project=projects.find(p=>p.id===projectId);
+ /* Menu Criar da barra superior: abre o formulário existente de novo conteúdo. */
+ useEffect(()=>{if(!createRequest||!projects.length)return;const timer=window.setTimeout(()=>{if(!discard())return;setProjectId(current=>current&&projects.some(p=>p.id===current)?current:projects[0].id);newContentId.current=null;setEditing({...blank});setError("");setNotice("");onCreateHandled?.();},0);return()=>window.clearTimeout(timer);// eslint-disable-next-line react-hooks/exhaustive-deps
+ },[createRequest?.nonce,projects.length]);
  const items=useMemo(()=>Array.isArray(project?.data?.editorialCalendar)?project.data.editorialCalendar:[],[project]);
  const baseline=editing?.id?items.find(item=>item.id===editing.id):blank;
  const dirty=!!editing&&JSON.stringify(editing)!==JSON.stringify(baseline);

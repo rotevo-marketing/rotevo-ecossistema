@@ -7,7 +7,8 @@ export function TaskAvatar({name,src,size=30}:{name:string;src?:string|null;size
  const [failed,setFailed]=useState(false);
  useEffect(()=>setFailed(false),[src]);
  const initials=name.trim().split(/\s+/).filter(Boolean).slice(0,2).map(x=>x.slice(0,1)).join("").toUpperCase()||"?";
- const safe=src&&/^https:\/\//i.test(src)&&!failed;
+ /* HTTP local só fora de produção (laboratório); em produção apenas HTTPS. */
+ const safe=src&&(/^https:\/\//i.test(src)||(process.env.NODE_ENV!=="production"&&/^http:\/\/(127\.0\.0\.1|localhost)[:/]/i.test(src)))&&!failed;
  return <span aria-hidden="true" className="inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#EAF3FF] text-[10px] font-bold text-[#0060B9]" style={{width:size,height:size}}>
   {safe?<img src={src!} alt="" referrerPolicy="no-referrer" onError={()=>setFailed(true)} className="h-full w-full object-cover"/>:initials}
  </span>;

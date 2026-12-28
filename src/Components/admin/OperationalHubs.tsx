@@ -88,7 +88,7 @@ type MeetingsHubMode=
  | {embeddedCalendar:true;onOpenAgenda?:()=>void;onChanged?:never}
  | {embeddedCalendar?:false;onOpenAgenda?:never;onChanged:(id:string,data:HubProject["data"],updatedAt:string)=>void};
 
-export function AdminMeetingsHub({projects,onChanged,userId,embeddedCalendar,onOpenAgenda}:{userId:string|null;projects:HubProject[]}&MeetingsHubMode){
+export function AdminMeetingsHub({projects,onChanged,userId,embeddedCalendar,onOpenAgenda,createRequest,onCreateHandled}:{userId:string|null;projects:HubProject[];createRequest?:{nonce:number}|null;onCreateHandled?:()=>void}&MeetingsHubMode){
  const [privateState,setPrivateState]=useState<{ownerId:string;data:{operationalAgenda?:AgendaItem[]};updated_at:string|null}|null>(null);
  const [privateError,setPrivateError]=useState(""),[privateReload,setPrivateReload]=useState(0);
  useEffect(()=>{
@@ -124,6 +124,9 @@ export function AdminMeetingsHub({projects,onChanged,userId,embeddedCalendar,onO
  const inMonth=sorted.filter(x=>x.item.date.startsWith(month));
  const labelDate=(value:string)=>value.slice(8,10)+"/"+value.slice(5,7)+"/"+value.slice(0,4);
  const statusName=(status:string)=>status==="completed"?"Realizada":status==="cancelled"?"Cancelada":"Agendada";
+ /* Menu Criar da barra superior: abre o editor existente de novo compromisso. */
+ useEffect(()=>{if(!createRequest||embeddedCalendar)return;const timer=window.setTimeout(()=>{if(!confirmDiscardChanges())return;setEditingProject("");setSavedNew(false);setNewOpen(true);onCreateHandled?.();},0);return()=>window.clearTimeout(timer);// eslint-disable-next-line react-hooks/exhaustive-deps
+ },[createRequest?.nonce]);
  const closeEditor=()=>{if(!confirmDiscardChanges())return;setEditingProject("");setNewOpen(false);};
  const openProject=(id:string)=>{if(!confirmDiscardChanges())return;setEditingProject(id);setNewOpen(false);};
 

@@ -1,5 +1,5 @@
 "use client";
-import {useMemo,useState} from "react";
+import {useEffect,useMemo,useState} from "react";
 import {useUnsavedChanges} from "@/hooks/useUnsavedChanges";
 import {supabase} from "@/lib/supabase";
 import {RotevoTablerIcon} from "@/Components/RotevoTablerIcon";
@@ -29,7 +29,7 @@ const money=(value:number)=>new Intl.NumberFormat("pt-BR",{style:"currency",curr
 const validDate=(v:string)=>!v||(/^\d{4}-\d{2}-\d{2}$/.test(v)&&!Number.isNaN(Date.parse(v))&&new Date(v+"T12:00:00").toISOString().slice(0,10)===v);
 const numberOrNull=(v:string)=>v.trim()===""?null:Number(v.replace(",","."));
 const https=(v:string)=>{if(!v)return true;try{return new URL(v).protocol==="https:";}catch{return false;}};
-export default function CampaignsHub({projects,onChanged,onOpenContent,onOpenTask}:{projects:CampaignProject[];onOpenContent:(projectId:string,id:string)=>void;onOpenTask:(projectId:string,id:string)=>void;onChanged:(id:string,data:CampaignProject["data"],updatedAt:string)=>void}){
+export default function CampaignsHub({projects,onChanged,onOpenContent,onOpenTask,createRequest,onCreateHandled,openTarget,onTargetHandled}:{createRequest?:{nonce:number}|null;onCreateHandled?:()=>void;openTarget?:{projectId:string;campaignId:string;nonce:number}|null;onTargetHandled?:()=>void;projects:CampaignProject[];onOpenContent:(projectId:string,id:string)=>void;onOpenTask:(projectId:string,id:string)=>void;onChanged:(id:string,data:CampaignProject["data"],updatedAt:string)=>void}){
  const [projectFilter,setProjectFilter]=useState("");
  const [snapshotCampaign,setSnapshotCampaign]=useState<{projectId:string;campaignId:string}|null>(null);
  const [snapshotDraft,setSnapshotDraft]=useState<CampaignSnapshot>({id:"",month:"",spent:null,impressions:null,clicks:null,results:null,leads:null,appointments:null,sales:null,revenue:null,notes:"",updatedAt:""});
@@ -74,6 +74,11 @@ export default function CampaignsHub({projects,onChanged,onOpenContent,onOpenTas
  
  const openNew=()=>{setEditing({...blank,contentIds:[],taskIds:[]});setEditProjectId(selectedProjectId);setError("");setNotice("");};
  const openEdit=(id:string,item:CampaignRecord)=>{setEditing({...item});setEditProjectId(id);setError("");setNotice("");};
+ /* Menu Criar e Busca global: abrem o formulário/registro existente de campanha. */
+ useEffect(()=>{if(!createRequest||!projects.length)return;const timer=window.setTimeout(()=>{openNew();onCreateHandled?.();},0);return()=>window.clearTimeout(timer);// eslint-disable-next-line react-hooks/exhaustive-deps
+ },[createRequest?.nonce,projects.length]);
+ useEffect(()=>{if(!openTarget)return;const timer=window.setTimeout(()=>{const project=projects.find(p=>p.id===openTarget.projectId);const item=(Array.isArray(project?.data?.marketingCampaigns)?project.data.marketingCampaigns as CampaignRecord[]:[]).find(c=>c.id===openTarget.campaignId);if(project&&item)openEdit(project.id,item);onTargetHandled?.();},0);return()=>window.clearTimeout(timer);// eslint-disable-next-line react-hooks/exhaustive-deps
+ },[openTarget?.nonce]);
  const close=()=>{if(!saving){setEditing(null);setError("");}};
  const openSnapshot=(projectId:string,item:CampaignRecord)=>{
   const existing=(item.snapshots??[]).find(x=>x.month===monthFilter);

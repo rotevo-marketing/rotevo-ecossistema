@@ -3,6 +3,7 @@ import {NextRequest,NextResponse} from "next/server";
 import {createClient,type SupabaseClient} from "@supabase/supabase-js";
 import {canAccessConversation,isUuid,parseMessageBody,parseResource,requiredModule,sharedContentVersion} from "@/lib/collaboration/guards";
 import {workspaceForClient} from "@/lib/operations/model";
+import {signedUrl,type MediaBackend} from "@/lib/media/storage";
 
 export const runtime="nodejs";
 const fail=(status:number)=>NextResponse.json({error:status===429?"Limite de mensagens atingido. Tente novamente em um minuto.":"Conversa indisponível ou acesso não autorizado."},{status,headers:{"Cache-Control":"no-store"}});
@@ -117,15 +118,12 @@ async function presentMessages(admin:SupabaseClient,rows:Message[],projectClient
  const assetIds=[...new Set([...ids.map(id=>users.get(id)?.avatar_asset_id).filter((id):id is string=>typeof id==="string"),...(coverAsset?[coverAsset]:[])])];
  const signed=new Map<string,string>();
  if(assetIds.length){
-  const assets=await admin.from("project_assets").select("id,storage_path").eq("purpose","avatar").in("id",assetIds);
+  const assets=await admin.from("project_assets").select("id,storage_path,storage_backend").eq("purpose","avatar").in("id",assetIds);
   if(assets.error)throw Error("conversation_avatar_lookup_failed");
-  const paths=(assets.data??[]).map(row=>row.storage_path as string);
-  if(paths.length){
-   const urls=await admin.storage.from("rotevo-private").createSignedUrls(paths,3600);
-   if(urls.error||urls.data?.some(item=>item.error))throw Error("conversation_avatar_signing_failed");
-   const byPath=new Map((urls.data??[]).map(item=>[item.path,item.signedUrl]));
-   for(const asset of assets.data??[]){const url=byPath.get(asset.storage_path);if(url)signed.set(asset.id,url);}
-  }
+  /* Cada avatar é assinado pelo backend em que está (Supabase ou R2). */
+  await Promise.all((assets.data??[]).map(async asset=>{
+   try{const url=await signedUrl(admin as never,(asset.storage_backend==="r2"?"r2":"supabase") as MediaBackend,asset.storage_path as string,3600);if(url)signed.set(asset.id,url);}catch{/* sem avatar */}
+  }));
  }
  const coverUrl=coverAsset?signed.get(coverAsset)??null:typeof coverRef==="string"&&coverRef.startsWith("https://")?coverRef:null;
  return rows.map(({author_user_id,...message})=>{

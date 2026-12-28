@@ -1,6 +1,7 @@
 import {NextRequest,NextResponse} from "next/server";
 import {createClient} from "@supabase/supabase-js";
 import {isUuid} from "@/lib/collaboration/guards";
+import {signedUrl,type MediaBackend} from "@/lib/media/storage";
 export const runtime="nodejs";
 const respond=(body:unknown,status:number)=>NextResponse.json(body,{status,headers:{"Cache-Control":"no-store"}});
 async function authorized(req:NextRequest){
@@ -53,7 +54,7 @@ export async function GET(req:NextRequest){
    const identities=new Map<string,{author_name:string|null;avatar_asset_id:string|null}>((authors.data??[]).map((a:{notification_id:string;author_name:string|null;avatar_asset_id:string|null})=>[a.notification_id,a]));
    const secret=process.env.SUPABASE_SERVICE_ROLE_KEY,url=process.env.NEXT_PUBLIC_SUPABASE_URL;
    const signed=new Map<string,string>();
-   if(secret&&url){const admin=createClient(url,secret,{auth:{persistSession:false,autoRefreshToken:false}});const ids=[...new Set([...identities.values()].map(a=>a.avatar_asset_id).filter(isUuid))];if(ids.length){const assets=await admin.from("project_assets").select("id,storage_path").eq("purpose","avatar").in("id",ids);if(!assets.error&&assets.data?.length){const urls=await admin.storage.from("rotevo-private").createSignedUrls(assets.data.map(a=>a.storage_path),3600);if(!urls.error){const byPath=new Map((urls.data??[]).map(a=>[a.path,a.signedUrl]));for(const a of assets.data){const link=byPath.get(a.storage_path);if(link)signed.set(a.id,link);}}}}}
+   if(secret&&url){const admin=createClient(url,secret,{auth:{persistSession:false,autoRefreshToken:false}});const ids=[...new Set([...identities.values()].map(a=>a.avatar_asset_id).filter(isUuid))];if(ids.length){const assets=await admin.from("project_assets").select("id,storage_path,storage_backend").eq("purpose","avatar").in("id",ids);if(!assets.error&&assets.data?.length){/* Cada avatar é assinado pelo armazenamento em que o arquivo está (Supabase ou R2); falha individual não derruba a lista. */await Promise.all(assets.data.map(async a=>{try{const link=await signedUrl(admin as never,(a.storage_backend==="r2"?"r2":"supabase") as MediaBackend,a.storage_path as string,3600);if(link)signed.set(a.id,link);}catch{/* sem avatar */}}));}}}
    notifications=rows.map((n:{notification_id:string})=>{const a=identities.get(n.notification_id);return {...n,author_name:a?.author_name??null,author_avatar_url:a?.avatar_asset_id?signed.get(a.avatar_asset_id)??null:null};});
   }
  }

@@ -22,7 +22,7 @@ import type {OnboardingItem} from "@/Components/admin/ProjectOnboarding";
 import type {AgendaItem} from "@/Components/admin/OperationalAgenda";
 import ClientsDirectory from "@/Components/admin/ClientsDirectory";
 import ClientRegistryPanel from "@/Components/admin/ClientRegistryPanel";
-import GlobalSearchCreate,{type SearchEntry} from "@/Components/admin/GlobalSearchCreate";
+import GlobalSearchCreate,{type CreateKind,type SearchResult} from "@/Components/admin/GlobalSearchCreate";
 import PlanningLinkPanel from "@/Components/admin/PlanningLinkPanel";
 import ClientEnvironmentShell,{clientEnvironmentHref,readClientEnvironmentTab,type ClientEnvironmentTab} from "@/Components/admin/ClientEnvironmentShell";
 import ClientPortalPreview from "@/Components/admin/ClientPortalPreview";
@@ -133,19 +133,12 @@ export default function AdminPage() {
   const router = useRouter();
 
   const [projects, setProjects] = useState<PlanningProject[]>([]);
-  const searchEntries=useMemo<SearchEntry[]>(()=>{
-    const out:SearchEntry[]=[];const seen=new Set<string>();
-    for(const p of projects){
-      const c=getProjectClient(p);const slug=c?.slug;if(!slug||p.status==="archived")continue;
-      if(!seen.has(slug)){seen.add(slug);out.push({id:slug,kind:"Cliente",title:c.name,context:"Ambiente do cliente",href:clientEnvironmentHref(slug,"summary")});}
-      const cn=c.name;
-      for(const t of p.data?.executionTimeline??[])if(!t.archivedAt&&!t.deletedAt)out.push({id:p.id+t.id,kind:"Tarefa",title:t.title,context:cn,href:clientEnvironmentHref(slug,"tasks")});
-      for(const e of p.data?.editorialCalendar??[])if(!e.archivedAt&&!e.deletedAt)out.push({id:p.id+e.id,kind:"Conteúdo",title:e.title,context:cn+" · "+e.channel,href:clientEnvironmentHref(slug,"content")});
-      for(const m of (p.data?.marketingCampaigns??[]) as {id:string;name?:string;title?:string}[])out.push({id:p.id+m.id,kind:"Campanha",title:m.name??m.title??"Campanha",context:cn,href:clientEnvironmentHref(slug,"campaigns")});
-    }
-    return out;
-  },[projects]);
-  const quickCreate=[{label:"Nova tarefa",href:"/admin?section=tasks"},{label:"Novo conteúdo",href:"/admin?section=content"},{label:"Nova campanha",href:"/admin?section=campaigns"},{label:"Nova reunião",href:"/admin?section=meetings"},{label:"Novo planejamento",href:"/admin?section=clients"}];
+  /* Menu Criar e Busca global: pedidos entregues ao módulo de destino, que abre o formulário ou registro existente. */
+  const [createRequest,setCreateRequest]=useState<{kind:CreateKind;nonce:number}|null>(null);
+  const [campaignTarget,setCampaignTarget]=useState<{projectId:string;campaignId:string;nonce:number}|null>(null);
+  const createSection:Record<CreateKind,string>={task:"tasks",content:"content",campaign:"campaigns",meeting:"meetings"};
+  const requestFor=(kind:CreateKind)=>createRequest?.kind===kind?{nonce:createRequest.nonce}:null;
+  const clearCreate=()=>setCreateRequest(null);
   const [metadataOnly,setMetadataOnly]=useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isDeletingId, setIsDeletingId] = useState("");
@@ -223,6 +216,21 @@ export default function AdminPage() {
     if(!confirmDiscardChanges())return;
     setNotificationTaskTarget({projectId,taskId,nonce:Date.now(),fromCampaign:!sharedOnly});
     navigateWorkspace("tasks");
+  }
+  function handleCreate(kind:CreateKind){
+    if(!confirmDiscardChanges())return;
+    navigateWorkspace(createSection[kind]);
+    setCreateRequest({kind,nonce:Date.now()});
+  }
+  function handleSearchSelect(result:SearchResult){
+    if(!result.recordId)return;
+    if(result.kind==="Tarefa")void openTask(result.projectId,result.recordId);
+    else if(result.kind==="Conteúdo")void openWorkflowContent(result.projectId,result.recordId);
+    else if(result.kind==="Campanha"){
+      if(!projects.some(p=>p.id===result.projectId)||!confirmDiscardChanges())return;
+      navigateWorkspace("campaigns");
+      setCampaignTarget({projectId:result.projectId,campaignId:result.recordId,nonce:Date.now()});
+    }
   }
   const [sidebarCollapsed,setSidebarCollapsed]=useState(false);
   const [mobileMenu,setMobileMenu]=useState(false);
@@ -442,7 +450,7 @@ export default function AdminPage() {
         <div className="flex w-full items-center justify-between gap-3 px-5 py-3">
           <div className="flex items-center gap-3"><Link href="/admin" aria-label="Rotevo - Painel do Estrategista"><RotevoLogo variant="black" size={27}/></Link><span className="hidden border-l border-[#E5E8EF] pl-3 text-xs font-medium text-[#5B6578] sm:inline">Painel do Estrategista</span></div>
           <div className="flex items-center gap-2">
-            {!isLoading&&<GlobalSearchCreate entries={searchEntries} quick={quickCreate}/>}
+            {!isLoading&&<GlobalSearchCreate onSelect={handleSearchSelect} onCreate={handleCreate}/>}
             <button type="button" aria-label="Abrir menu do estrategista" aria-expanded={mobileMenu} onClick={()=>setMobileMenu(!mobileMenu)} className="cursor-pointer rounded-lg border border-[#DCE1EB] px-3 py-2 text-xs lg:hidden"><RotevoTablerIcon name="menu-2" size={19} stroke={1.7}/><span className="sr-only">Menu</span></button>
             {(workspaceTab==="clients"||workspaceTab==="projects")&&<button type="button" aria-haspopup="dialog" onClick={()=>setPlanningOpen(true)} className="rv-aj-new-plan rv-ui2-heading-primary inline-flex h-8 shrink-0 items-center justify-center gap-2 rounded bg-[#0073EA] px-3 text-xs font-semibold text-white hover:bg-[#0058B5]"><RotevoTablerIcon name="square-rounded-plus" size={17} stroke={1.7}/><span className="rv-aj-new-plan-label">Novo planejamento</span></button>}
             {process.env.NEXT_PUBLIC_ROTEVO_NOTIFICATIONS_ENABLED==="true"&&userId&&!sessionBlocked&&<WorkflowNotificationBell userId={userId} onOpenAssignedAction={(projectId,taskId)=>{if(!projects.some(project=>project.id===projectId)||!confirmDiscardChanges())return;navigateWorkspace("tasks");setNotificationTaskTarget({projectId,taskId,assignment:true,nonce:Date.now()});}} onOpenContent={openWorkflowContent} onOpenTask={openWorkflowTask}/>}
@@ -518,7 +526,7 @@ export default function AdminPage() {
               </div>}
           </div>
         </section>}
-        {workspaceTab==="content" && !isLoading && <EditorialManager projects={projects} onOpenTask={openTask} notificationTarget={notificationTarget} onChanged={(id,data,updatedAt)=>setProjects(prev=>prev.map(p=>p.id===id?{...p,data,updated_at:updatedAt}:p))}/>}
+        {workspaceTab==="content" && !isLoading && <EditorialManager projects={projects} onOpenTask={openTask} notificationTarget={notificationTarget} createRequest={requestFor("content")} onCreateHandled={clearCreate} onChanged={(id,data,updatedAt)=>setProjects(prev=>prev.map(p=>p.id===id?{...p,data,updated_at:updatedAt}:p))}/>}
         {workspaceTab==="clients" && !isLoading && !clientEnv && <ClientsDirectory projects={projects}/>}
         {workspaceTab==="clients" && !isLoading && clientEnv && (()=>{
           const mine=projects.filter(p=>getProjectClient(p)?.slug===clientEnv.slug);
@@ -540,11 +548,11 @@ export default function AdminPage() {
           </ClientEnvironmentShell>;
         })()}
         {workspaceTab==="team" && !isLoading && <TeamDirectory/>}
-        {workspaceTab==="tasks" && !modulesLoading && <CentralTarefas projects={projects} notificationTask={notificationTaskTarget} onOpenAssignedContent={openWorkflowContent} onOpenContent={()=>navigateWorkspace("content")} onChanged={(id,data,updatedAt)=>setProjects(prev=>prev.map(p=>p.id===id?{...p,data,updated_at:updatedAt}:p))}/>}
+        {workspaceTab==="tasks" && !modulesLoading && <CentralTarefas projects={projects} notificationTask={notificationTaskTarget} createRequest={requestFor("task")} onCreateHandled={clearCreate} onOpenAssignedContent={openWorkflowContent} onOpenContent={()=>navigateWorkspace("content")} onChanged={(id,data,updatedAt)=>setProjects(prev=>prev.map(p=>p.id===id?{...p,data,updated_at:updatedAt}:p))}/>}
         {workspaceTab==="onboarding" && !modulesLoading && <AdminOnboardingHub projects={projects.map(p=>({...p,data:p.data??{}}))} onChanged={(id,data,updatedAt)=>setProjects(prev=>prev.map(p=>p.id===id?{...p,data,updated_at:updatedAt}:p))}/>}
-        {workspaceTab==="meetings" && !modulesLoading && <AdminMeetingsHub key={userId??"no-user"} userId={userId} projects={projects.map(p=>({...p,data:p.data??{}}))} onChanged={(id,data,updatedAt)=>setProjects(prev=>prev.map(p=>p.id===id?{...p,data,updated_at:updatedAt}:p))}/>}
+        {workspaceTab==="meetings" && !modulesLoading && <AdminMeetingsHub key={userId??"no-user"} createRequest={requestFor("meeting")} onCreateHandled={clearCreate} userId={userId} projects={projects.map(p=>({...p,data:p.data??{}}))} onChanged={(id,data,updatedAt)=>setProjects(prev=>prev.map(p=>p.id===id?{...p,data,updated_at:updatedAt}:p))}/>}
 
-        {workspaceTab==="campaigns" && !modulesLoading && <CampaignsHub projects={projects.map(p=>({...p,data:p.data??{}}))} onOpenContent={openWorkflowContent} onOpenTask={openTask} onChanged={(id,data,updatedAt)=>setProjects(prev=>prev.map(p=>p.id===id?{...p,data,updated_at:updatedAt}:p))}/>}
+        {workspaceTab==="campaigns" && !modulesLoading && <CampaignsHub createRequest={requestFor("campaign")} onCreateHandled={clearCreate} openTarget={campaignTarget} onTargetHandled={()=>setCampaignTarget(null)} projects={projects.map(p=>({...p,data:p.data??{}}))} onOpenContent={openWorkflowContent} onOpenTask={openTask} onChanged={(id,data,updatedAt)=>setProjects(prev=>prev.map(p=>p.id===id?{...p,data,updated_at:updatedAt}:p))}/>}
         {workspaceTab==="finance" && !isLoading && userEmail && <FinanceHub/>}
         {workspaceTab!=="finance" && workspaceTab!=="campaigns" && workspaceTab!=="projects" && workspaceTab!=="overview" && workspaceTab!=="tasks" && workspaceTab!=="content" && workspaceTab!=="clients" && workspaceTab!=="team" && workspaceTab!=="onboarding" && workspaceTab!=="meetings" && workspaceTab!=="archived" && workspaceTab!=="trash" && <section className="mt-8 rounded-2xl border border-[#E3E7F0] bg-white p-6"><h2 className="text-lg font-semibold">{workspaceTab==="tasks"?"Central de tarefas":workspaceTab==="clients"?"Gestão de clientes":"Área em preparação"}</h2><p className="mt-3 text-sm leading-6 text-[#525B70]">{workspaceTab==="tasks"?"O cadastro de entregas já está disponível dentro de cada projeto. A consulta centralizada por cliente e responsável será conectada nesta área.":workspaceTab==="clients"?"Os clientes vinculados aos projetos podem ser acessados na seção Projetos. A ficha administrativa individual será integrada nesta área.":"Esta seção será integrada aos registros e permissões existentes. Não há dados fictícios ou funcionalidades simuladas."}</p><button type="button" onClick={()=>navigateWorkspace("projects")} className="mt-4 cursor-pointer text-sm font-semibold text-[#0073EA]">Ver projetos →</button></section>}
 

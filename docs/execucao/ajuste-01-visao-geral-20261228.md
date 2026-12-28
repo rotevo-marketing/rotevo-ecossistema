@@ -1,0 +1,10 @@
+# Ajuste 01 — Visão Geral (28/12/2026)
+
+Base: 344cecff (publicado em 20/12/2026). Escopo restrito à Visão Geral do Painel do Estrategista e componentes diretamente relacionados. Sem migrations, sem alteração de dados.
+
+1. Tabelas (tarefas e aprovações da Visão Geral e Central de Tarefas, componente único `CentralTarefas`): agrupado por cliente, a coluna Cliente é ocultada (cabeçalho e células) e as larguras são redistribuídas; sem agrupar (ou por frente), a coluna mostra foto e nome (iniciais só sem foto) e leva ao ambiente do cliente. Vínculos técnicos de projeto preservados.
+2. Notificações: causa raiz dos avatares ausentes — `/api/workflow/notifications` (e `/api/collaboration/messages`) assinavam todos os avatares pelo Storage do Supabase; arquivos no R2 não eram assinados. Agora cada avatar é assinado pelo `storage_backend` do ativo (`signedUrl`), com falha isolada por avatar. Layout: foto e nome alinhados, descrição e data abaixo do nome; prefixo genérico do planejamento ("Plano estratégico 2027 ·", "Estratégia 2026/2027") é omitido.
+3. Busca global: nova rota `/api/admin/search` (mesmo escopo de `/api/admin/projects`: estrategista, aplicação de equipe, projetos atribuídos, sem arquivados/lixeira) procura clientes, tarefas, conteúdos e campanhas em todos os projetos autorizados. Cliente: debounce de 300 ms, mínimo 2 caracteres, cache por termo, estados carregando/vazio/falha com nova tentativa. Resultado abre o cliente, a tarefa (detalhe), o conteúdo (foco no calendário) ou a campanha (editor), pelos mecanismos existentes.
+4. Criar: somente Nova tarefa, Novo conteúdo, Nova campanha, Nova reunião; cada uma abre o formulário existente (pedido `createRequest` entregue ao módulo de destino). "Novo planejamento" removido do menu.
+
+Verificação local (dados fictícios): capturas em `ajuste01-capturas/` do laboratório; tsc limpo; next build OK; testes: ver RETOMADA. Nota de laboratório: `TaskAvatar` aceita `http://127.0.0.1|localhost` somente fora de produção (NODE_ENV).

@@ -26,12 +26,6 @@ const label=(n:Notice)=>{
  return "Atualização do projeto";
 };
 
-/** O planejamento só aparece quando ajuda a entender o aviso: prefixos genéricos ("Plano estratégico 2027 ·", "Estratégia 2026/2027") são removidos. */
-const planningLabel=(title:string)=>{
- const rest=title.trim().replace(/^(plano estrat[eé]gico|estrat[eé]gia|planejamento)\b[^·\-–]*?\d{4}(\/\d{2,4})?\s*(?:[·\-–]\s*)?/i,"").trim();
- return rest;
-};
-const showProject=(title:string)=>planningLabel(title).length>0;
 /** Foto do autor com iniciais enquanto a imagem carrega ou quando ela não está disponível. */
 function NoticeAvatar({name,src}:{name:string;src?:string|null}){
  const [failed,setFailed]=useState(false);
@@ -125,8 +119,7 @@ function NotificationInbox({userId,onOpenContent,onOpenTask,onOpenAssignedAction
        <span className="grid grid-cols-[40px_minmax(0,1fr)] items-center gap-x-3 gap-y-1">
         {n.author_name?<><NoticeAvatar name={n.author_name} src={n.author_avatar_url}/><strong className="min-w-0 truncate text-sm font-semibold leading-5 text-[#323338]">{n.author_name}</strong></>:null}
         <span className={"min-w-0 text-sm leading-5 text-[#323338] "+(n.author_name?"col-start-2":"col-span-2")}>{label(n)}</span>
-        {showProject(n.project_title)&&<span className={"min-w-0 truncate text-xs leading-4 text-[#676879] "+(n.author_name?"col-start-2":"col-span-2")}>{planningLabel(n.project_title)}</span>}
-        <time dateTime={n.occurred_at} className={"text-xs leading-4 text-[#676879] "+(n.author_name?"col-start-2":"col-span-2")}>{new Date(n.occurred_at).toLocaleString("pt-BR")}</time>
+                <time dateTime={n.occurred_at} className={"text-xs leading-4 text-[#676879] "+(n.author_name?"col-start-2":"col-span-2")}>{new Date(n.occurred_at).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"})}</time>
        </span>
       </button>
       {!n.read_at&&<button type="button" disabled={loading} title="Marcar como lida" aria-label="Marcar como lida" onClick={()=>void read(n)} className="m-2 rounded p-2 text-[#0058B5] hover:bg-white focus-visible:outline-2 focus-visible:outline-[#0073EA]"><RotevoTablerIcon name="check" size={17}/></button>}

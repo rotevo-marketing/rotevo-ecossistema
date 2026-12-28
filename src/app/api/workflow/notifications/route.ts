@@ -55,7 +55,27 @@ export async function GET(req:NextRequest){
    const secret=process.env.SUPABASE_SERVICE_ROLE_KEY,url=process.env.NEXT_PUBLIC_SUPABASE_URL;
    const signed=new Map<string,string>();
    if(secret&&url){const admin=createClient(url,secret,{auth:{persistSession:false,autoRefreshToken:false}});const ids=[...new Set([...identities.values()].map(a=>a.avatar_asset_id).filter(isUuid))];if(ids.length){const assets=await admin.from("project_assets").select("id,storage_path,storage_backend").eq("purpose","avatar").in("id",ids);if(!assets.error&&assets.data?.length){/* Cada avatar é assinado pelo armazenamento em que o arquivo está (Supabase ou R2); falha individual não derruba a lista. */await Promise.all(assets.data.map(async a=>{try{const link=await signedUrl(admin as never,(a.storage_backend==="r2"?"r2":"supabase") as MediaBackend,a.storage_path as string,3600);if(link)signed.set(a.id,link);}catch{/* sem avatar */}}));}}}
-   notifications=rows.map((n:{notification_id:string})=>{const a=identities.get(n.notification_id);return {...n,author_name:a?.author_name??null,author_avatar_url:a?.avatar_asset_id?signed.get(a.avatar_asset_id)??null:null};});
+   /* Autor cliente sem foto de perfil: usa a foto do cliente do projeto (mesma origem da Central de Tarefas: clients.cover_image_url, https ou asset://). */
+   const clientPhoto=new Map<string,string>();
+   if(secret&&url){try{
+    const admin=createClient(url,secret,{auth:{persistSession:false,autoRefreshToken:false}});
+    const pending=rows.filter((n:{notification_id:string})=>{const a=identities.get(n.notification_id);return a?.author_name&&!(a.avatar_asset_id&&signed.get(a.avatar_asset_id));});
+    const projectIds=[...new Set(pending.map((n:{project_id?:string})=>n.project_id).filter((x:unknown):x is string=>typeof x==="string"&&isUuid(x)))];
+    if(projectIds.length){
+     const projs=await admin.from("projects").select("id,client_id").in("id",projectIds);
+     const clientIds=[...new Set((projs.data??[]).map(p=>p.client_id as string|null).filter((x):x is string=>!!x))];
+     if(clientIds.length){
+      const [cls,profs]=await Promise.all([admin.from("clients").select("id,cover_image_url").in("id",clientIds),admin.from("profiles").select("full_name,client_id").eq("role","client").in("client_id",clientIds)]);
+      const cover=new Map<string,string>();
+      const refs=new Map<string,string>();
+      for(const c of cls.data??[]){const v=c.cover_image_url as string|null;if(v?.startsWith("https://"))cover.set(c.id as string,v);else if(v?.startsWith("asset://")&&isUuid(v.slice(8)))refs.set(c.id as string,v.slice(8));}
+      if(refs.size){const assets=await admin.from("project_assets").select("id,storage_path,storage_backend").in("id",[...new Set(refs.values())]);await Promise.all((assets.data??[]).map(async a=>{try{const link=await signedUrl(admin as never,(a.storage_backend==="r2"?"r2":"supabase") as MediaBackend,a.storage_path as string,3600);if(link)for(const [cid,aid] of refs)if(aid===a.id)cover.set(cid,link);}catch{/* iniciais */}}));}
+      const clientOf=new Map((projs.data??[]).map(p=>[p.id as string,p.client_id as string|null]));
+      for(const n of pending as {notification_id:string;project_id?:string}[]){const a=identities.get(n.notification_id);const cid=n.project_id?clientOf.get(n.project_id):null;if(!cid||!a?.author_name)continue;const isClientUser=(profs.data??[]).some(p=>p.client_id===cid&&String(p.full_name??"").trim().toLowerCase()===a.author_name!.trim().toLowerCase());const photo=cover.get(cid);if(isClientUser&&photo)clientPhoto.set(n.notification_id,photo);}
+     }
+    }
+   }catch{/* mantém iniciais */}}
+   notifications=rows.map((n:{notification_id:string})=>{const a=identities.get(n.notification_id);return {...n,author_name:a?.author_name??null,author_avatar_url:(a?.avatar_asset_id?signed.get(a.avatar_asset_id):null)??clientPhoto.get(n.notification_id)??null};});
   }
  }
  return respond({notifications,...(includeCount==="false"?{}:{unreadCount:count.data??0})},200);

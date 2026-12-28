@@ -30,10 +30,10 @@ export function ContentDetailMaterials({briefUrl,driveUrl,references,safeLink}:{
  });
  if(!briefing&&!material&&!creative.length)return null;
  return <section className="mt-5" aria-label="Materiais e referências">
-  <h4 className="text-sm font-semibold">Materiais e referências</h4>
+  <h4 className="text-sm font-semibold">Documentos e materiais</h4>
   <div className="mt-3 space-y-3">
-   {briefing&&<div className={styles.material}><h5>Roteiro ou briefing</h5><a href={briefing} target="_blank" rel="noopener noreferrer"><RotevoTablerIcon name="link" size={15}/>Abrir roteiro ou briefing ↗</a></div>}
-   {material&&<div className={styles.material}><h5>Material da publicação</h5><a href={material} target="_blank" rel="noopener noreferrer"><RotevoTablerIcon name="link" size={15}/>Abrir material da publicação ↗</a></div>}
+   {briefing&&<div className={styles.material}><h5>Roteiro e briefing</h5><a href={briefing} target="_blank" rel="noopener noreferrer"><RotevoTablerIcon name="link" size={15}/>Abrir roteiro e briefing ↗</a></div>}
+   {material&&<div className={styles.material}><h5>Pasta de materiais</h5><a href={material} target="_blank" rel="noopener noreferrer"><RotevoTablerIcon name="link" size={15}/>Abrir pasta de materiais ↗</a></div>}
    {creative.length>0&&<div>
     <h5 className="mb-2 text-xs font-semibold">Referências criativas</h5>
     <ul className="space-y-2">{creative.map(({url,note,hostname},index)=><li key={`${url}:${index}`} className={styles.material}>

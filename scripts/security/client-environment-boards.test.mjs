@@ -22,7 +22,7 @@ test("Ver como cliente: somente leitura, usa a projecao do Portal e checa permis
 });
 test("Kanban reorganiza os mesmos itens e abre o mesmo detalhe de aprovacao; Feed global removido",()=>{
  const cal=rd("src/Components/cliente/EditorialCalendar.tsx"),b=rd("src/Components/cliente/EditorialBoards.tsx");
- assert.match(cal,/<EditorialBoards rows=\{filteredItems\} mode="kanban"/);
+ assert.match(cal,/<EditorialBoards [\s\S]*rows=\{filteredItems\} mode="kanban"/);
  assert.match(cal,/value:"kanban",label:"Kanban"/);assert.doesNotMatch(cal,/value:"feed"/);
  assert.match(cal,/value:"month",label:"Mês"/);assert.match(cal,/value:"list",label:"Lista"/);
  assert.match(b,/onSelect\(keyOf\(r\)\)/);
@@ -31,7 +31,7 @@ test("Kanban reorganiza os mesmos itens e abre o mesmo detalhe de aprovacao; Fee
 });
 test("atividade mostra cartao compacto e a janela dedicada reutiliza a aprovacao existente",()=>{
  const cal=rd("src/Components/cliente/EditorialCalendar.tsx"),p=rd("src/Components/cliente/PublicationExperience.tsx");
- assert.match(cal,/<PublicationCard /);assert.match(cal,/<PublicationViewer /);assert.doesNotMatch(cal,/<EditorialPreview /);
+ assert.match(cal,/<PublicationSimulation /);assert.match(cal,/<PublicationViewer /);assert.doesNotMatch(cal,/<EditorialPreview /);
  assert.match(p,/Visualizar publicação/);assert.match(p,/Anexar mídia/);assert.match(p,/EditorialDecision/);
  assert.match(p,/não são resultados reais/);assert.doesNotMatch(p,/\b\d+\s*(curtidas|likes)/i);
 });

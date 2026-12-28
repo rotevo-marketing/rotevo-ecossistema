@@ -283,4 +283,4 @@ input.rv-check-circle:focus-visible{outline:2px solid #0073EA;outline-offset:2px
 .rv-work-section-title{display:flex;flex-direction:column;min-width:0;}
 .rv-work-section-title small{font-weight:400;color:#5B6578;font-size:11px;}
 .rv-work-section[data-step]>.rv-work-section-body{padding:14px;}
-.rv-work-section[data-step="6"]{border-color:#9CC7F5;box-shadow:0 0 0 3px #E8F2FE;}
+.rv-work-section[data-step="5"]{border-color:#9CC7F5;box-shadow:0 0 0 3px #E8F2FE;}

@@ -53,6 +53,7 @@ export default function ClientActionCreate({clientId,projectId,resourceId,resour
  const [notice,setNotice]=useState("");
  const [existing,setExisting]=useState<{resource:string;items:unknown;verified:boolean}>();
  const [receipt,setReceipt]=useState<{identity:string;assignment:Receipt}>();
+ const [registered,setRegistered]=useState<number|null>(null);
  const inFlight=useRef(false);
  const resourceKey=JSON.stringify([projectId,resourceId,resourceVersion??null]);
 
@@ -65,10 +66,10 @@ export default function ClientActionCreate({clientId,projectId,resourceId,resour
    try{
     const {data}=await supabase.auth.getUser();
     if(!data.user)throw Error("Entre novamente para selecionar o destinatário.");
-    const {users}=await request<{users:Recipient[]}>(
+    const {users,registered:total}=await request<{users:Recipient[];registered?:number}>(
      "/api/admin/client-users?"+new URLSearchParams({clientId:selectedClientId,linkedOnly:"true"})
     );
-    if(current){setAccounts(users);setActor(data.user.id);if(users.length===1)setRecipient(old=>old||users[0].id);}
+    if(current){setAccounts(users);setRegistered(total??users.length);setActor(data.user.id);if(users.length===1)setRecipient(old=>old||users[0].id);}
    }catch(cause){
     if(current)setError(cause instanceof Error?cause.message:"Não foi possível carregar as contas.");
    }finally{
@@ -174,7 +175,7 @@ export default function ClientActionCreate({clientId,projectId,resourceId,resour
   {error&&<p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
   {opened&&(loading?<p role="status" className="mt-2 text-sm">Carregando contas vinculadas...</p>:
    <form className="mt-3 space-y-3" onSubmit={submit}>
-    {actor&&accounts.length===0&&<p className="text-sm">Nenhuma conta de cliente habilitada para este projeto. Habilite uma conta de acesso no ambiente do cliente para atribuir subtarefas.</p>}
+    {actor&&!loading&&!error&&accounts.length===0&&<p className="text-sm">{!clientId?"Este conteúdo não está vinculado a um cliente cadastrado. Revise o cliente do projeto antes de atribuir subtarefas.":registered&&registered>0?"Há contas cadastradas para este cliente, mas nenhuma está habilitada no Portal. Habilite o acesso de uma delas no ambiente do cliente para atribuir subtarefas.":"Este cliente ainda não tem conta de acesso ao Portal. Convide ou habilite uma conta no ambiente do cliente para atribuir subtarefas."}</p>}
     {accounts.length>0&&<fieldset disabled={saving||busy} className="space-y-3">
      {accounts.length===1?<p className="rounded-lg bg-[#F4F8FF] px-3 py-2 text-xs"><span className="font-medium">Destinatário:</span> {[accounts[0].full_name,accounts[0].email].filter(Boolean).join(" · ")||"Conta vinculada"}</p>:<label className="block text-xs font-medium">Conta do cliente<select aria-label="Conta do cliente" required className={field}
       value={recipient} onChange={e=>setRecipient(e.target.value)}>

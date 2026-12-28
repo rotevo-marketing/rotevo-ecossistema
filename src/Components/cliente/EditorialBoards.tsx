@@ -1,44 +1,57 @@
 "use client";
 import type {EditorialMedia} from "@/lib/editorial/media";
 import {getEditorialChannel} from "@/lib/editorial/channels";
+import {OperationalBoardColumn} from "@/Components/shared/OperationalWorkspace";
+import {TaskAvatar} from "@/Components/admin/TaskGridCells";
+import {RotevoTablerIcon} from "@/Components/RotevoTablerIcon";
+import {taskPriorityFlags,type TaskPriority} from "@/lib/operations/taskPriority";
+import {EditorialChannelIcon} from "./EditorialChannelIdentity";
 
-type Row={id:string;projectId:string;projectTitle:string;title:string;channel:string;format:string;publishDate:string;status:string;media?:EditorialMedia;visibleToClient?:boolean};
-type Props={rows:Row[];mode:"kanban";statusOf:(row:Row)=>string;statusLabel:(status:string)=>string;onSelect:(key:string)=>void};
+type Row={id:string;projectId:string;projectTitle:string;title:string;channel:string;format:string;publishDate:string;deadlineDate?:string;status:string;priority?:string;owner?:string;ownerUserId?:string;media?:EditorialMedia;visibleToClient?:boolean};
+type Props={rows:Row[];mode:"kanban";statusOf:(row:Row)=>string;statusLabel:(status:string)=>string;statusColor?:(status:string)=>string;clientOf?:(row:Row)=>{name:string;photo?:string|null}|undefined;ownerPhoto?:(row:Row)=>string|null|undefined;onSelect:(key:string)=>void};
 
-// Mesmo item, mesmo detalhe, mesmo motor de aprovacao: estas visoes apenas reorganizam os conteudos filtrados.
-const stages:{id:string;label:string;statuses:string[]}[]=[
- {id:"ideas",label:"Ideias",statuses:["idea","idea_pending","idea_changes","idea_approved"]},
- {id:"production",label:"Em produção",statuses:["production","recording"]},
- {id:"review",label:"Em revisão e aprovação",statuses:["review","awaiting_client","changes_requested"]},
- {id:"approved",label:"Aprovados e agendados",statuses:["approved","scheduled"]},
- {id:"published",label:"Publicados",statuses:["published"]}
+/* Mesmo item, mesmo detalhe, mesmo motor de aprovação: o quadro só reorganiza os conteúdos filtrados.
+   Cada situação editorial própria tem a sua coluna (revisão interna, aprovação do cliente e ajustes não se misturam). */
+const stages:{id:string;label:string;statuses:string[];color:string}[]=[
+ {id:"ideas",label:"Ideias",statuses:["idea","idea_approved"],color:"idea"},
+ {id:"idea_pending",label:"Ideia em aprovação",statuses:["idea_pending"],color:"idea_pending"},
+ {id:"production",label:"Em produção",statuses:["production","recording"],color:"production"},
+ {id:"review",label:"Revisão interna",statuses:["review"],color:"review"},
+ {id:"awaiting",label:"Aguardando aprovação",statuses:["awaiting_client"],color:"awaiting_client"},
+ {id:"changes",label:"Ajustes solicitados",statuses:["idea_changes","changes_requested"],color:"changes_requested"},
+ {id:"approved",label:"Aprovados e agendados",statuses:["approved","scheduled"],color:"approved"},
+ {id:"published",label:"Publicados",statuses:["published"],color:"published"}
 ];
 const known=new Set(stages.flatMap(s=>s.statuses));
 const keyOf=(r:Row)=>r.projectId+":"+r.id;
-const dateLabel=(v:string)=>/^\d{4}-\d{2}-\d{2}$/.test(v)?v.slice(8)+"/"+v.slice(5,7):"Sem data";
+const dateLabel=(v?:string)=>v&&/^\d{4}-\d{2}-\d{2}$/.test(v)?v.slice(8)+"/"+v.slice(5,7):"";
 
-export default function EditorialBoards({rows,statusOf,statusLabel,onSelect}:Props){
- return <Kanban rows={rows} statusOf={statusOf} statusLabel={statusLabel} onSelect={onSelect}/>;
-}
-
-function Kanban({rows,statusOf,statusLabel,onSelect}:Omit<Props,"mode">){
+export default function EditorialBoards({rows,statusOf,statusLabel,statusColor,clientOf,ownerPhoto,onSelect}:Props){
  const columns=stages.map(s=>({...s,rows:rows.filter(r=>s.statuses.includes(statusOf(r))).sort((a,b)=>(a.publishDate||"9").localeCompare(b.publishDate||"9"))}));
  const other=rows.filter(r=>!known.has(statusOf(r)));
- if(other.length)columns.push({id:"other",label:"Sem etapa definida",statuses:[],rows:other});
+ if(other.length)columns.push({id:"other",label:"Sem etapa definida",statuses:[],color:"idea",rows:other});
  const shown=columns.filter(c=>c.id!=="published"||c.rows.length);
- return <div className="mt-4 flex snap-x gap-3 overflow-x-auto pb-2" role="region" aria-label="Quadro de conteúdos por etapa" tabIndex={0}>
-  {shown.map(c=><section key={c.id} aria-labelledby={"kb-"+c.id} className="min-w-[min(15rem,85vw)] flex-1 basis-0 snap-start rounded-lg border border-[#E3E7F0] bg-[#F7F8FC] p-2">
-   <h3 id={"kb-"+c.id} className="flex items-center justify-between px-1 py-1 text-xs font-bold text-[#344054]">{c.label}<span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-[#586274]">{c.rows.length}</span></h3>
-   <ul className="mt-1 space-y-2">
-    {c.rows.map(r=>{const ch=getEditorialChannel(r.channel);return <li key={keyOf(r)}>
-     <button type="button" onClick={()=>onSelect(keyOf(r))} className="min-h-11 w-full cursor-pointer rounded-lg border border-[#E3E7F0] bg-white p-3 text-left hover:border-[#0073EA] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0073EA]">
-      <span className="block text-sm font-semibold text-[#1F2A44]">{r.title}</span>
-      <span className="mt-1 block text-[11px] text-[#586274]">{ch.label}{r.format?" · "+r.format:""} · {dateLabel(r.publishDate)}</span>
-      <span className="mt-1 block text-[11px] text-[#586274]">{r.projectTitle}</span>
-      <span className="mt-2 inline-block rounded-full bg-[#E5F1FF] px-2 py-0.5 text-[11px] font-semibold text-[#0060B9]">{statusLabel(statusOf(r))}</span>
-     </button></li>;})}
-    {!c.rows.length&&<li className="px-1 py-3 text-xs text-[#586274]">Nenhum conteúdo nesta etapa.</li>}
-   </ul>
-  </section>)}
+ return <div className="rv-work-board mt-4" role="region" aria-label="Quadro de conteúdos por situação" tabIndex={0}>
+  {shown.map(c=><OperationalBoardColumn key={c.id} name={c.label} count={c.rows.length} color={statusColor?.(c.color)??"#8994A7"}>
+   {c.rows.map(r=>{
+    const ch=getEditorialChannel(r.channel),client=clientOf?.(r),flag=r.priority&&Object.hasOwn(taskPriorityFlags,r.priority)?taskPriorityFlags[r.priority as TaskPriority]:null;
+    const when=dateLabel(r.publishDate),deadline=dateLabel(r.deadlineDate);
+    return <article key={keyOf(r)} className="rv-ui3-kanban-card rounded-xl border border-[#E2E6ED] bg-white p-3 shadow-[0_1px_2px_rgba(9,13,28,0.035)] transition-colors hover:border-[#B8D7F8]">
+     <button type="button" onClick={()=>onSelect(keyOf(r))} className="block w-full cursor-pointer text-left text-[13px] font-medium leading-5 text-[#283247] hover:text-[#0060B9] focus-visible:outline-2 focus-visible:outline-[#0073EA]">{r.title}</button>
+     <p className="mt-1.5 flex min-w-0 items-center gap-1.5 text-[11px] text-[#586274]"><EditorialChannelIcon value={r.channel} size={13}/><span className="truncate">{ch.label}{r.format?" · "+r.format:""}</span></p>
+     <p className="mt-1 text-[11px] font-medium" style={{color:statusColor?.(statusOf(r))??"#586274"}}>{statusLabel(statusOf(r))}</p>
+     <div className="mt-2 flex items-center gap-2 border-t border-[#EEF0F5] pt-2 text-[11px] text-[#586274]">
+      {client&&<span title={client.name} className="inline-flex min-w-0 items-center gap-1"><TaskAvatar name={client.name} src={client.photo} size={22}/><span className="max-w-[70px] truncate">{client.name}</span></span>}
+      {r.owner&&<span title={"Responsável: "+r.owner} className="inline-flex"><TaskAvatar name={r.owner} src={ownerPhoto?.(r)} size={22}/></span>}
+      <span className="ml-auto flex items-center gap-2">
+       {when&&<span title="Data de publicação" className="inline-flex items-center gap-0.5"><RotevoTablerIcon name="calendar-week" size={12}/>{when}</span>}
+       {deadline&&<span title="Prazo de conclusão" className="text-[#8A93A6]">prazo {deadline}</span>}
+       {flag&&<span title={"Prioridade "+flag.name} style={{color:flag.color}}><RotevoTablerIcon name="flag" size={14}/></span>}
+      </span>
+     </div>
+    </article>;
+   })}
+   {!c.rows.length&&<p className="px-1 py-3 text-xs text-[#586274]">Nenhum conteúdo nesta situação.</p>}
+  </OperationalBoardColumn>)}
  </div>;
 }

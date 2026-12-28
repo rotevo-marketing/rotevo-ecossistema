@@ -19,5 +19,5 @@ export async function GET(request:Request){
  const links=await db.from("client_users").select("user_id").eq("client_id",clientId);
  if(links.error)return failure(503);
  const linked=new Set(links.data.map(link=>link.user_id));
- return response({users:users.data.filter(user=>linked.has(user.id))});
+ return response({users:users.data.filter(user=>linked.has(user.id)),registered:users.data.length});
 }

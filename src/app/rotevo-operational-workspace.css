@@ -273,3 +273,14 @@ input.rv-check-circle:checked{background:#00C875;border-color:#00C875;}
 input.rv-check-circle:checked::after{content:"";width:5px;height:9px;margin-top:-1px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg);}
 input.rv-check-circle:disabled{cursor:default;opacity:.6;}
 input.rv-check-circle:focus-visible{outline:2px solid #0073EA;outline-offset:2px;}
+
+/* Seções numeradas e identificáveis (formulários de Conteúdo e demais registros). */
+.rv-work-section[data-step]{margin:12px 0;border:1px solid #DDE3EE;border-radius:12px;background:#fff;overflow:hidden;}
+.rv-work-section[data-step]>summary{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#F6F8FC;cursor:pointer;font-weight:600;font-size:13px;}
+.rv-work-section[data-step][open]>summary{border-bottom:1px solid #E6EAF2;background:#EEF4FD;}
+.rv-work-section[data-step]>summary>svg{margin-left:auto;}
+.rv-work-section-step{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:9999px;background:#0073EA;color:#fff;font-size:11px;font-weight:600;flex:none;}
+.rv-work-section-title{display:flex;flex-direction:column;min-width:0;}
+.rv-work-section-title small{font-weight:400;color:#5B6578;font-size:11px;}
+.rv-work-section[data-step]>.rv-work-section-body{padding:14px;}
+.rv-work-section[data-step="6"]{border-color:#9CC7F5;box-shadow:0 0 0 3px #E8F2FE;}

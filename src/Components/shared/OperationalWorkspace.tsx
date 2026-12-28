@@ -12,11 +12,11 @@ import {TaskPriorityCell} from "./TaskCenterCells";
 import {useStrategistAssignments, StrategistAssignmentDetails, type ProjectAssignment} from "@/Components/admin/StrategistAssignments";
 import {assignmentLabels,assignmentStatusLabels} from "@/Components/cliente/ClientActionDeliveryPanel";
 
-export function OperationalSection({title,children,expanded=false}:{
- title:string;children:ReactNode;expanded?:boolean;
+export function OperationalSection({title,children,expanded=false,step,hint}:{
+ title:string;children:ReactNode;expanded?:boolean;step?:number;hint?:string;
 }){
- return <details className="rv-work-section" open={expanded||undefined}>
-  <summary>{title}<RotevoTablerIcon name="chevron-down" size={16}/></summary>
+ return <details className="rv-work-section" data-step={step} open={expanded||undefined}>
+  <summary>{step!==undefined&&<span aria-hidden="true" className="rv-work-section-step">{step}</span>}<span className="rv-work-section-title">{title}{hint&&<small>{hint}</small>}</span><RotevoTablerIcon name="chevron-down" size={16}/></summary>
   <div className="rv-work-section-body">{children}</div>
  </details>;
 }

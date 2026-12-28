@@ -6,8 +6,9 @@ import styles from "./EditorialDayPopover.module.css";
 
 type Row={projectId:string;id:string;title:string;channel:string;format:string};
 
-export default function EditorialDayPopover({date,items,hiddenCount,onSelect}:{
+export default function EditorialDayPopover({date,items,hiddenCount,onSelect,statusOf,statusLabel,statusColor}:{
  date:string;items:Row[];hiddenCount:number;onSelect:(key:string)=>void;
+ statusOf?:(row:Row)=>string;statusLabel?:(status:string)=>string;statusColor?:(status:string)=>string;
 }){
  const id=useId();
  const trigger=useRef<HTMLButtonElement>(null);
@@ -58,7 +59,7 @@ export default function EditorialDayPopover({date,items,hiddenCount,onSelect}:{
   </button>
   <section ref={panel} id={id} popover="auto" aria-labelledby={id+"-title"} className={styles.panel}>
    <header className={styles.header}>
-    <div><h4 id={id+"-title"}>Conteúdos de {date}</h4><p>{items.length} conteúdos</p></div>
+    <div><h4 id={id+"-title"}>Conteúdos de {date}</h4><p>{items.length} {items.length===1?"conteúdo":"conteúdos"}</p></div>
     <button ref={dismiss} type="button" aria-label="Fechar conteúdos do dia" onClick={close}><RotevoTablerIcon name="x" size={17}/></button>
    </header>
    <ul className={styles.items}>
@@ -66,7 +67,7 @@ export default function EditorialDayPopover({date,items,hiddenCount,onSelect}:{
      const key=item.projectId+":"+item.id;
      return <li key={key}><button type="button" onClick={()=>{close();onSelect(key);}}>
       <strong className="flex items-start gap-1.5"><EditorialChannelIcon value={item.channel} size={14}/>{item.title}</strong>
-      <div className={styles.metadata}><EditorialChannelBadge value={item.channel} className="rounded px-1.5 py-0.5 font-medium"/> · {item.format}</div>
+      <div className={styles.metadata}><EditorialChannelBadge value={item.channel} className="rounded px-1.5 py-0.5 font-medium"/> · {item.format||"Formato não informado"}{statusOf&&statusLabel&&<span className="ml-1 inline-flex items-center gap-1 font-medium"><span aria-hidden="true" className="inline-block h-1.5 w-1.5 rounded-full" style={{background:statusColor?.(statusOf(item))??"#8994A7"}}/>{statusLabel(statusOf(item))}</span>}</div>
      </button></li>;
     })}
    </ul>

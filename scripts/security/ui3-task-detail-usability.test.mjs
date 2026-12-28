@@ -11,13 +11,16 @@ test("responsive two-pane detail keeps scroll containment and focus support",()=
  assert.match(focus,/event.key!=="Tab"/);
  assert.match(focus,/previous\.focus\(\)/);
 });
-test("checklist has descriptive focusable actions, live progress and keyboard form",()=>{
+test("checklist has descriptive focusable actions, live progress and keyboard add (componente compartilhado)",()=>{
+ const editor=readFileSync("src/Components/shared/ChecklistEditor.tsx","utf8");
  assert.match(source,/aria-labelledby=\{id\+"-ui3-task-checklist-title"\}/);
- assert.match(source,/aria-live="polite"/);
- assert.match(source,/aria-label=\{\`Remover etapa/);
- assert.match(source,/onSubmit=\{e=>\{e\.preventDefault\(\)/);
- assert.match(source,/detailDraft\.checklist\.length<50/);
- assert.match(source,/type="submit" disabled=\{!detailChecklistText\.trim\(\)/);
+ assert.match(source,/<ChecklistEditor steps=\{detailDraft\.checklist\} withMeta/);
+ assert.match(editor,/aria-live="polite"/);
+ assert.match(editor,/aria-label=\{"Remover etapa "/);
+ assert.match(editor,/aria-label=\{"Mover etapa para cima/);
+ assert.match(editor,/e\.key==="Enter"/);
+ assert.match(editor,/draggable=/);
+ assert.match(editor,/max=50/);
 });
 test("dependencies are project scoped, wrapping and bounded; history is chronological and semantic",()=>{
  assert.match(source,/aria-labelledby=\{id\+"-ui3-task-dependencies-title"\}/);

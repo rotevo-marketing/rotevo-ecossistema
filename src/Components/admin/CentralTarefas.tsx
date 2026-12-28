@@ -1,5 +1,6 @@
 "use client";
 import {Fragment} from "react";
+import {moveClientAction} from "@/Components/shared/ClientActionJourney";
 import ChecklistEditor from "@/Components/shared/ChecklistEditor";
 import {UnreadConversationBadge} from "@/Components/shared/UnreadConversations";
 
@@ -24,7 +25,7 @@ import {groupTaskRows} from "@/lib/operations/taskGrouping";
 import {validateTaskDates} from "@/lib/workflow/ui3OperationalContracts";
 import DialogFocus from "@/Components/ui/DialogFocus";
 import {request} from "@/lib/operations/api";
-import {OperationalRecordLayout,OperationalActivities,OperationalBoardColumn,OperationalSection,OperationalViewSwitcher,SubtaskCreation,UnifiedSubtaskList} from "@/Components/shared/OperationalWorkspace";
+import {OperationalRecordLayout,OperationalActivities,OperationalBoardColumn,useBoardDrag,OperationalSection,OperationalViewSwitcher,SubtaskCreation,UnifiedSubtaskList} from "@/Components/shared/OperationalWorkspace";
 import ProjectConversation from "@/Components/shared/ProjectConversation";
 import type {PreparedClientAction} from "@/lib/workflow/clientActionsContract";
 import {clientActionColor,isClientActionOverdue,teamJourneyLabels} from "@/lib/workflow/clientActionsContract";
@@ -451,6 +452,39 @@ function TaskCenter({projects,onChanged,onOpenContent,onOpenAssignedContent,noti
   {id:"completed",name:"Concluída",color:clientActionColor("validated",true)},
   {id:"cancelled",name:"Cancelada",color:clientActionColor("cancelled",true)}
  ];
+
+ /* Arrastar e soltar: tarefas internas usam updateTask (dependências e conclusão preservadas); atividades do cliente só seguem
+    as transições da equipe já existentes (iniciar, revisar) ou abrem o diálogo obrigatório de ajustes/validação. Nada contorna aprovação. */
+ const internalColumnStatus:Record<string,Status>={pending:"planned",in_progress:"in_progress",waiting:"blocked",completed:"completed"};
+ const itemByKey=(key:string)=>displayTasks.find(x=>keyOf(x)===key);
+ const dragRefusal=(key:string,column:string):string|null=>{
+  const item=itemByKey(key);if(!item)return "Cartão indisponível.";
+  if(boardStage(item)===column)return null;
+  if(item.approval)return "Aprovações são tratadas pelo fluxo de validação, não pelo Kanban.";
+  if(item.task.archivedAt||item.task.deletedAt)return "Itens arquivados ou na lixeira não podem ser movidos.";
+  if(working)return "Aguarde a gravação em andamento.";
+  const assigned=primaryAssignment(item.assignments);
+  if(assigned){
+   if(!currentUserId)return "Sessão indisponível para mover atividades do cliente.";
+   const ok=(assigned.status==="pending"&&column==="in_progress")||(assigned.status==="submitted"&&column==="in_review")||((assigned.status==="submitted"||assigned.status==="in_review")&&(column==="adjust"||column==="completed"));
+   return ok?null:"Esta atividade do cliente só avança pelo fluxo de entrega e validação.";
+  }
+  if(!internalColumnStatus[column])return "Esta coluna reflete etapas de atividades do cliente e não se aplica a tarefas internas.";
+  return null;
+ };
+ const dragMove=async(key:string,column:string)=>{
+  setError("");setNotice("");
+  const item=itemByKey(key);if(!item||boardStage(item)===column)return true;
+  const assigned=primaryAssignment(item.assignments);
+  if(assigned){
+   if(column==="in_progress"||column==="in_review"){const result=await moveClientAction(assigned,column,currentUserId!);assignmentSource.patch(assigned.id,{status:result.status});setNotice("Atividade movida para "+(column==="in_review"?"Em revisão":"Em andamento")+".");return true;}
+   setInlineAssignment({id:assigned.id,intent:column==="adjust"?"adjust":"validate"});setAssignmentKey(keyOf(item));setNotice("Confirme a decisão no diálogo para concluir a movimentação.");return true;
+  }
+  const ok=await updateTask(item.project,item.task,{status:internalColumnStatus[column]});
+  if(ok)setNotice("Tarefa movida para "+(statuses.find(x=>x.id===internalColumnStatus[column])?.name??"nova situação")+".");
+  return ok;
+ };
+ const drag=useBoardDrag({canMove:dragRefusal,onMove:dragMove,onMessage:(message,tone)=>{if(tone==="error")setError(current=>current||message);else setNotice(message);}});
  const boardColumns=boardColumnsAll.filter(col=>col.id!=="cancelled"||filtered.some(item=>boardStage(item)==="cancelled"));
  const priorityOptions=priorities.map(p=>({value:p.id,label:p.name,color:flagColors[p.id]}));
  const ownerOptions=[{value:"",label:"Não atribuído",photo:null},...members.map(m=>({value:m.user_id,label:m.display_name,photo:m.avatar_url??null}))];
@@ -551,8 +585,8 @@ function TaskCenter({projects,onChanged,onOpenContent,onOpenAssignedContent,noti
  </div></td>
     </tr>;
    })}</tbody></table></div>:
-   <div className="rv-work-board" aria-label="Quadro Kanban">{boardColumns.map(col=>{const columnItems=paginated.filter(x=>boardStage(x)===col.id);return <OperationalBoardColumn key={col.id} name={col.name} color={col.color} count={filtered.filter(x=>boardStage(x)===col.id).length}>{columnItems.map(x=>{
-      const assigned=members.find(m=>m.user_id===x.task.ownerUserId);const due=relativeDue(x.task.dueDate);return <article key={x.project.id+":"+x.task.id} className="rv-ui3-kanban-card rounded-xl border border-[#E2E6ED] bg-white p-3 shadow-[0_1px_2px_rgba(9,13,28,0.035)] transition-colors hover:border-[#B8D7F8]">
+   <div className="rv-work-board" aria-label="Quadro Kanban">{boardColumns.map(col=>{const columnItems=paginated.filter(x=>boardStage(x)===col.id);return <OperationalBoardColumn key={col.id} dropProps={drag.columnProps(col.id)} name={col.name} color={col.color} count={filtered.filter(x=>boardStage(x)===col.id).length}>{columnItems.map(x=>{
+      const assigned=members.find(m=>m.user_id===x.task.ownerUserId);const due=relativeDue(x.task.dueDate);return <article key={x.project.id+":"+x.task.id} {...drag.cardProps(keyOf(x),!x.approval&&!x.task.archivedAt&&!x.task.deletedAt)} className="rv-ui3-kanban-card rounded-xl border border-[#E2E6ED] bg-white p-3 shadow-[0_1px_2px_rgba(9,13,28,0.035)] transition-colors hover:border-[#B8D7F8]">
        <div className="flex items-start justify-between gap-1"><button type="button" onClick={()=>x.approval?x.approval.open():x.assignments?setAssignmentKey(keyOf(x)):openDetails(x)} className="min-w-0 flex-1 cursor-pointer text-left text-[13px] font-medium leading-5 text-[#283247] hover:text-[#0060B9] focus-visible:outline-2 focus-visible:outline-[#0073EA]">{x.task.title}</button>{!x.approval&&(x.assignments?x.assignments.map(a=><UnreadConversationBadge key={a.id} projectId={x.project.id} resourceType="assignment" resourceId={a.id} onOpen={()=>{setInlineAssignment({id:a.id});setAssignmentKey(keyOf(x));}}/>):<UnreadConversationBadge projectId={x.project.id} resourceType="task" resourceId={x.task.id} onOpen={()=>openDetails(x)}/>)}</div>
        {x.task.origin==="client"&&<span className="mt-2 inline-flex shrink-0 items-center rounded-md bg-[#E5F1FF] px-2 py-0.5 text-[11px] font-semibold text-[#0060B9]" title="Criada pelo cliente">{x.task.ownerUserId?"Do cliente":"Do cliente · triagem"}</span>}
        {!!x.task.description?.trim()&&<span role="img" aria-label="Tarefa com descrição preenchida" title="Descrição preenchida" className="mt-2 inline-flex text-[#8B95A5]"><RotevoTablerIcon name="align-left" size={16} stroke={1.6}/></span>}
@@ -617,17 +651,7 @@ function TaskCenter({projects,onChanged,onOpenContent,onOpenAssignedContent,noti
     <label className="mt-4 block text-xs font-semibold text-[#525B70]">Referência adicional (HTTPS)<input type="url" maxLength={2048} placeholder="https://..." value={detailDraft.referenceUrl} onChange={e=>setDetailDraft({...detailDraft,referenceUrl:e.target.value})} className="mt-2 w-full rounded-xl border border-[#E1E5EE] p-3 text-sm"/></label>
     <section aria-labelledby={id+"-ui3-task-checklist-title"} data-ui3-checklist="true" className="mt-5 border-t border-[#E5E9F1] pt-4">
      <div className="flex items-center justify-between gap-2"><h3 id={id+"-ui3-task-checklist-title"} className="text-sm font-semibold text-[#323647]">Checklist</h3><span aria-live="polite" className="text-xs text-[#5B6578]">{detailDraft.checklist.filter(item=>item.done).length}/{detailDraft.checklist.length} concluídas</span></div>
-     <div className="mt-3 space-y-1">{detailDraft.checklist.map(ch=><div key={ch.id} data-checklist-done={ch.done} className="flex min-w-0 items-start gap-2 rounded-lg px-1 py-1.5 text-sm hover:bg-[#F7F8FB]">
-      <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-2"><input type="checkbox" checked={ch.done} onChange={e=>setDetailDraft({...detailDraft,checklist:detailDraft.checklist.map(x=>x.id===ch.id?{...x,done:e.target.checked}:x)})} className="mt-0.5 h-4 w-4 shrink-0 accent-[#0073EA]"/><span className={"min-w-0 break-words leading-5 "+(ch.done?"text-[#5B6578] line-through":"text-[#323647]")}>{ch.text}</span></label>
-      <input aria-label={`Responsável pela etapa ${ch.text}`} value={ch.owner??""} maxLength={120} placeholder="Responsável" onChange={e=>setDetailDraft({...detailDraft,checklist:detailDraft.checklist.map(x=>x.id===ch.id?{...x,owner:e.target.value}:x)})} className="hidden min-h-7 w-28 shrink-0 rounded-md border border-[#E1E5EE] px-2 text-xs sm:block"/>
-      <input type="date" aria-label={`Prazo da etapa ${ch.text}`} value={ch.dueDate??""} onChange={e=>setDetailDraft({...detailDraft,checklist:detailDraft.checklist.map(x=>x.id===ch.id?{...x,dueDate:e.target.value}:x)})} className="min-h-7 w-32 shrink-0 rounded-md border border-[#E1E5EE] px-2 text-xs"/>
-      <button type="button" aria-label={`Remover etapa ${ch.text}`} onClick={()=>setDetailDraft({...detailDraft,checklist:detailDraft.checklist.filter(x=>x.id!==ch.id)})} className="min-h-7 shrink-0 cursor-pointer rounded-md px-2 text-xs text-[#A34153] hover:bg-[#FCE9ED] focus-visible:outline-2 focus-visible:outline-[#0073EA]">Remover</button>
-     </div>)}</div>
-     <form className="mt-3 flex min-w-0 flex-col gap-2 sm:flex-row" onSubmit={e=>{e.preventDefault();const text=detailChecklistText.trim();if(text&&detailDraft.checklist.length<50){setDetailDraft({...detailDraft,checklist:[...detailDraft.checklist,{id:crypto.randomUUID(),text,done:false}]});setDetailChecklistText("");}}}>
-      <input aria-label="Nova etapa do checklist" value={detailChecklistText} maxLength={240} onChange={e=>setDetailChecklistText(e.target.value)} placeholder="Nova etapa..." disabled={detailDraft.checklist.length>=50} className="min-h-9 min-w-0 flex-1 rounded-lg border border-[#E1E5EE] px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-[#0073EA]"/>
-      <button type="submit" disabled={!detailChecklistText.trim()||detailDraft.checklist.length>=50} className="min-h-9 cursor-pointer rounded-lg border border-[#DDE2ED] px-3 py-2 text-xs font-semibold text-[#485368] hover:bg-[#E5F1FF] disabled:cursor-default disabled:opacity-50">Adicionar</button>
-     </form>
-     {detailDraft.checklist.length>=50&&<p className="mt-2 text-xs text-[#5B6578]">Limite de 50 etapas atingido.</p>}
+     <div className="mt-2"><ChecklistEditor steps={detailDraft.checklist} withMeta audience="internal" title="Etapas" onChange={checklist=>setDetailDraft({...detailDraft,checklist})}/></div>
     </section>
     <section aria-labelledby={id+"-ui3-task-dependencies-title"} className="mt-5 border-t border-[#E5E9F1] pt-4">
      <h3 id={id+"-ui3-task-dependencies-title"} className="text-sm font-semibold text-[#323647]">Pré-requisitos</h3><p className="mt-1 text-xs text-[#5B6578]">Selecione tarefas que precisam ser concluídas antes desta.</p>

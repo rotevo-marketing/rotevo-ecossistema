@@ -57,3 +57,15 @@ test("ajuste 02: subtarefa do cliente seleciona conta unica, esconde tipo de ent
  assert.doesNotMatch(_create,/<label className="block text-xs font-medium">Tipo de entrega/);
  assert.match(_create,/Link de referência adicional/);
 });
+
+test("ajuste 02: arrastar e soltar reutilizavel respeita transicoes e nao contorna validacao",()=>{
+ const ws=_read(new URL("../../src/Components/shared/OperationalWorkspace.tsx",import.meta.url),"utf8");
+ assert.match(ws,/export function useBoardDrag/);
+ assert.match(ws,/Ele voltou para a coluna anterior/);
+ assert.match(_central,/useBoardDrag\(\{canMove:dragRefusal,onMove:dragMove/);
+ assert.match(_central,/updateTask\(item\.project,item\.task,\{status:internalColumnStatus\[column\]\}\)/); // dependencias e conclusao preservadas
+ assert.match(_central,/moveClientAction\(assigned,column,currentUserId!\)/);
+ assert.match(_central,/intent:column==="adjust"\?"adjust":"validate"/); // ajustes/validacao exigem o dialogo existente
+ assert.match(_central,/Aprovações são tratadas pelo fluxo de validação/);
+ assert.doesNotMatch(_central,/column==="cancelled"[^;]*moveClientAction/);
+});

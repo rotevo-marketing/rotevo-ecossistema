@@ -1,7 +1,7 @@
 "use client";
 import {UnreadConversationBadge} from "@/Components/shared/UnreadConversations";
 
-import {useId,useRef,useState,type FormEvent,type ReactNode} from "react";
+import {useId,useRef,useState,type DragEvent,type FormEvent,type ReactNode} from "react";
 import {RotevoTablerIcon,type RotevoIconName} from "@/Components/RotevoTablerIcon";
 import type {ExecutionItem} from "@/Components/cliente/ProjectTimeline";
 import type {OperationalParent} from "@/lib/security/operationalParent";
@@ -121,8 +121,52 @@ export function OperationalActivities<T extends Project>({project,parent,members
  return inline?<div className="space-y-2">{!hideList&&<h4 className="text-sm font-semibold">Atividades da equipe</h4>}{body}</div>:<OperationalSection title={parent.type==="task"?"Subtarefas internas":"Atividades de produção"} expanded={children.length>0||!!origin}>{body}</OperationalSection>;
 }
 
-export function OperationalBoardColumn({name,count,color,children}:{name:string;count:number;color:string;children:ReactNode}){
- return <section className="rv-work-board-column" aria-label={name+" · "+count} style={{"--work-lane":color} as React.CSSProperties}>
+/**
+ * Arrastar e soltar reutilizável para quadros Kanban (Tarefas hoje; Conteúdo e Campanhas depois).
+ * O hook NÃO altera dados: pergunta ao consumidor se a transição é permitida (canMove devolve a mensagem de recusa)
+ * e delega a gravação a onMove, que reutiliza as regras e os endpoints existentes. Enquanto onMove não confirma,
+ * o cartão permanece na coluna de origem; em falha ele continua lá e o usuário é avisado.
+ */
+export function useBoardDrag({canMove,onMove,onMessage}:{
+ canMove:(cardId:string,toColumn:string)=>string|null;
+ onMove:(cardId:string,toColumn:string)=>Promise<boolean>;
+ onMessage:(message:string,tone:"error"|"info")=>void;
+}){
+ const [dragId,setDragId]=useState<string|null>(null);
+ const [overColumn,setOverColumn]=useState<string|null>(null);
+ const [busyId,setBusyId]=useState<string|null>(null);
+ const reset=()=>{setDragId(null);setOverColumn(null);};
+ return {
+  dragId,busyId,
+  cardProps:(cardId:string,enabled:boolean)=>({
+   draggable:enabled&&!busyId,
+   "data-board-card":cardId,
+   "data-dragging":dragId===cardId||undefined,
+   "data-busy":busyId===cardId||undefined,
+   onDragStart:(event:DragEvent)=>{if(!enabled||busyId){event.preventDefault();return;}event.dataTransfer.setData("text/plain",cardId);event.dataTransfer.effectAllowed="move";setDragId(cardId);},
+   onDragEnd:reset
+  }),
+  columnProps:(columnId:string)=>{
+   const refusal=dragId?canMove(dragId,columnId):null;
+   return {
+    "data-drop-state":dragId&&overColumn===columnId?(refusal?"blocked":"ok"):undefined,
+    onDragOver:(event:DragEvent)=>{if(!dragId)return;event.preventDefault();event.dataTransfer.dropEffect=refusal?"none":"move";if(overColumn!==columnId)setOverColumn(columnId);},
+    onDragLeave:(event:DragEvent)=>{if(!(event.currentTarget as HTMLElement).contains(event.relatedTarget as Node|null))setOverColumn(current=>current===columnId?null:current);},
+    onDrop:async(event:DragEvent)=>{
+     event.preventDefault();const id=dragId;reset();if(!id)return;
+     const message=canMove(id,columnId);if(message){onMessage(message,"error");return;}
+     setBusyId(id);
+     try{const ok=await onMove(id,columnId);if(!ok)onMessage("Não foi possível mover o cartão. Ele voltou para a coluna anterior.","error");}
+     catch{onMessage("Não foi possível mover o cartão. Ele voltou para a coluna anterior.","error");}
+     finally{setBusyId(null);}
+    }
+   };
+  }
+ };
+}
+
+export function OperationalBoardColumn({name,count,color,children,dropProps}:{name:string;count:number;color:string;children:ReactNode;dropProps?:Record<string,unknown>}){
+ return <section {...dropProps} className="rv-work-board-column" aria-label={name+" · "+count} style={{"--work-lane":color} as React.CSSProperties}>
   <header><h3>{name}</h3><span>{count}</span></header>
   <div className="rv-work-board-items">{children}</div>
  </section>;

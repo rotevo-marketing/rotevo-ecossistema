@@ -258,3 +258,18 @@ html[data-rotevo-appearance="dark"] :is(.rv-workspace,.rv-work-dialog,.rv-work-c
 /* Shared operational controls: local scope, no document/editor overrides. */
 .rv-work-related-form select {min-height:var(--rv-ds-select-height,40px);}
 .rv-workspace .rv-work-views button:focus-visible {outline:2px solid var(--work-blue);outline-offset:-2px;}
+
+/* Arrastar e soltar do Kanban: destino válido, destino recusado, cartão em movimento e gravando. */
+.rv-work-board-column[data-drop-state="ok"]{outline:2px dashed var(--work-lane,#0073EA);outline-offset:-3px;background:rgba(0,115,234,0.05);}
+.rv-work-board-column[data-drop-state="blocked"]{outline:2px dashed #C9CED8;outline-offset:-3px;cursor:not-allowed;}
+[data-board-card][draggable="true"]{cursor:grab;}
+[data-board-card][data-dragging]{opacity:.45;box-shadow:0 8px 20px rgba(9,13,28,.18);}
+[data-board-card][data-busy]{opacity:.6;pointer-events:none;}
+
+/* Controle circular de conclusão de etapas (checklists de tarefas, subtarefas e Portal do Cliente). */
+input.rv-check-circle{appearance:none;-webkit-appearance:none;display:inline-grid;place-content:center;flex:none;width:18px;height:18px;margin:0;border:1.5px solid #B4BBCB;border-radius:9999px;background:#fff;cursor:pointer;transition:background .12s,border-color .12s;}
+input.rv-check-circle:hover:not(:disabled){border-color:#00C875;}
+input.rv-check-circle:checked{background:#00C875;border-color:#00C875;}
+input.rv-check-circle:checked::after{content:"";width:5px;height:9px;margin-top:-1px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg);}
+input.rv-check-circle:disabled{cursor:default;opacity:.6;}
+input.rv-check-circle:focus-visible{outline:2px solid #0073EA;outline-offset:2px;}

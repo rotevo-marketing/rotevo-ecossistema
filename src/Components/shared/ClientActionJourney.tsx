@@ -125,7 +125,7 @@ export function SubtaskDetailFields({subtask,projectId,assignmentId,userId,edita
  return <section className="space-y-3" aria-label="Propriedades da subtarefa">
   {subtask.startDate&&<p className="text-xs">Início: {subtask.startDate.split("-").reverse().join("/")}</p>}
   <div className="flex justify-between gap-2"><h3 className="text-sm font-semibold">Checklist da subtarefa</h3><span className="text-xs" aria-live="polite">{subtask.checklist.filter(step=>step.done).length}/{subtask.checklist.length}</span></div>
-  {subtask.checklist.length?<ul className="space-y-2">{subtask.checklist.map(step=><li key={step.id}><label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={step.done} disabled={!editable||busy} onChange={()=>void toggle(step)}/><span>{step.text}</span></label></li>)}</ul>:<p className="text-xs">Nenhuma etapa cadastrada.</p>}
+  {subtask.checklist.length?<ul className="space-y-2">{subtask.checklist.map(step=><li key={step.id}><label className="flex items-start gap-2 text-sm"><input type="checkbox" className="rv-check-circle mt-0.5" checked={step.done} disabled={!editable||busy} onChange={()=>void toggle(step)}/><span className={step.done?"text-[#8A93A6] line-through":""}>{step.text}</span></label></li>)}</ul>:<p className="text-xs">Nenhuma etapa cadastrada.</p>}
   {error&&<p role="alert" className="text-xs text-red-700">{error}</p>}
  </section>;
 }

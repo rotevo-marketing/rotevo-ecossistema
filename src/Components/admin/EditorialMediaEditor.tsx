@@ -109,7 +109,7 @@ export default function EditorialMediaEditor({projectId,format,channel,value,onC
  }
  const move=(i:number,d:number)=>{const j=i+d;if(j<0||j>=media.slides.length)return;const s=[...media.slides];[s[i],s[j]]=[s[j],s[i]];commit(s);};
  return <div className="text-xs">
-  <p className="text-[11px] text-[#586274]">{heavy?"Vídeos longos, gravações brutas e arquivos pesados não são copiados para a Rotevo: use um link do Google Drive ou do YouTube. Você pode anexar a capa como imagem.":"Artes, carrosséis e vídeos curtos (Reels, Shorts, Stories) ficam no armazenamento privado, dentro dos limites configurados. Vídeos longos e arquivos pesados: use um link do Google Drive ou do YouTube."} A ordem abaixo é a ordem de exibição.</p>
+  <p className="text-[11px] text-[#586274]">{heavy?"Arquivos pesados: use link do Google Drive ou YouTube e anexe a capa como imagem.":"A ordem abaixo é a ordem de exibição. Vídeos longos: use link do Drive ou YouTube."}</p>
   <ol className="mt-2 space-y-2">
    {media.slides.map((s,i)=><li key={s.id} className="rounded-lg border border-[#E3E7F0] bg-white p-2">
     <div className="flex flex-wrap items-center gap-2"><span className="font-semibold">{i+1}. {s.kind==="video"?"Vídeo":s.kind==="link"?"Link externo":"Imagem"}</span>{s.kind==="link"&&<span className="min-w-0 truncate text-[11px] text-[#586274]">{s.url}</span>}

@@ -1,18 +1,85 @@
 "use client";
-import {useState} from "react";
+import {useEffect,useRef,useState} from "react";
+import {request} from "@/lib/operations/api";
 import {uploadMedia} from "@/lib/media/clientUpload";
 import {supabase} from "@/lib/supabase";
-import {MEDIA_LIMITS,readMedia,type EditorialMedia,type MediaSlide} from "@/lib/editorial/media";
+import {MEDIA_LIMITS,previewSpec,readMedia,type EditorialMedia,type MediaSlide} from "@/lib/editorial/media";
 import {readLibrary,useAsset,type LibraryAsset} from "@/lib/editorial/assetLibrary";
 import {externalLink,externalLinkLabel,formatTier} from "@/lib/media/policy";
 
 /** Anexa ativos privados (mesmo armazenamento e mesma autorizacao do restante da plataforma) ao item editorial. */
-export default function EditorialMediaEditor({projectId,format,value,onChange,disabled=false}:{projectId:string;format?:string;value:unknown;onChange:(media:EditorialMedia|undefined)=>void;disabled?:boolean}){
+const COVER_TYPES="image/png,image/jpeg,image/webp";
+/** Capa do vídeo: enviar imagem, usar um quadro do próprio vídeo, visualizar e substituir. Só aparece em formatos de vídeo (Reels, Stories, vídeo). */
+function VideoCover({slide,projectId,ratio,disabled,onPoster}:{slide:MediaSlide;projectId:string;ratio:string;disabled:boolean;onPoster:(asset?:string)=>void}){
+ const ids=[slide.asset,slide.poster].filter((a):a is string=>!!a).map(a=>a.slice(8));
+ const key=ids.join(",");
+ const [links,setLinks]=useState<Record<string,string>>({});
+ const [frame,setFrame]=useState(false),[busy,setBusy]=useState(false),[msg,setMsg]=useState(""),[note,setNote]=useState("");
+ const video=useRef<HTMLVideoElement>(null);
+ useEffect(()=>{if(!ids.length)return;let alive=true;request<{links:Record<string,string>}>("/api/assets/resolve","POST",{ids}).then(r=>{if(alive)setLinks(r.links??{});}).catch(()=>{});return()=>{alive=false;};
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ },[key]);
+ const [rw,rh]=ratio.split(":").map(Number);
+ const fits=(w:number,h:number)=>!!w&&!!h&&Math.abs(w/h-rw/rh)/(rw/rh)<=0.06;
+ async function send(blob:Blob,name:string){
+  const token=(await supabase.auth.getSession()).data.session?.access_token;if(!token)throw Error("Sessão expirada. Entre novamente.");
+  const data=await uploadMedia(new File([blob],name,{type:blob.type}),{purpose:"planning",projectId},token);
+  onPoster("asset://"+data.id);
+ }
+ async function pick(file:File|undefined){
+  if(!file)return;setBusy(true);setMsg("");
+  try{
+   const url=URL.createObjectURL(file);
+   const size=await new Promise<{w:number;h:number}>((ok,fail)=>{const img=new Image();img.onload=()=>ok({w:img.naturalWidth,h:img.naturalHeight});img.onerror=()=>fail(Error("Imagem inválida."));img.src=url;}).finally(()=>URL.revokeObjectURL(url));
+   if(!fits(size.w,size.h)){setMsg("A capa tem proporção "+size.w+"×"+size.h+" e este formato usa "+ratio+". Envie uma imagem "+ratio+".");return;}
+   await send(file,file.name);
+  }catch(e){setMsg(e instanceof Error?e.message:"Não foi possível enviar a capa.");}finally{setBusy(false);}
+ }
+ async function capture(){
+  const v=video.current;if(!v||!v.videoWidth)return;setBusy(true);setMsg("");
+  try{
+   if(!fits(v.videoWidth,v.videoHeight)){setMsg("O vídeo tem proporção "+v.videoWidth+"×"+v.videoHeight+" e este formato usa "+ratio+". Envie uma capa personalizada em "+ratio+".");return;}
+   const canvas=document.createElement("canvas");canvas.width=v.videoWidth;canvas.height=v.videoHeight;
+   canvas.getContext("2d")?.drawImage(v,0,0);
+   const blob=await new Promise<Blob|null>(ok=>{try{canvas.toBlob(ok,"image/jpeg",0.9);}catch{ok(null);}});
+   if(!blob){setMsg("Não foi possível capturar este quadro no navegador. Envie uma capa personalizada.");return;}
+   await send(blob,"capa-quadro.jpg");setFrame(false);
+  }catch(e){setMsg(e instanceof Error?e.message:"Não foi possível usar este quadro.");}finally{setBusy(false);}
+ }
+ const poster=slide.poster?links[slide.poster.slice(8)]:undefined;
+ return <div className="mt-2 rounded-lg border border-dashed border-[#B8D7F8] bg-[#F7FAFF] p-2" aria-label="Capa do vídeo">
+  <p className="font-semibold">Capa do vídeo <span className="font-normal text-[#586274]">· proporção {ratio}</span></p>
+  <div className="mt-2 flex flex-wrap items-center gap-3">
+   <span className="inline-flex h-20 w-14 shrink-0 items-center justify-center overflow-hidden rounded-md bg-[#0B142A] text-[10px] text-[#C7D2E6]" style={{aspectRatio:rw+" / "+rh,width:rw>rh?"7rem":"3.5rem",height:"auto"}}>
+    {/* eslint-disable-next-line @next/next/no-img-element */}
+    {poster?<img src={poster} alt="Capa selecionada" className="h-full w-full object-cover" referrerPolicy="no-referrer"/>:<span className="p-1 text-center">{slide.poster?"Carregando…":"Sem capa"}</span>}
+   </span>
+   <div className="flex flex-wrap gap-2">
+    <label className="inline-flex min-h-8 cursor-pointer items-center rounded border border-[#B8D7F8] bg-white px-2 font-semibold text-[#0060B9] focus-within:ring-2 focus-within:ring-[#0073EA]">{slide.poster?"Substituir capa":"Enviar capa"}
+     <input type="file" accept={COVER_TYPES} disabled={busy||disabled} className="sr-only" aria-label="Enviar capa personalizada do vídeo" onChange={e=>{const input=e.currentTarget;void pick(input.files?.[0]).finally(()=>{input.value="";});}}/></label>
+    <button type="button" disabled={busy||disabled||!links[slide.asset?.slice(8)??""]} onClick={()=>{setFrame(v=>!v);setMsg("");}} className="min-h-8 cursor-pointer rounded border border-[#B8D7F8] bg-white px-2 font-semibold text-[#0060B9] disabled:opacity-40">{frame?"Fechar seleção de quadro":"Usar um quadro do vídeo"}</button>
+    {slide.poster&&<button type="button" disabled={busy||disabled} onClick={()=>{onPoster(undefined);setMsg("");}} className="min-h-8 cursor-pointer rounded border border-[#E3E7F0] bg-white px-2 text-[#A83E3E]">Remover capa</button>}
+   </div>
+  </div>
+  {frame&&links[slide.asset?.slice(8)??""]&&<div className="mt-2">
+   {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
+   <video ref={video} src={links[slide.asset?.slice(8)??""]} crossOrigin="anonymous" controls playsInline preload="auto" onError={()=>setMsg("Não foi possível carregar o vídeo para escolher um quadro. Envie uma capa personalizada.")} onLoadedMetadata={e=>{const v=e.currentTarget;setNote(fits(v.videoWidth,v.videoHeight)?"":"Atenção: o vídeo tem proporção "+v.videoWidth+"×"+v.videoHeight+" e este formato usa "+ratio+".");}} className="max-h-72 w-full rounded-md bg-black object-contain"/>
+   {note&&<p className="mt-1 text-[11px] text-[#8A4B00]">{note}</p>}
+   <p className="mt-1 text-[11px] text-[#586274]">Pause no quadro desejado e use o botão abaixo.</p>
+   <button type="button" disabled={busy||disabled} onClick={()=>void capture()} className="mt-1 min-h-8 cursor-pointer rounded bg-[#0073EA] px-3 font-semibold text-white disabled:opacity-40">{busy?"Salvando capa…":"Usar este quadro como capa"}</button>
+  </div>}
+  {msg&&<p role="alert" className="mt-2 text-[#A83E3E]">{msg}</p>}
+  <p className="mt-1 text-[11px] text-[#586274]">A capa, o vídeo e a legenda pertencem à mesma versão enviada para aprovação. Depois da decisão do cliente, altere-os em uma nova versão.</p>
+ </div>;
+}
+
+export default function EditorialMediaEditor({projectId,format,channel,value,onChange,disabled=false}:{projectId:string;format?:string;channel?:string;value:unknown;onChange:(media:EditorialMedia|undefined)=>void;disabled?:boolean}){
  const heavy=formatTier(format)==="heavy";
  const accept=heavy?"image/png,image/jpeg,image/webp":"image/png,image/jpeg,image/webp,video/mp4,video/webm";
  const [link,setLink]=useState("");
  const addLink=()=>{const url=externalLink(link.trim());if(!url){setError("Use um link https do Google Drive ou do YouTube.");return;}if(media.slides.length>=MEDIA_LIMITS.slides){setError("Limite de "+MEDIA_LIMITS.slides+" itens por conteúdo.");return;}setError("");commit([...media.slides,{id:"l"+Date.now().toString(36),kind:"link",url,title:"Material em "+externalLinkLabel(url)}]);setLink("");};
  const media=readMedia(value)??{slides:[]};
+ const spec=previewSpec(channel,format),videoFormat=spec.kind==="reel"||spec.kind==="story"||spec.kind==="video";
  const [library,setLibrary]=useState<LibraryAsset[]|null>(null);
  async function openLibrary(){
   setError("");try{const token=(await supabase.auth.getSession()).data.session?.access_token;if(!token)throw Error("Sessão expirada. Entre novamente.");
@@ -50,9 +117,10 @@ export default function EditorialMediaEditor({projectId,format,value,onChange,di
      <span className="ml-auto flex gap-1">
       <button type="button" disabled={disabled||i===0} onClick={()=>move(i,-1)} aria-label={"Mover item "+(i+1)+" para antes"} className="min-h-8 min-w-8 cursor-pointer rounded border border-[#E3E7F0] disabled:opacity-40">↑</button>
       <button type="button" disabled={disabled||i===media.slides.length-1} onClick={()=>move(i,1)} aria-label={"Mover item "+(i+1)+" para depois"} className="min-h-8 min-w-8 cursor-pointer rounded border border-[#E3E7F0] disabled:opacity-40">↓</button>
-      <button type="button" disabled={disabled||media.coverId===s.id} onClick={()=>commit(media.slides,s.id)} className="min-h-8 cursor-pointer rounded border border-[#E3E7F0] px-2 disabled:opacity-40">Definir capa</button>
+      <button type="button" disabled={disabled||media.coverId===s.id} onClick={()=>commit(media.slides,s.id)} className="min-h-8 cursor-pointer rounded border border-[#E3E7F0] px-2 disabled:opacity-40">{s.kind==="image"?"Definir como miniatura":"Definir capa"}</button>
       <button type="button" disabled={disabled} onClick={()=>commit(media.slides.filter(x=>x.id!==s.id))} aria-label={"Remover item "+(i+1)} className="min-h-8 cursor-pointer rounded border border-[#E3E7F0] px-2 text-[#A83E3E]">Remover</button>
      </span></div>
+    {videoFormat&&s.kind==="video"&&s.asset&&<VideoCover slide={s} projectId={projectId} ratio={spec.ratio} disabled={disabled} onPoster={poster=>commit(media.slides.map(x=>x.id===s.id?{...x,poster}:x))}/>}
     <label className="mt-2 block">Texto alternativo<input value={s.alt??""} maxLength={MEDIA_LIMITS.alt} disabled={disabled} onChange={e=>commit(media.slides.map(x=>x.id===s.id?{...x,alt:e.target.value||undefined}:x))} className="mt-1 block w-full rounded-lg border px-3 py-2 text-sm"/></label>
    </li>)}
   </ol>

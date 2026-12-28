@@ -77,3 +77,12 @@ test("Ajuste 03: Kanban de Conteudo move so entre etapas manuais, sem aprovar ne
  assert.match(boards,/dropStatus:Record<string,string>=\{ideas:"idea",production:"production",review:"review"\}/);
  assert.doesNotMatch(boards,/dropStatus[^\n]*(approved|scheduled|published|awaiting_client)/);
 });
+
+test("Ajuste 03B: capa de video so em formatos de video, com validacao de proporcao e mesma versao", ()=>{
+ const m=rd("src/Components/admin/EditorialMediaEditor.tsx");
+ assert.match(m,/videoFormat&&s\.kind==="video"&&s\.asset&&<VideoCover/);
+ assert.match(m,/Usar um quadro do vídeo/);assert.match(m,/Enviar capa personalizada do vídeo/);
+ assert.match(m,/Math\.abs\(w\/h-rw\/rh\)/);
+ const mgr=rd("src/Components/admin/EditorialManager.tsx");
+ assert.match(mgr,/mediaChanged/);
+});

@@ -68,7 +68,7 @@ export default function ClientActionCreate({clientId,projectId,resourceId,resour
     const {users}=await request<{users:Recipient[]}>(
      "/api/admin/client-users?"+new URLSearchParams({clientId:selectedClientId,linkedOnly:"true"})
     );
-    if(current){setAccounts(users);setActor(data.user.id);}
+    if(current){setAccounts(users);setActor(data.user.id);if(users.length===1)setRecipient(old=>old||users[0].id);}
    }catch(cause){
     if(current)setError(cause instanceof Error?cause.message:"Não foi possível carregar as contas.");
    }finally{
@@ -116,7 +116,7 @@ export default function ClientActionCreate({clientId,projectId,resourceId,resour
   const draftOnly=onPrepare!==undefined||submitter?.getAttribute("value")==="draft";
   if(inFlight.current||busy||!isValid||(!draftOnly&&(!eligible||assigned)))return;
   if([reference.trim(),script.trim()].some(url=>url&&!safeClientActionSupportUrl(url))){
-   setError("Informe endereços HTTPS válidos para a referência e o roteiro.");return;
+   setError("Informe endereços HTTPS válidos para a pasta/documento do Drive e para o link de referência.");return;
   }
   if(startDate&&(!validClientActionDate(startDate)||startDate>date)){setError("A data de início deve ser anterior ou igual ao prazo.");return;}
   if(checklist.some(step=>!step.text.trim())){setError("Preencha todas as etapas do checklist.");return;}
@@ -174,21 +174,22 @@ export default function ClientActionCreate({clientId,projectId,resourceId,resour
   {error&&<p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
   {opened&&(loading?<p role="status" className="mt-2 text-sm">Carregando contas vinculadas...</p>:
    <form className="mt-3 space-y-3" onSubmit={submit}>
-    {actor&&accounts.length===0&&<p className="text-sm">Nenhuma conta de cliente elegível para este projeto.</p>}
+    {actor&&accounts.length===0&&<p className="text-sm">Nenhuma conta de cliente habilitada para este projeto. Habilite uma conta de acesso no ambiente do cliente para atribuir subtarefas.</p>}
     {accounts.length>0&&<fieldset disabled={saving||busy} className="space-y-3">
-     <label className="block text-xs font-medium">Conta do cliente<select aria-label="Conta do cliente" required className={field}
+     {accounts.length===1?<p className="rounded-lg bg-[#F4F8FF] px-3 py-2 text-xs"><span className="font-medium">Destinatário:</span> {[accounts[0].full_name,accounts[0].email].filter(Boolean).join(" · ")||"Conta vinculada"}</p>:<label className="block text-xs font-medium">Conta do cliente<select aria-label="Conta do cliente" required className={field}
       value={recipient} onChange={e=>setRecipient(e.target.value)}>
       <option value="">Selecione a conta</option>
       {accounts.map(account=><option key={account.id} value={account.id}>
        {[account.full_name,account.email].filter(Boolean).join(" · ")||"Conta vinculada"}
       </option>)}
-     </select></label>
-     <label className="block text-xs font-medium">Tipo de entrega<select aria-label="Tipo de entrega" className={field}
-      value={action} onChange={e=>setAction(e.target.value as ClientActionType)}>
-      {Object.entries(assignmentLabels).map(([value,label])=><option key={value} value={value}>{value==="custom"?"Outra atividade":label}</option>)}
-     </select></label>
-     <SubtaskCommonFields draft={common} client/>
-     <label className="block text-xs font-medium">Roteiro<input aria-label="Roteiro" type="url" maxLength={2048} className={field} value={script} onChange={e=>setScript(e.target.value)}/></label>
+     </select></label>}
+     <SubtaskCommonFields draft={common} client extra={<label className="block text-xs font-medium">Link de referência adicional (opcional)<input aria-label="Link de referência adicional" type="url" maxLength={2048} placeholder="https://..." className={field} value={script} onChange={e=>setScript(e.target.value)}/></label>}/>
+     <details className="rounded-lg border border-[#E3E7F0] px-3 py-2 text-xs"><summary className="cursor-pointer font-medium">Opções avançadas · forma de entrega no Portal</summary>
+      <label className="mt-2 block font-medium">Forma de entrega<select aria-label="Forma de entrega" className={field} value={action} onChange={e=>setAction(e.target.value as ClientActionType)}>
+       {Object.entries(assignmentLabels).map(([value,label])=><option key={value} value={value}>{value==="custom"?"Outra atividade":label}</option>)}
+      </select></label>
+      <p className="mt-1 text-[11px] text-[#5B6578]">Define o formulário que o cliente vê no Portal (link do Drive, material, resposta ou confirmação).</p>
+     </details>
      {!eligible&&eligibilityReason&&<p className="text-xs">{eligibilityReason}</p>}
      {!onPrepare&&eligible&&sourceNeedsSave&&<p className="text-xs">O conteúdo será salvo antes de registrar a atribuição.</p>}
      <div className="flex flex-wrap gap-2">

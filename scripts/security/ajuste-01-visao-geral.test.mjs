@@ -38,3 +38,22 @@ test("tabelas: coluna Cliente some quando agrupado por cliente e mostra foto, no
  assert.match(s,/showClientColumn&&<td data-task-column="project"/);
  assert.match(s,/clientEnvironmentHref\(client\.slug,"summary"\)/);
 });
+
+// Ajuste 02 — Central de Tarefas
+import {readFileSync as _read} from "node:fs";
+const _central=_read(new URL("../../src/Components/admin/CentralTarefas.tsx",import.meta.url),"utf8");
+const _create=_read(new URL("../../src/Components/admin/ClientActionCreate.tsx",import.meta.url),"utf8");
+test("ajuste 02: Kanban com colunas unicas e menus da barra fecham fora/Esc",()=>{
+ assert.match(_central,/boardStageMap/);
+ for(const name of ["Pendente","Em andamento","Aguardando","Em revisão","Em ajustes","Concluída"])assert.ok(_central.includes('name:"'+name+'"'),name);
+ assert.doesNotMatch(_central,/"internal-"\+/);
+ assert.match(_central,/data-toolbar-root/);
+ assert.match(_central,/event\.key==="Escape"\)closeAll/);
+ assert.match(_central,/view==="board"\?filtered/);
+});
+test("ajuste 02: subtarefa do cliente seleciona conta unica, esconde tipo de entrega e padroniza materiais",()=>{
+ assert.match(_create,/users\.length===1\)setRecipient/);
+ assert.match(_create,/Opções avançadas · forma de entrega/);
+ assert.doesNotMatch(_create,/<label className="block text-xs font-medium">Tipo de entrega/);
+ assert.match(_create,/Link de referência adicional/);
+});

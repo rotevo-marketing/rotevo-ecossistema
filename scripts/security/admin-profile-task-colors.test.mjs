@@ -22,9 +22,8 @@ test("task status chips are semantically distinct and keep AA text contrast",()=
  const ratio=(x,y)=>{const [hi,lo]=[lum(x),lum(y)].sort((m,n)=>n-m);return (hi+0.05)/(lo+0.05)};
  for(const r of rows)assert.ok(ratio(r.bg,r.fg)>=4.5,r.name+" contraste "+ratio(r.bg,r.fg).toFixed(2));
  const by=Object.fromEntries(rows.map(r=>[r.id,r]));
- const distinct=["planned","in_progress","completed","cancelled"].map(id=>by[id].bg+by[id].bar);
- assert.equal(new Set(distinct).size,4);
- assert.equal(by.blocked.bg,by.in_progress.bg); // "Aguardando" compartilha o tom de atencao de "Em andamento" por decisao de design
+ const distinct=["planned","in_progress","blocked","completed","cancelled"].map(id=>by[id].bg+by[id].bar);
+ assert.equal(new Set(distinct).size,5); // Ajuste 02: cada situacao tem cor propria, igual em Lista, Kanban, filtros e detalhes
 });
 
 test("password change recovers from network errors and re-enables controls",()=>{

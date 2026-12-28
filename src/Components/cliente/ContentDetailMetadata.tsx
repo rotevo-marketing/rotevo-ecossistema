@@ -29,7 +29,7 @@ export function ContentDetailMaterials({briefUrl,driveUrl,references,safeLink}:{
   return url?[{url,note:reference.note?.trim(),hostname:new URL(url).hostname}]:[];
  });
  if(!briefing&&!material&&!creative.length)return null;
- return <section className="mt-5" aria-label="Materiais e referências">
+ return <section className="mt-8 border-t border-[#EEF0F5] pt-5" aria-label="Materiais e referências">
   <h4 className="text-sm font-semibold">Documentos e materiais</h4>
   <div className="mt-3 space-y-3">
    {briefing&&<div className={styles.material}><h5>Roteiro e briefing</h5><a href={briefing} target="_blank" rel="noopener noreferrer"><RotevoTablerIcon name="link" size={15}/>Abrir roteiro e briefing ↗</a></div>}

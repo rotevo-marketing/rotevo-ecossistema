@@ -50,12 +50,12 @@ export default function EditorialPreview({channel,format,title,caption,version,m
   </header>}
   {!stage&&<p className="mt-1 text-[11px] text-[#586274]">Simulação de apresentação. A aparência final pode variar em cada rede; nada é publicado a partir daqui.</p>}
   <div className={"mx-auto w-full "+(stage?"":"mt-3 ")+(stage&&spec.kind==="video"?"max-w-[560px]":stage&&spec.ratio==="9:16"?"max-w-[300px]":"max-w-[360px]")}>
-   <div className="relative overflow-hidden rounded-xl border border-[#C9D5E8] bg-[#0B142A]" style={{aspectRatio:spec.css}} role="group" aria-roledescription={multi?"carrossel":undefined} aria-label={title}
+   <div className={"relative overflow-hidden rounded-xl border "+(total?"border-[#C9D5E8] bg-[#0B142A]":"border-dashed border-[#C9D5E8] bg-[#F3F6FB]")} style={{aspectRatio:spec.css}} role="group" aria-roledescription={multi?"carrossel":undefined} aria-label={title}
     tabIndex={multi?0:undefined}
     onKeyDown={e=>{if(!multi)return;if(e.key==="ArrowRight"){e.preventDefault();go(1);}else if(e.key==="ArrowLeft"){e.preventDefault();go(-1);}}}
     onTouchStart={e=>{touch.current=e.touches[0]?.clientX??null;}}
     onTouchEnd={e=>{if(!multi||touch.current===null)return;const dx=(e.changedTouches[0]?.clientX??touch.current)-touch.current;touch.current=null;if(Math.abs(dx)>40)go(dx<0?1:-1);}}>
-    {!total&&<div className="flex h-full items-center justify-center p-4 text-center text-xs text-[#C7D2E6]">{state==="loading"?"Carregando mídia…":"Nenhuma mídia anexada a esta versão."}</div>}
+    {!total&&<div className="flex h-full flex-col items-center justify-center gap-2 p-4 text-center text-xs text-[#586274]"><RotevoTablerIcon name={spec.kind==="reel"||spec.kind==="story"||spec.kind==="video"?"movie":"photo"} size={28} stroke={1.5}/><p className="font-semibold text-[#344054]">{state==="loading"?"Carregando mídia…":"Nenhuma mídia anexada"}</p>{state!=="loading"&&<p className="max-w-[220px]">Anexe imagem ou vídeo na seção Publicação para ver a prévia.</p>}</div>}
     {slides.map((slide,i)=>i!==index?null:<div key={slide.id} className="absolute inset-0" aria-roledescription={multi?"slide":undefined} aria-label={multi?"Slide "+(i+1)+" de "+total:undefined}>
      {slide.kind==="link"&&slide.url&&<div className="flex h-full flex-col items-center justify-center gap-3 bg-[#0B142A] p-5 text-center text-white">
       <RotevoTablerIcon name="link" size={32} stroke={1.6}/>

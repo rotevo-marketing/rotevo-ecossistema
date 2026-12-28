@@ -53,37 +53,82 @@ export function PublicationCard({item,situation,canAttach,onAttach,onOpen}:{item
 
 
 type SimItem={channel:string;format?:string;title:string;caption?:string;version?:string;media?:unknown};
-/** Simulação da publicação reutilizável (detalhes, formulário e Portal). Respeita a proporção e as características de cada formato; nada é publicado a partir dela. */
-export function PublicationSimulation({item,profileName,profilePhoto,onExpand,embedded=false}:{item:SimItem;profileName:string;profilePhoto?:string|null;onExpand?:()=>void;embedded?:boolean}){
- const spec=previewSpec(item.channel,item.format),ch=getEditorialChannel(item.channel);
- const [open,setOpen]=useState(false);
- const text=item.caption??"",long=text.length>140;
- const vertical=spec.ratio==="9:16",feed=!vertical&&spec.kind!=="video";
- const width=spec.kind==="video"?"max-w-[600px]":vertical?"max-w-[340px]":"max-w-[460px]";
- const card=<div className={"mx-auto w-full "+width+" rounded-2xl bg-white p-3 shadow-[0_6px_24px_rgba(16,24,40,0.10)]"}>
-  <div className="flex items-center gap-2.5 px-1 pb-3">
-   <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#0073EA] text-xs font-bold text-white">
-    {/* eslint-disable-next-line @next/next/no-img-element */}
-    {profilePhoto?<img src={profilePhoto} alt="" className="h-full w-full object-cover" referrerPolicy="no-referrer"/>:initials(profileName)}
-   </span>
-   <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-[#252B3A]">{profileName}</p><p className="text-[11px] text-[#697386]">{ch.label}{vertical?" · "+(spec.kind==="story"?"Story":"Reel"):""}</p></div>
-   <RotevoTablerIcon name="dots" size={18} stroke={1.6}/>
-  </div>
-  <EditorialPreview variant="stage" channel={item.channel} format={item.format} title={item.title} caption={item.caption} version={item.version} media={item.media}/>
-  {spec.kind!=="story"&&<div className="mt-3 flex items-center gap-4 px-1 text-[#344054]" aria-label="Interações da rede social (ilustrativas)">
-   <RotevoTablerIcon name="heart" size={feed?22:20} stroke={1.6}/><RotevoTablerIcon name="message-circle" size={feed?22:20} stroke={1.6}/><RotevoTablerIcon name="send" size={feed?22:20} stroke={1.6}/><span className="flex-1"/><RotevoTablerIcon name="bookmark" size={feed?22:20} stroke={1.6}/>
-  </div>}
-  {spec.kind==="story"?<p className="mt-3 px-1 text-[11px] text-[#697386]">Story: a legenda não é exibida na publicação.</p>:<>
-   <p className="mt-2 px-1 text-sm text-[#252B3A]"><strong className="font-semibold">{profileName}</strong> <span className="whitespace-pre-wrap break-words">{long&&!open?text.slice(0,140)+"…":text||"Sem legenda."}</span></p>
-   {long&&<button type="button" onClick={()=>setOpen(v=>!v)} aria-expanded={open} className="mt-1 min-h-6 cursor-pointer px-1 text-[11px] font-semibold text-[#0060B9] underline">{open?"Ver menos":"Ver legenda completa"}</button>}</>}
-  <p className="mt-3 border-t border-[#EEF1F7] px-1 pt-2 text-[11px] text-[#697386]">Simulação ilustrativa da Rotevo. Curtidas, comentários, compartilhamentos e salvamentos não são resultados reais e nada é publicado a partir daqui.</p>
+type IconName="heart"|"message-circle"|"send"|"bookmark"|"thumb-up"|"share-3"|"repeat"|"dots";
+type Look={actions:{icon:IconName;label:string}[];labeled:boolean;sponsored?:boolean;youtube?:boolean};
+/** Ações sociais ilustrativas por canal. Sem números e sem efeito: nada é executado em plataformas externas. */
+function lookFor(channel:string):Look{
+ const key=getEditorialChannel(channel).value;
+ if(key==="Facebook")return {labeled:true,actions:[{icon:"thumb-up",label:"Curtir"},{icon:"message-circle",label:"Comentar"},{icon:"share-3",label:"Compartilhar"}]};
+ if(key==="LinkedIn")return {labeled:true,actions:[{icon:"thumb-up",label:"Gostei"},{icon:"message-circle",label:"Comentar"},{icon:"repeat",label:"Compartilhar"},{icon:"send",label:"Enviar"}]};
+ if(key==="Tráfego pago")return {labeled:true,sponsored:true,actions:[{icon:"thumb-up",label:"Curtir"},{icon:"message-circle",label:"Comentar"},{icon:"share-3",label:"Compartilhar"}]};
+ if(key==="YouTube")return {labeled:true,youtube:true,actions:[{icon:"thumb-up",label:"Gostei"},{icon:"share-3",label:"Compartilhar"},{icon:"bookmark",label:"Salvar"}]};
+ if(key==="TikTok")return {labeled:false,actions:[{icon:"heart",label:"Curtir"},{icon:"message-circle",label:"Comentar"},{icon:"bookmark",label:"Salvar"},{icon:"share-3",label:"Compartilhar"}]};
+ if(key==="X"||key==="Threads"||key==="Bluesky")return {labeled:false,actions:[{icon:"message-circle",label:"Responder"},{icon:"repeat",label:"Republicar"},{icon:"heart",label:"Curtir"},{icon:"share-3",label:"Compartilhar"}]};
+ return {labeled:false,actions:[{icon:"heart",label:"Curtir"},{icon:"message-circle",label:"Comentar"},{icon:"send",label:"Enviar"},{icon:"bookmark",label:"Salvar"}]};
+}
+const iconButton="inline-flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-md px-2 text-[12px] font-medium text-[#344054] hover:bg-[#F1F4F9] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0073EA]";
+
+/** Perfil do cliente: avatar real quando disponível. */
+export function PublicationProfile({name,photo,sub,sponsored}:{name:string;photo?:string|null;sub:string;sponsored?:boolean}){
+ return <div className="flex items-center gap-2.5">
+  <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#0073EA] text-xs font-bold text-white">
+   {/* eslint-disable-next-line @next/next/no-img-element */}
+   {photo?<img src={photo} alt="" className="h-full w-full object-cover" referrerPolicy="no-referrer"/>:initials(name)}
+  </span>
+  <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-[#252B3A]">{name}</p><p className="truncate text-[11px] text-[#697386]">{sponsored?"Patrocinado · ":""}{sub}</p></div>
  </div>;
- if(embedded)return <div className="bg-[#EEF1F7] p-4 sm:p-6 lg:overflow-y-auto" aria-label="Simulação da publicação">{card}</div>;
- return <section aria-label="Simulação da publicação" className="mt-5 rounded-2xl border border-[#C9D9F0] bg-gradient-to-b from-[#F3F8FF] to-[#E8F0FB] p-4 sm:p-5">
-  <header className="mb-3 flex flex-wrap items-center justify-between gap-2"><div><h4 className="text-sm font-semibold text-[#252B3A]">Simulação da publicação</h4><p className="text-[11px] text-[#586274]">{spec.label} · {ch.label}{item.version?" · Versão "+item.version:""}</p></div>
-   {onExpand&&<button type="button" onClick={onExpand} className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-[#B8D7F8] bg-white px-3 text-xs font-semibold text-[#0060B9] hover:border-[#0073EA]"><RotevoTablerIcon name="eye" size={15}/>Ampliar</button>}</header>
-  {card}
+}
+
+/** Legenda única do conteúdo (mesma fonte para compacta, ampliada e Portal). */
+export function PublicationCaption({text,name,limit=140,scroll=false}:{text?:string;name?:string;limit?:number;scroll?:boolean}){
+ const [open,setOpen]=useState(false);
+ const value=text??"",long=value.length>limit;
+ return <div className="text-sm text-[#252B3A]">
+  <p className={"whitespace-pre-wrap break-words "+(scroll?"max-h-[46dvh] overflow-y-auto pr-1":"")}>{name&&<strong className="font-semibold">{name} </strong>}{value?(long&&!open&&!scroll?value.slice(0,limit)+"…":value):<span className="text-[#697386]">Sem legenda.</span>}</p>
+  {long&&!scroll&&<button type="button" onClick={()=>setOpen(v=>!v)} aria-expanded={open} className="mt-1 min-h-6 cursor-pointer text-[12px] font-semibold text-[#0060B9] hover:underline">{open?"Ver menos":"Ver legenda completa"}</button>}
+ </div>;
+}
+
+/** Publicação (compacta): perfil, mídia, ações do canal, legenda e botão Ampliar. Reutilizável por conteúdo editorial e, no futuro, criativos. */
+export function PublicationSimulation({item,profileName,profilePhoto,onExpand,showCaption=true,flat=false}:{item:SimItem;profileName:string;profilePhoto?:string|null;onExpand?:()=>void;showCaption?:boolean;flat?:boolean}){
+ const spec=previewSpec(item.channel,item.format),ch=getEditorialChannel(item.channel),look=lookFor(item.channel);
+ const vertical=spec.ratio==="9:16";
+ const width=spec.kind==="video"?"max-w-[560px]":vertical?"max-w-[320px]":"max-w-[440px]";
+ const actions=<div className="flex items-center gap-0.5 text-[#344054]" role="group" aria-label="Interações do canal (ilustrativas, sem efeito)">
+  {look.actions.map(a=><span key={a.label} title={a.label} className={iconButton}><RotevoTablerIcon name={a.icon} size={20} stroke={1.7}/>{look.labeled&&<span>{a.label}</span>}</span>)}
+ </div>;
+ const card=<div className={"mx-auto w-full "+width}>
+  {!look.youtube&&!flat&&<div className="flex items-center gap-2 pb-2"><div className="min-w-0 flex-1"><PublicationProfile name={profileName} photo={profilePhoto} sub={ch.label} sponsored={look.sponsored}/></div><RotevoTablerIcon name="dots" size={20} stroke={1.7}/></div>}
+  <EditorialPreview variant="stage" channel={item.channel} format={item.format} title={item.title} caption={item.caption} version={item.version} media={item.media}/>
+  {look.youtube&&<div className="mt-3"><p className="text-[15px] font-semibold leading-snug text-[#252B3A]">{item.title||"Título do vídeo"}</p><div className="mt-2"><PublicationProfile name={profileName} photo={profilePhoto} sub={vertical?"Shorts":"Vídeo"}/></div></div>}
+  <div className={look.labeled?"mt-2 border-t border-[#EEF1F7] pt-1":"mt-2"}>{actions}</div>
+  {showCaption&&(spec.kind==="story"?<p className="mt-2 text-[12px] text-[#697386]">Story: a legenda não é exibida na publicação.</p>
+   :<div className="mt-1"><PublicationCaption text={item.caption} name={look.youtube?undefined:profileName}/></div>)}
+ </div>;
+ if(flat)return <div aria-label="Publicação">{card}</div>;
+ return <section aria-label="Publicação" className="mt-6">
+  <header className="mb-3 flex items-center justify-between gap-2"><h4 className="text-sm font-semibold text-[#252B3A]">Publicação</h4>
+   {onExpand&&<button type="button" onClick={onExpand} aria-label="Ampliar publicação" className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold text-[#0060B9] hover:bg-[#E5F1FF] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0073EA]"><RotevoTablerIcon name="arrows-maximize" size={17} stroke={1.8}/>Ampliar</button>}</header>
+  <div className="rounded-xl bg-[#F6F8FC] p-4 sm:p-5">{card}</div>
+  <p className="mt-2 text-[11px] text-[#697386]">Visualização ilustrativa da Rotevo. Nada é publicado a partir daqui; ícones ilustrativos não são resultados reais e não há métricas.</p>
  </section>;
+}
+
+/** Visualização ampliada sem decisão: mídia à esquerda, legenda à direita (rolagem independente). Vertical no celular. */
+export function PublicationLightbox({item,profileName,profilePhoto,onClose}:{item:SimItem;profileName:string;profilePhoto?:string|null;onClose:()=>void}){
+ const ch=getEditorialChannel(item.channel);
+ return <div className="fixed inset-0 z-[140] flex items-center justify-center p-2 sm:p-5">
+  <button type="button" aria-label="Fechar visualização" onClick={onClose} className="absolute inset-0 bg-[#090D1C]/70"/>
+  <section role="dialog" aria-modal="true" aria-label={"Publicação: "+item.title} className="relative z-10 flex h-[min(92dvh,820px)] w-full max-w-[1000px] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+   <DialogFocus onClose={onClose}/>
+   <header className="flex shrink-0 items-center justify-between gap-3 border-b border-[#E5E9F1] px-4 py-3"><div className="min-w-0 flex-1"><PublicationProfile name={profileName} photo={profilePhoto} sub={ch.label+(item.version?" · Versão "+item.version:"")}/></div>
+    <button type="button" aria-label="Fechar" onClick={onClose} className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md text-[#525B70] hover:bg-[#F3F4F8] focus-visible:outline-2 focus-visible:outline-[#0073EA]"><RotevoTablerIcon name="x" size={20} stroke={1.8}/></button></header>
+   <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto md:grid-cols-[minmax(0,1.3fr)_minmax(280px,0.7fr)] md:overflow-hidden">
+    <div className="bg-[#F6F8FC] p-4 sm:p-6 md:overflow-y-auto"><PublicationSimulation flat showCaption={false} item={item} profileName={profileName} profilePhoto={profilePhoto}/></div>
+    <div className="p-4 sm:p-6 md:overflow-y-auto md:border-l md:border-[#E5E9F1]"><h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#697386]">Legenda</h3><PublicationCaption scroll text={item.caption}/></div>
+   </div>
+  </section>
+ </div>;
 }
 
 type Row={id:string;content_version:string;decision:"approved"|"changes_requested";comment:string|null;decided_at:string};
@@ -113,10 +158,11 @@ export function PublicationViewer({item,situation,clientView,profileName,profile
     <button type="button" aria-label="Fechar" onClick={onClose} className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-[#525B70] hover:bg-[#F3F4F8]"><RotevoTablerIcon name="x" size={18}/></button>
    </header>
    <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto lg:grid-cols-[minmax(0,1.25fr)_minmax(320px,0.75fr)] lg:overflow-hidden">
-    <div className="bg-[#EEF1F7] p-4 sm:p-6 lg:overflow-y-auto" aria-label="Simulação da publicação">
-     <PublicationSimulation embedded item={item} profileName={profileName} profilePhoto={profilePhoto}/>
+    <div className="bg-[#EEF1F7] p-4 sm:p-6 lg:overflow-y-auto" aria-label="Publicação">
+     <PublicationSimulation flat showCaption={false} item={item} profileName={profileName} profilePhoto={profilePhoto}/>
     </div>
     <aside className="flex flex-col gap-4 border-t border-[#E5E9F1] p-4 sm:p-6 lg:overflow-y-auto lg:border-l lg:border-t-0" aria-label="Revisão e aprovação">
+     <div><PublicationProfile name={profileName} photo={profilePhoto} sub={ch.label}/><div className="mt-3 rounded-lg bg-[#F6F8FC] p-3"><PublicationCaption scroll text={item.caption}/></div></div>
      <div><h3 className="text-sm font-semibold text-[#252B3A]">Revisão e aprovação</h3>
       <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#EEF3FB] px-2.5 py-1 text-xs font-semibold text-[#344054]"><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#0073EA]"/>{situation}</p>
       {item.version&&<p className="mt-2 text-xs text-[#586274]">Versão em revisão: {item.version}</p>}</div>

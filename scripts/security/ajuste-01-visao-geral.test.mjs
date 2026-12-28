@@ -69,3 +69,11 @@ test("ajuste 02: arrastar e soltar reutilizavel respeita transicoes e nao contor
  assert.match(_central,/Aprovações são tratadas pelo fluxo de validação/);
  assert.doesNotMatch(_central,/column==="cancelled"[^;]*moveClientAction/);
 });
+
+test("Ajuste 03: Kanban de Conteudo move so entre etapas manuais, sem aprovar nem publicar", async()=>{
+ const {readFile}=await import("node:fs/promises");
+ const boards=await readFile(new URL("../../src/Components/cliente/EditorialBoards.tsx",import.meta.url),"utf8");
+ assert.match(boards,/useBoardDrag/);
+ assert.match(boards,/dropStatus:Record<string,string>=\{ideas:"idea",production:"production",review:"review"\}/);
+ assert.doesNotMatch(boards,/dropStatus[^\n]*(approved|scheduled|published|awaiting_client)/);
+});

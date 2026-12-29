@@ -125,7 +125,9 @@ test("project management links identify the exact project under its client",()=>
  assert.match(page,/projectIdPattern\.test\(requestedProjectId\)/);
  assert.match(page,/\.eq\("clients\.slug", clientSlug\)/);
  assert.match(page,/query = query\.eq\("id", requestedProjectId\)/);
- assert.match(clients,/projectId=\$\{encodeURIComponent\(p\.id\)\}/);
+ /* Complemento 03C: a ficha não encaminha mais ao editor legado; o planejamento é o link externo por projeto. */
+ assert.match(clients,/PlanningLinkPanel key=\{p\.id\}/);
+ assert.doesNotMatch(clients,/Gerenciar →/);
  assert.match(dashboard,/encodeURIComponent\(project\.id\)/);
 });
 

@@ -20,7 +20,8 @@ import EditorialApprovalsPanel from "@/Components/admin/EditorialApprovalsPanel"
 import ScriptImportPanel from "./ScriptImportPanel";
 import type {ExecutionItem} from "@/Components/cliente/ProjectTimeline";
 import {OperationalRecordLayout,OperationalActivities,OperationalSection,SubtaskCreation,UnifiedSubtaskList} from "@/Components/shared/OperationalWorkspace";
-import {resolveSocialProfile} from "@/lib/editorial/profile";
+import {resolveSocialProfile,readSocialAccounts,profileLabel,cleanHandle,newAccountId,type SocialAccount} from "@/lib/editorial/profile";
+import {saveSocialProfiles} from "@/lib/editorial/profileStore";
 import {PublicationSimulation,PublicationLightbox} from "@/Components/cliente/PublicationExperience";
 import ProjectConversation from "@/Components/shared/ProjectConversation";
 import EditorialCalendar,{type EditorialItem,type EditorialProject,editorialStatuses,editorialStatusLabel} from "@/Components/cliente/EditorialCalendar";
@@ -45,6 +46,7 @@ export default function EditorialManager({projects,onChanged,notificationTarget,
   try{const response=await request<{clients:{id:string;cover_image_url:string|null}[]}>("/api/admin/clients");const photos:Record<string,string>={};const assets:{id:string;asset:string}[]=[];for(const row of response.clients){if(row.cover_image_url?.startsWith("https://"))photos[row.id]=row.cover_image_url;else if(row.cover_image_url?.startsWith("asset://"))assets.push({id:row.id,asset:row.cover_image_url.slice(8)});}if(assets.length){const resolved=await request<{links:Record<string,string>}>("/api/assets/resolve","POST",{ids:[...new Set(assets.map(x=>x.asset))]});for(const a of assets)if(resolved.links[a.asset])photos[a.id]=resolved.links[a.asset];}if(alive)setClientPhotos(photos);}catch{/* Keep photo fallback without widening permissions. */}
  })();return()=>{alive=false};},[]);
  const [previewOpen,setPreviewOpen]=useState(false);
+ const [manualHandle,setManualHandle]=useState(""),[profileMsg,setProfileMsg]=useState(""),[profileBusy,setProfileBusy]=useState(false);
  const [saving,setSaving]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
  const [focusItem,setFocusItem]=useState<{projectId:string;contentId:string;channel:string;publishDate:string;nonce:number}|undefined>();
  useEffect(()=>{
@@ -149,7 +151,10 @@ export default function EditorialManager({projects,onChanged,notificationTarget,
   const notReady=approvalReadiness(editing);if(notReady){setError(notReady);return;}
   if(editing.relatedTaskId&&!project.data?.executionTimeline?.some(t=>t.id===editing.relatedTaskId)){setError("A tarefa vinculada precisa pertencer ao mesmo projeto.");return;}
   const versionChanged=!original||original.version!==editing.version;
-  const item={...editing,versionHistory:versionChanged?[...(editing.versionHistory??[]),{version:editing.version??"",at:new Date().toISOString(),note:original?"Nova versão registrada":"Versão inicial"}].slice(-100):editing.versionHistory,channelCaptions:(()=>{const e=Object.entries(editing.channelCaptions??{}).filter(([,v])=>v.trim());return e.length?Object.fromEntries(e):undefined;})(),...(privateDraft?{visibleToClient:false}:{}),preparedClientAction:preparedClientAction?.projectId===project.id?preparedClientAction:undefined,id:editing.id||(newContentId.current??=crypto.randomUUID()),title:editing.title.trim(),driveUrl:editing.driveUrl?.trim(),references:refs.map(ref=>({url:ref.url.trim(),note:ref.note.trim()}))};
+  const keepProfile=editing.publicationProfile&&(!editing.publicationProfile.channel||editing.publicationProfile.channel===editing.channel)?editing.publicationProfile:undefined;
+  const autoAccount=!keepProfile?.accountId&&!keepProfile?.handle&&accounts.length===1?accounts[0]:null;
+  const profileSnapshot=autoAccount?{channel:editing.channel,accountId:autoAccount.id,displayName:autoAccount.displayName,handle:autoAccount.handle,url:autoAccount.url}:keepProfile;
+  const item={...editing,publicationProfile:profileSnapshot,versionHistory:versionChanged?[...(editing.versionHistory??[]),{version:editing.version??"",at:new Date().toISOString(),note:original?"Nova versão registrada":"Versão inicial"}].slice(-100):editing.versionHistory,channelCaptions:(()=>{const e=Object.entries(editing.channelCaptions??{}).filter(([,v])=>v.trim());return e.length?Object.fromEntries(e):undefined;})(),...(privateDraft?{visibleToClient:false}:{}),preparedClientAction:preparedClientAction?.projectId===project.id?preparedClientAction:undefined,id:editing.id||(newContentId.current??=crypto.randomUUID()),title:editing.title.trim(),driveUrl:editing.driveUrl?.trim(),references:refs.map(ref=>({url:ref.url.trim(),note:ref.note.trim()}))};
   if(keepEditor&&original&&JSON.stringify(original)===JSON.stringify(item))return {id:original.id,version:original.version};
   const data=await persist(editing.id?items.map(t=>t.id===editing.id?item:t):[...items,item],project,keepEditor?"draft":true);
   if(!keepEditor)return;
@@ -195,6 +200,34 @@ export default function EditorialManager({projects,onChanged,notificationTarget,
    onChange={e=>setEditing({...editing,visibleToClient:e.target.checked})} className="h-4 w-4 accent-[#0073EA]"/>
   Compartilhar conteúdo no Portal do Cliente
  </label>;
+  const accounts:SocialAccount[]=project&&editing?readSocialAccounts(project.data,editing.channel):[];
+  const snap=editing?.publicationProfile;
+  const selectedAccount=accounts.find(a=>a.id===snap?.accountId);
+  const setProfile=(p:{accountId?:string;displayName?:string;handle?:string;url?:string}|undefined)=>setEditing(cur=>cur?{...cur,publicationProfile:p?{channel:cur.channel,...p}:undefined}:cur);
+  async function saveProfile(){
+   if(!project||!editing)return;const handle=cleanHandle(manualHandle);if(!handle){setProfileMsg("Informe o username.");return;}
+   setProfileBusy(true);setProfileMsg("");
+   try{const acc:SocialAccount={id:newAccountId(),displayName:"",handle,url:""};
+    const reg:Record<string,SocialAccount[]>={};for(const k of Object.keys((project.data as Record<string,unknown>|null)?.socialProfiles??{}))reg[k]=readSocialAccounts(project.data,k);
+    reg[editing.channel]=[...(reg[editing.channel]??[]),acc];
+    const res=await saveSocialProfiles(project as never,reg);onChanged(project.id,res.data as Project["data"],res.updated_at);
+    setProfile({accountId:acc.id,handle});setManualHandle("");setProfileMsg("Perfil salvo para reutilização.");
+   }catch(e){setProfileMsg(e instanceof Error?e.message:"Não foi possível salvar o perfil.");}finally{setProfileBusy(false);}
+  }
+  function PublicationProfileField(){
+   if(!editing)return null;
+   const auto=accounts.length===1&&!snap?.accountId&&!snap?.handle?accounts[0]:null;
+   return <div className="text-xs font-medium">Perfil da publicação
+    {accounts.length>0&&<select aria-label="Perfil da publicação" value={snap?.accountId??auto?.id??(snap?.handle?"__manual":"")} onChange={e=>{const v=e.target.value;if(v==="__manual"||v===""){setProfile(v==="__manual"?{handle:snap?.handle??""}:undefined);return;}const a=accounts.find(x=>x.id===v);if(a)setProfile({accountId:a.id,displayName:a.displayName,handle:a.handle,url:a.url});}} className="mt-1 block w-full rounded-lg border px-3 py-2.5 text-sm">
+     {accounts.length>1&&<option value="">Selecione o perfil</option>}
+     {accounts.map(a=><option key={a.id} value={a.id}>{profileLabel(a)||a.displayName}{a.handle&&a.displayName?" · "+a.displayName:""}</option>)}
+     <option value="__manual">Outro perfil (informar username)</option>
+    </select>}
+    {(accounts.length===0||(snap&&!snap.accountId&&snap.handle!==undefined))&&<div className="mt-1 flex gap-2"><input aria-label="Username do perfil" placeholder="@usuario" maxLength={60} value={manualHandle||snap?.handle||""} onChange={e=>{setManualHandle(e.target.value);setProfile({handle:cleanHandle(e.target.value)});}} className="min-w-0 flex-1 rounded-lg border px-3 py-2.5 text-sm"/><button type="button" disabled={profileBusy||!cleanHandle(manualHandle||snap?.handle)} onClick={()=>{setManualHandle(manualHandle||snap?.handle||"");void saveProfile();}} className="shrink-0 rounded-lg border border-[#B8D7F8] px-3 text-xs font-semibold text-[#0060B9] disabled:opacity-50">Salvar perfil</button></div>}
+    {accounts.length===0&&!snap?.handle&&<span className="mt-1 block text-[11px] text-[#697386]">Sem perfil cadastrado neste canal: aparece o nome do cliente.</span>}
+    {profileMsg&&<span role="status" className="mt-1 block text-[11px] text-[#586274]">{profileMsg}</span>}
+   </div>;
+  }
  return <div className="rv-ds-module rv-ui2-module rv-ui2-editorial rv-ui3-editorial mt-3 space-y-3">
   {notice&&<p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
   <EditorialCalendar projects={projects} members={members} clientPhotos={clientPhotos} focusItem={focusItem} saving={saving} onBulkLifecycle={changeLifecycle} onLifecycleChange={(id,item,action)=>{void changeLifecycle([{projectId:id,id:item.id}],action);}} onOwnerChange={(id,item,ownerUserId,owner)=>{const target=projects.find(p=>p.id===id);if(!target||saving)return;void persist((target.data?.editorialCalendar??[]).map(row=>row.id===item.id?{...row,ownerUserId,owner}:row),target,false);}} onPriorityChange={(id,item,priority)=>{const target=projects.find(p=>p.id===id);if(!target||saving)return;void persist((target.data?.editorialCalendar??[]).map(row=>row.id===item.id?{...row,priority}:row),target,false);}} onStatusChange={(id,item,status)=>{if(["approved","changes_requested","idea_approved","idea_changes","idea_pending"].includes(status)){setError("A aprovação formal exige uma decisão registrada no fluxo do cliente.");return false;}const target=projects.find(p=>p.id===id);if(!target)return false;const existing=target.data?.editorialCalendar??[];return persist(existing.map(row=>row.id===item.id?{...row,status}:row),target,false).then(saved=>!!saved);}} onNew={id=>{if(!discard())return;setProjectId(id||projects[0]?.id||"");newContentId.current=null;setEditing({...blank});setError("");setNotice("");}} onEdit={(id,item)=>{if(!discard())return;const source=projects.find(project=>project.id===id)?.data?.editorialCalendar?.find(row=>row.id===item.id);if(!source)return;setProjectId(id);setEditing({...source});setError("");setNotice("");}}/>
@@ -215,6 +248,7 @@ export default function EditorialManager({projects,onChanged,notificationTarget,
      <div className="text-xs font-medium">Responsável<div className="mt-1"><TaskDropdown presentation="detail" kind="people" label="Responsável pelo conteúdo" value={editing.ownerUserId??""} options={[{value:"",label:"Não atribuído"},...members.map(m=>({value:m.user_id,label:m.display_name,photo:m.avatar_url}))]} avatar={{name:editing.owner||"Não atribuído",src:members.find(m=>m.user_id===editing.ownerUserId)?.avatar_url}} onChange={id=>{const person=members.find(m=>m.user_id===id);setEditing({...editing,ownerUserId:id,owner:person?.display_name??""});}}/></div></div>
      <div className="text-xs font-medium">Canal *<VisualSelect label="Canal do conteúdo" value={editing.channel} options={editorialChannels.map(channel=>({value:channel.value,label:channel.label,icon:<EditorialChannelIcon value={channel.value} size={20}/>}))} disabled={saving||assignmentSaving} onChange={channel=>setEditing({...editing,channel})}/></div>
      <div className="text-xs font-medium">Formato<VisualSelect label="Formato" value={editing.format??""} options={["","Reels","Carrossel","Imagem estática","Vídeo","Stories","Artigo","Live","Podcast","Texto","E-mail"].map(value=>({value,label:value||"Não especificado"}))} disabled={saving||assignmentSaving} onChange={format=>setEditing({...editing,format})}/></div>
+     {PublicationProfileField()}
       {editing.id?<div className="text-xs font-medium">Versão<div className="mt-1 flex items-center gap-2"><span className="inline-flex min-h-10 items-center rounded-lg bg-[#F3F5F9] px-3 text-sm font-semibold text-[#344054]">{editing.version||"01"}</span><button type="button" title="Cria a próxima versão: a anterior permanece no histórico e a aprovação do cliente passa a valer para a nova versão" onClick={()=>setEditing({...editing,version:nextVersion(editing.version)})} className="cursor-pointer rounded-lg border border-[#B8D7F8] px-3 py-2 text-xs font-semibold text-[#0060B9]">Nova versão</button></div></div>:null}
      <label className="text-xs font-medium">Data de publicação *<input id="editor-publish-date" type="date" value={editing.publishDate} onChange={e=>setEditing({...editing,publishDate:e.target.value})} className="mt-1 block w-full rounded-lg border px-3 py-2.5 text-sm"/></label>
      <label className="text-xs font-medium">Prazo de conclusão<input type="date" value={editing.deadlineDate??""} onChange={e=>setEditing({...editing,deadlineDate:e.target.value||undefined})} className="mt-1 block w-full rounded-lg border px-3 py-2.5 text-sm"/><span className="mt-1 block text-[11px] text-[#697386]">Opcional. Deve ser igual ou anterior à publicação.</span></label>
@@ -268,7 +302,7 @@ export default function EditorialManager({projects,onChanged,notificationTarget,
 </details>
      </div></section></fieldset>
     </div>
-    <aside className="rv-editor-preview" aria-label="Prévia da publicação em tempo real"><PublicationSimulation item={{channel:editing.channel,format:editing.format,title:editing.title||"Título do conteúdo",caption:editing.caption,version:editing.version,media:editing.media}} profileName={resolveSocialProfile(project.data,editing.channel,client(project)?.name??"Perfil")} profilePhoto={clientPhotos[client(project)?.id??""]} onExpand={()=>setPreviewOpen(true)}/>{previewOpen&&<PublicationLightbox item={{channel:editing.channel,format:editing.format,title:editing.title||"Título do conteúdo",caption:editing.caption,version:editing.version,media:editing.media}} profileName={resolveSocialProfile(project.data,editing.channel,client(project)?.name??"Perfil")} profilePhoto={clientPhotos[client(project)?.id??""]} onClose={()=>setPreviewOpen(false)}/>}</aside>
+    <aside className="rv-editor-preview" aria-label="Prévia da publicação em tempo real"><PublicationSimulation item={{channel:editing.channel,format:editing.format,title:editing.title||"Título do conteúdo",caption:editing.caption,version:editing.version,media:editing.media}} profileName={resolveSocialProfile(project.data,editing.channel,client(project)?.name??"Perfil",editing.publicationProfile)} profilePhoto={clientPhotos[client(project)?.id??""]} onExpand={()=>setPreviewOpen(true)}/>{previewOpen&&<PublicationLightbox item={{channel:editing.channel,format:editing.format,title:editing.title||"Título do conteúdo",caption:editing.caption,version:editing.version,media:editing.media}} profileName={resolveSocialProfile(project.data,editing.channel,client(project)?.name??"Perfil",editing.publicationProfile)} profilePhoto={clientPhotos[client(project)?.id??""]} onClose={()=>setPreviewOpen(false)}/>}</aside>
     </div>
     <section className="rv-editor-share" aria-label="Compartilhamento"><h4>Compartilhamento com o cliente</h4>{sharingControl}</section>
  </OperationalRecordLayout><footer className="flex shrink-0 justify-end gap-2 border-t border-[#E3E6ED] bg-white px-4 py-3 sm:px-7"><button type="button" onClick={close} disabled={saving||assignmentSaving} className="cursor-pointer rounded-lg border px-4 py-2.5 text-sm">Cancelar</button><button type="button" disabled={saving||assignmentSaving} onClick={()=>void save()} className="rv-ds-action cursor-pointer rounded-lg bg-[#0073EA] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0060B9] disabled:opacity-40">{saving?"Salvando conteúdo…":"Salvar conteúdo"}</button></footer></section></div>}

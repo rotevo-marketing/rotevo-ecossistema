@@ -70,7 +70,7 @@ const VISIBLE_NAV_ITEMS=NAV_ITEMS.filter(item=>item.id!=="projects");
 /* Agrupamento do menu (auditoria): Operação, Clientes e Gestão. Mesmos módulos e rotas; só a organização muda. */
 const NAV_GROUPS:{label:string;ids:string[]}[]=[
  {label:"Operação",ids:["overview","tasks","content","meetings","campaigns"]},
- {label:"Clientes",ids:["clients","onboarding"]},
+ {label:"Clientes",ids:["clients"]},
  {label:"Gestão",ids:["team","finance"]},
 ];
 const GROUPED_NAV=NAV_GROUPS.map(g=>({label:g.label,items:g.ids.map(id=>VISIBLE_NAV_ITEMS.find(item=>item.id===id)).filter((item):item is typeof VISIBLE_NAV_ITEMS[number]=>!!item)})).filter(g=>g.items.length);
@@ -527,7 +527,7 @@ export default function AdminPage() {
           </div>
         </section>}
         {workspaceTab==="content" && !isLoading && <EditorialManager projects={projects} onOpenTask={openTask} notificationTarget={notificationTarget} createRequest={requestFor("content")} onCreateHandled={clearCreate} onChanged={(id,data,updatedAt)=>setProjects(prev=>prev.map(p=>p.id===id?{...p,data,updated_at:updatedAt}:p))}/>}
-        {workspaceTab==="clients" && !isLoading && !clientEnv && <ClientsDirectory projects={projects}/>}
+        {workspaceTab==="clients" && !isLoading && !clientEnv && <ClientsDirectory projects={projects as never} onProjectChanged={(id,data,updatedAt)=>setProjects(prev=>prev.map(p=>p.id===id?{...p,data:data as never,updated_at:updatedAt}:p))}/>}
         {workspaceTab==="clients" && !isLoading && clientEnv && (()=>{
           const mine=projects.filter(p=>getProjectClient(p)?.slug===clientEnv.slug);
           const client=mine.length?getProjectClient(mine[0]):null;

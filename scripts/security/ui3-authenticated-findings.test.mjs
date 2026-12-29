@@ -31,7 +31,7 @@ test('failed client directory query reports unavailable totals and retries witho
    if(calls===1)throw new Error('Consulta indisponível');
    return {clients:[]};
   }},'@/hooks/useUnsavedChanges':{confirmDiscardChanges:()=>true,useUnsavedChanges:()=>{}},
-  '@/Components/RotevoTablerIcon':{RotevoTablerIcon:noop},'./ClientWorkspaceManager':{default:noop},'./ClientEnvironmentShell':{default:noop},'./DirectoryControls':compile(source('Components/admin/DirectoryControls.tsx'),{'@/Components/RotevoTablerIcon':{RotevoTablerIcon:noop}}),'@/Components/operations/AssetUpload':{default:noop},'@/Components/ui/DialogFocus':{default:noop}
+  '@/Components/RotevoTablerIcon':{RotevoTablerIcon:noop},'./ClientWorkspaceManager':{default:noop},'./OperationalHubs':{AdminOnboardingHub:noop},'./PlanningLinkPanel':{default:noop},'./SocialProfilesPanel':{default:noop},'./ClientEnvironmentShell':{default:noop},'./DirectoryControls':compile(source('Components/admin/DirectoryControls.tsx'),{'@/Components/RotevoTablerIcon':{RotevoTablerIcon:noop}}),'@/Components/operations/AssetUpload':{default:noop},'@/Components/ui/DialogFocus':{default:noop}
  }).default,{projects:[]},async win=>{
   const stats=[...document.querySelectorAll('[role="group"][aria-label="Indicadores e filtros"] button')];assert.equal(stats.length,3);
   for(const stat of stats){assert.match(stat.textContent,/—/);assert.doesNotMatch(stat.textContent,/\b0\b/,'falha de consulta nao pode parecer total zero');}

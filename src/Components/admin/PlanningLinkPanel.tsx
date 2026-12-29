@@ -37,11 +37,12 @@ export default function PlanningLinkPanel({project,onChanged}:{project:Proj;onCh
    <p className="text-sm font-medium text-[#1F2A44]">{current.title||"Planejamento estratégico"}</p>
    <p className="break-all text-xs text-[#586274]">{current.url}</p>
    <div className="flex flex-wrap gap-2">
-    <a href={current.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center rounded-md bg-[#0060B9] px-3 text-sm font-medium text-white">Abrir planejamento</a>
+    <a href={current.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center rounded-md bg-[#0060B9] px-3 text-sm font-medium text-white">Abrir planejamento estratégico</a>
     <button type="button" onClick={copy} className="min-h-9 rounded-md border border-[#B8D7F8] px-3 text-sm font-medium text-[#0060B9]">Copiar link</button>
     <button type="button" onClick={()=>setEditing(true)} className="min-h-9 rounded-md border border-[#D5DAE3] px-3 text-sm font-medium text-[#344054]">Editar</button>
     <button type="button" disabled={busy} onClick={()=>save({url:current.url,title:current.title??"",sharedWithClient:!current.sharedWithClient})} className="min-h-9 rounded-md border border-[#D5DAE3] px-3 text-sm font-medium text-[#344054]">{current.sharedWithClient?"Ocultar do cliente":"Disponibilizar ao cliente"}</button>
    </div></div>}
+  {!current&&<p className="mt-3 text-sm text-[#586274]">Nenhum link de planejamento estratégico cadastrado.</p>}
   {editing&&<form className="mt-3 grid gap-3" onSubmit={e=>{e.preventDefault();void save({url,title,sharedWithClient:shared});}}>
    <label className="grid gap-1 text-xs font-medium text-[#586274]">Título (opcional)<input value={title} maxLength={120} onChange={e=>setTitle(e.target.value)} className="min-h-10 rounded-md border border-[#D5DAE3] px-3 text-sm text-[#1F2A44]"/></label>
    <label className="grid gap-1 text-xs font-medium text-[#586274]">Link do planejamento (https) *<input required type="url" inputMode="url" value={url} onChange={e=>setUrl(e.target.value)} placeholder="https://" className="min-h-10 rounded-md border border-[#D5DAE3] px-3 text-sm text-[#1F2A44]"/></label>

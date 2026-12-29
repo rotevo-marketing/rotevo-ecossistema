@@ -5,7 +5,7 @@ const read=path=>readFileSync(new URL("../../"+path,import.meta.url),"utf8");
 test("client details use centered responsive modal with accessible close affordance",()=>{
  const text=read("src/Components/admin/ClientsDirectory.tsx");
  assert.match(text,/aria-labelledby="ui3-client-details-title"/);
- assert.match(text,/max-h-\[92dvh\].*max-w-\[760px\]/);
+ assert.match(text,/max-h-\[92dvh\].*max-w-\[1040px\]/);
  assert.match(text,/aria-label="Fechar detalhes do cliente" title="Fechar"/);
  assert.doesNotMatch(text,/max-w-\[640px\] overflow-y-auto bg-white p-5 shadow-xl sm:p-6/);
 });

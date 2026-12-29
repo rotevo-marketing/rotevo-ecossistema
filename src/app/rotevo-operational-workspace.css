@@ -306,4 +306,5 @@ input.rv-check-circle:focus-visible{outline:2px solid #0073EA;outline-offset:2px
 @supports not (container-type:inline-size){
  @media (min-width:1200px){.rv-editor-grid{grid-template-columns:28fr 40fr 32fr;}}
 }
-.rv-editor-preview [data-editorial-preview]>div:first-of-type{max-width:max(260px,min(100%,calc((100dvh - 480px) * .75)));}
+.rv-editor-preview .rv-pub-card{max-width:max(260px,min(100%,calc((100dvh - 480px) * .75)));}
+.rv-pub-card [data-editorial-preview]>div:first-of-type{max-width:none;}

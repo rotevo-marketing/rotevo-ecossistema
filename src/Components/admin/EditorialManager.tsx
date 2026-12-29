@@ -20,6 +20,7 @@ import EditorialApprovalsPanel from "@/Components/admin/EditorialApprovalsPanel"
 import ScriptImportPanel from "./ScriptImportPanel";
 import type {ExecutionItem} from "@/Components/cliente/ProjectTimeline";
 import {OperationalRecordLayout,OperationalActivities,OperationalSection,SubtaskCreation,UnifiedSubtaskList} from "@/Components/shared/OperationalWorkspace";
+import {resolveSocialProfile} from "@/lib/editorial/profile";
 import {PublicationSimulation,PublicationLightbox} from "@/Components/cliente/PublicationExperience";
 import ProjectConversation from "@/Components/shared/ProjectConversation";
 import EditorialCalendar,{type EditorialItem,type EditorialProject,editorialStatuses,editorialStatusLabel} from "@/Components/cliente/EditorialCalendar";
@@ -267,7 +268,7 @@ export default function EditorialManager({projects,onChanged,notificationTarget,
 </details>
      </div></section></fieldset>
     </div>
-    <aside className="rv-editor-preview" aria-label="Prévia da publicação em tempo real"><PublicationSimulation item={{channel:editing.channel,format:editing.format,title:editing.title||"Título do conteúdo",caption:editing.caption,version:editing.version,media:editing.media}} profileName={client(project)?.name??"Perfil"} profilePhoto={clientPhotos[client(project)?.id??""]} onExpand={()=>setPreviewOpen(true)}/>{previewOpen&&<PublicationLightbox item={{channel:editing.channel,format:editing.format,title:editing.title||"Título do conteúdo",caption:editing.caption,version:editing.version,media:editing.media}} profileName={client(project)?.name??"Perfil"} profilePhoto={clientPhotos[client(project)?.id??""]} onClose={()=>setPreviewOpen(false)}/>}</aside>
+    <aside className="rv-editor-preview" aria-label="Prévia da publicação em tempo real"><PublicationSimulation item={{channel:editing.channel,format:editing.format,title:editing.title||"Título do conteúdo",caption:editing.caption,version:editing.version,media:editing.media}} profileName={resolveSocialProfile(project.data,editing.channel,client(project)?.name??"Perfil")} profilePhoto={clientPhotos[client(project)?.id??""]} onExpand={()=>setPreviewOpen(true)}/>{previewOpen&&<PublicationLightbox item={{channel:editing.channel,format:editing.format,title:editing.title||"Título do conteúdo",caption:editing.caption,version:editing.version,media:editing.media}} profileName={resolveSocialProfile(project.data,editing.channel,client(project)?.name??"Perfil")} profilePhoto={clientPhotos[client(project)?.id??""]} onClose={()=>setPreviewOpen(false)}/>}</aside>
     </div>
     <section className="rv-editor-share" aria-label="Compartilhamento"><h4>Compartilhamento com o cliente</h4>{sharingControl}</section>
  </OperationalRecordLayout><footer className="flex shrink-0 justify-end gap-2 border-t border-[#E3E6ED] bg-white px-4 py-3 sm:px-7"><button type="button" onClick={close} disabled={saving||assignmentSaving} className="cursor-pointer rounded-lg border px-4 py-2.5 text-sm">Cancelar</button><button type="button" disabled={saving||assignmentSaving} onClick={()=>void save()} className="rv-ds-action cursor-pointer rounded-lg bg-[#0073EA] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0060B9] disabled:opacity-40">{saving?"Salvando conteúdo…":"Salvar conteúdo"}</button></footer></section></div>}

@@ -2,7 +2,6 @@
 import {useMemo} from "react";
 import {editorialStatusLabel} from "@/Components/cliente/EditorialCalendar";
 import {readMedia} from "@/lib/editorial/media";
-import {readPlanningLink} from "@/lib/planning/externalLink";
 
 type Item={id:string;title:string;driveUrl?:string;referenceUrl?:string;activityLog?:{at:string;summary:string}[];completedAt?:string;dueDate?:string;archivedAt?:string;deletedAt?:string;status?:string;channel?:string;publishDate?:string;version?:string;media?:unknown};
 export type RegistryProject={id:string;title:string;slug:string;status:string;created_at:string;updated_at:string;description:string|null;data:{executionTimeline?:Item[];editorialCalendar?:Item[];[k:string]:unknown}|null};
@@ -16,7 +15,7 @@ export default function ClientRegistryPanel({mode,clientName,clientSlug,projects
  const files=useMemo(()=>{
   const out:{id:string;name:string;origin:string;url:string|null;note?:string}[]=[];
   for(const p of projects){
-   const pl=readPlanningLink(p.data);if(pl)out.push({id:p.id+"pl",name:pl.title||"Planejamento estratégico",origin:"Planejamento",url:safe(pl.url)});
+   // O link do planejamento estratégico vive no cadastro do cliente (ficha); não é mais lido do JSON legado do projeto.
    for(const t of p.data?.executionTimeline??[]){if(t.archivedAt||t.deletedAt)continue;for(const u of [t.driveUrl,t.referenceUrl])if(u)out.push({id:p.id+t.id+u,name:t.title,origin:"Tarefa",url:safe(u)});}
    for(const e of p.data?.editorialCalendar??[]){if(e.archivedAt||e.deletedAt)continue;if(e.driveUrl)out.push({id:p.id+e.id+"d",name:e.title,origin:"Conteúdo",url:safe(e.driveUrl)});
     const m=readMedia(e.media);if(m)for(const s of m.slides)out.push({id:p.id+e.id+s.id,name:e.title,origin:"Conteúdo",url:s.kind==="link"?safe(s.url):null,note:s.kind==="link"?"Link externo":(s.kind==="video"?"Vídeo":"Imagem")+" no armazenamento privado"});}

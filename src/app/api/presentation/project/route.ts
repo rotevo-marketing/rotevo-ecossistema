@@ -50,8 +50,18 @@ export async function GET(req:NextRequest){
  }
  const projected=projectForActivePresentation(project as PresentationProjectRow,profile.role==="strategist",clientModules);
  if(!projected)return fail(404);
- const rawLink=(project.data as Record<string,unknown>|null)?.planningExternalLink as {url?:unknown;title?:unknown;sharedWithClient?:unknown}|undefined;
- const link=rawLink&&typeof rawLink.url==="string"&&rawLink.url.startsWith("https://")?{url:rawLink.url,title:typeof rawLink.title==="string"?rawLink.title:undefined,sharedWithClient:rawLink.sharedWithClient===true}:null;
+ // Fonte principal: cadastro relacional do cliente. Cliente sem nenhuma linha usa o JSON legado (somente leitura);
+ // link removido/oculto no cadastro novo nunca reaparece pelo legado, e links em conflito nao sao exibidos.
+ const {data:linkRows,error:linkError}=await admin.from("client_planning_links").select("url,title,shared_with_client,status").eq("client_id",project.client_id);
+ if(linkError)return fail(503);
+ let link:{url:string;title?:string;sharedWithClient:boolean}|null=null;
+ if(linkRows&&linkRows.length){
+  const active=linkRows.find(r=>r.status==="active");
+  link=active&&typeof active.url==="string"&&active.url.startsWith("https://")?{url:active.url,title:active.title??undefined,sharedWithClient:active.shared_with_client===true}:null;
+ }else{
+  const rawLink=(project.data as Record<string,unknown>|null)?.planningExternalLink as {url?:unknown;title?:unknown;sharedWithClient?:unknown}|undefined;
+  link=rawLink&&typeof rawLink.url==="string"&&rawLink.url.startsWith("https://")?{url:rawLink.url,title:typeof rawLink.title==="string"?rawLink.title:undefined,sharedWithClient:rawLink.sharedWithClient===true}:null;
+ }
  const planningLink=link&&(profile.role==="strategist"||link.sharedWithClient)?{url:link.url,title:link.title??null}:null;
  return NextResponse.json({project:projected,planningLink},{headers:{"Cache-Control":"no-store"}});
 }

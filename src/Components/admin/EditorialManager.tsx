@@ -20,8 +20,9 @@ import EditorialApprovalsPanel from "@/Components/admin/EditorialApprovalsPanel"
 import ScriptImportPanel from "./ScriptImportPanel";
 import type {ExecutionItem} from "@/Components/cliente/ProjectTimeline";
 import {OperationalRecordLayout,OperationalActivities,OperationalSection,SubtaskCreation,UnifiedSubtaskList} from "@/Components/shared/OperationalWorkspace";
-import {resolveSocialProfile,readSocialAccounts,profileLabel,cleanHandle,newAccountId,type SocialAccount} from "@/lib/editorial/profile";
-import {saveSocialProfiles} from "@/lib/editorial/profileStore";
+import {resolveSocialProfile,profileLabel,cleanHandle,type SocialAccount} from "@/lib/editorial/profile";
+import {registryOp,useClientRegistry,RegistryRequestError} from "@/lib/clientRegistry/client";
+import type {RegistryAccount} from "@/lib/clientRegistry/model";
 import {PublicationSimulation,PublicationLightbox} from "@/Components/cliente/PublicationExperience";
 import ProjectConversation from "@/Components/shared/ProjectConversation";
 import EditorialCalendar,{type EditorialItem,type EditorialProject,editorialStatuses,editorialStatusLabel} from "@/Components/cliente/EditorialCalendar";
@@ -58,6 +59,8 @@ export default function EditorialManager({projects,onChanged,notificationTarget,
   setFocusItem({projectId:target!.id,contentId:item.id,channel:item.channel,publishDate:item.publishDate,nonce:notificationTarget.nonce});
  },[notificationTarget,projects]);
  const project=projects.find(p=>p.id===projectId);
+ const profileClientId=project?client(project)?.id:undefined;
+ const {view:registryView,reload:reloadRegistry}=useClientRegistry(profileClientId);
  /* Menu Criar da barra superior: abre o formulário existente de novo conteúdo. */
  useEffect(()=>{if(!createRequest||!projects.length)return;const timer=window.setTimeout(()=>{if(!discard())return;setProjectId(current=>current&&projects.some(p=>p.id===current)?current:projects[0].id);newContentId.current=null;setEditing({...blank});setError("");setNotice("");onCreateHandled?.();},0);return()=>window.clearTimeout(timer);// eslint-disable-next-line react-hooks/exhaustive-deps
  },[createRequest?.nonce,projects.length]);
@@ -153,7 +156,13 @@ export default function EditorialManager({projects,onChanged,notificationTarget,
   const versionChanged=!original||original.version!==editing.version;
   const keepProfile=editing.publicationProfile&&(!editing.publicationProfile.channel||editing.publicationProfile.channel===editing.channel)?editing.publicationProfile:undefined;
   const autoAccount=!keepProfile?.accountId&&!keepProfile?.handle&&accounts.length===1?accounts[0]:null;
-  const profileSnapshot=autoAccount?{channel:editing.channel,accountId:autoAccount.id,displayName:autoAccount.displayName,handle:autoAccount.handle,url:autoAccount.url}:keepProfile;
+  let profileSnapshot=autoAccount?{channel:editing.channel,accountId:autoAccount.id,displayName:autoAccount.displayName,handle:autoAccount.handle,url:autoAccount.url}:keepProfile;
+  if(profileSnapshot&&!profileSnapshot.accountId&&profileSnapshot.handle&&profileClientId){
+   // Perfil informado so por username: cadastra no cliente antes (o servidor exige conta cadastrada).
+   const created=await ensureAccount(profileSnapshot.handle,editing.channel);
+   if(!created){setError("Não foi possível cadastrar o perfil informado. Salve o perfil na ficha do cliente e selecione-o.");return;}
+   profileSnapshot={channel:editing.channel,accountId:created.id,displayName:created.displayName,handle:created.handle,url:created.url??undefined};
+  }
   const item={...editing,publicationProfile:profileSnapshot,versionHistory:versionChanged?[...(editing.versionHistory??[]),{version:editing.version??"",at:new Date().toISOString(),note:original?"Nova versão registrada":"Versão inicial"}].slice(-100):editing.versionHistory,channelCaptions:(()=>{const e=Object.entries(editing.channelCaptions??{}).filter(([,v])=>v.trim());return e.length?Object.fromEntries(e):undefined;})(),...(privateDraft?{visibleToClient:false}:{}),preparedClientAction:preparedClientAction?.projectId===project.id?preparedClientAction:undefined,id:editing.id||(newContentId.current??=crypto.randomUUID()),title:editing.title.trim(),driveUrl:editing.driveUrl?.trim(),references:refs.map(ref=>({url:ref.url.trim(),note:ref.note.trim()}))};
   if(keepEditor&&original&&JSON.stringify(original)===JSON.stringify(item))return {id:original.id,version:original.version};
   const data=await persist(editing.id?items.map(t=>t.id===editing.id?item:t):[...items,item],project,keepEditor?"draft":true);
@@ -200,19 +209,25 @@ export default function EditorialManager({projects,onChanged,notificationTarget,
    onChange={e=>setEditing({...editing,visibleToClient:e.target.checked})} className="h-4 w-4 accent-[#0073EA]"/>
   Compartilhar conteúdo no Portal do Cliente
  </label>;
-  const accounts:SocialAccount[]=project&&editing?readSocialAccounts(project.data,editing.channel):[];
+  const accounts:SocialAccount[]=editing&&registryView?registryView.accounts.filter(a=>a.channel===editing.channel&&(a.active||a.id===editing.publicationProfile?.accountId||a.legacyIds.includes(editing.publicationProfile?.accountId??"\u0000"))).map(a=>({id:a.id,displayName:a.displayName,handle:a.handle,url:a.url??""})):[];
   const snap=editing?.publicationProfile;
   const selectedAccount=accounts.find(a=>a.id===snap?.accountId);
   const setProfile=(p:{accountId?:string;displayName?:string;handle?:string;url?:string}|undefined)=>setEditing(cur=>cur?{...cur,publicationProfile:p?{channel:cur.channel,...p}:undefined}:cur);
+  async function ensureAccount(handleInput:string,channel:string):Promise<RegistryAccount|null>{
+   if(!profileClientId)return null;const handle=cleanHandle(handleInput);if(!handle)return null;
+   try{const r=await registryOp<{account:RegistryAccount}>(profileClientId,{op:"account.add",account:{channel,displayName:"",handle,url:null}});await reloadRegistry();return r.account;}
+   catch(e){
+    if(e instanceof RegistryRequestError&&e.status===409){const dup=e.body?.account as RegistryAccount|undefined;if(dup&&dup.active)return dup;setProfileMsg("Este perfil existe, mas está inativo. Reative-o na ficha do cliente.");}
+    return null;
+   }
+  }
   async function saveProfile(){
    if(!project||!editing)return;const handle=cleanHandle(manualHandle);if(!handle){setProfileMsg("Informe o username.");return;}
    setProfileBusy(true);setProfileMsg("");
-   try{const acc:SocialAccount={id:newAccountId(),displayName:"",handle,url:""};
-    const reg:Record<string,SocialAccount[]>={};for(const k of Object.keys((project.data as Record<string,unknown>|null)?.socialProfiles??{}))reg[k]=readSocialAccounts(project.data,k);
-    reg[editing.channel]=[...(reg[editing.channel]??[]),acc];
-    const res=await saveSocialProfiles(project as never,reg);onChanged(project.id,res.data as Project["data"],res.updated_at);
-    setProfile({accountId:acc.id,handle});setManualHandle("");setProfileMsg("Perfil salvo para reutilização.");
-   }catch(e){setProfileMsg(e instanceof Error?e.message:"Não foi possível salvar o perfil.");}finally{setProfileBusy(false);}
+   try{const acc=await ensureAccount(handle,editing.channel);
+    if(acc){setProfile({accountId:acc.id,displayName:acc.displayName,handle:acc.handle,url:acc.url??undefined});setManualHandle("");setProfileMsg("Perfil salvo para reutilização.");}
+    else setProfileMsg(p=>p||"Não foi possível salvar o perfil.");
+   }finally{setProfileBusy(false);}
   }
   function PublicationProfileField(){
    if(!editing)return null;
@@ -302,7 +317,7 @@ export default function EditorialManager({projects,onChanged,notificationTarget,
 </details>
      </div></section></fieldset>
     </div>
-    <aside className="rv-editor-preview" aria-label="Prévia da publicação em tempo real"><PublicationSimulation item={{channel:editing.channel,format:editing.format,title:editing.title||"Título do conteúdo",caption:editing.caption,version:editing.version,media:editing.media}} profileName={resolveSocialProfile(project.data,editing.channel,client(project)?.name??"Perfil",editing.publicationProfile)} profilePhoto={clientPhotos[client(project)?.id??""]} onExpand={()=>setPreviewOpen(true)}/>{previewOpen&&<PublicationLightbox item={{channel:editing.channel,format:editing.format,title:editing.title||"Título do conteúdo",caption:editing.caption,version:editing.version,media:editing.media}} profileName={resolveSocialProfile(project.data,editing.channel,client(project)?.name??"Perfil",editing.publicationProfile)} profilePhoto={clientPhotos[client(project)?.id??""]} onClose={()=>setPreviewOpen(false)}/>}</aside>
+    <aside className="rv-editor-preview" aria-label="Prévia da publicação em tempo real"><PublicationSimulation item={{channel:editing.channel,format:editing.format,title:editing.title||"Título do conteúdo",caption:editing.caption,version:editing.version,media:editing.media}} profileName={resolveSocialProfile(project.data,editing.channel,client(project)?.name??"Perfil",editing.publicationProfile,registryView?accounts.filter(a=>registryView.accounts.find(r=>r.id===a.id)?.active):undefined)} profilePhoto={clientPhotos[client(project)?.id??""]} onExpand={()=>setPreviewOpen(true)}/>{previewOpen&&<PublicationLightbox item={{channel:editing.channel,format:editing.format,title:editing.title||"Título do conteúdo",caption:editing.caption,version:editing.version,media:editing.media}} profileName={resolveSocialProfile(project.data,editing.channel,client(project)?.name??"Perfil",editing.publicationProfile,registryView?accounts.filter(a=>registryView.accounts.find(r=>r.id===a.id)?.active):undefined)} profilePhoto={clientPhotos[client(project)?.id??""]} onClose={()=>setPreviewOpen(false)}/>}</aside>
     </div>
     <section className="rv-editor-share" aria-label="Compartilhamento"><h4>Compartilhamento com o cliente</h4>{sharingControl}</section>
  </OperationalRecordLayout><footer className="flex shrink-0 justify-end gap-2 border-t border-[#E3E6ED] bg-white px-4 py-3 sm:px-7"><button type="button" onClick={close} disabled={saving||assignmentSaving} className="cursor-pointer rounded-lg border px-4 py-2.5 text-sm">Cancelar</button><button type="button" disabled={saving||assignmentSaving} onClick={()=>void save()} className="rv-ds-action cursor-pointer rounded-lg bg-[#0073EA] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0060B9] disabled:opacity-40">{saving?"Salvando conteúdo…":"Salvar conteúdo"}</button></footer></section></div>}

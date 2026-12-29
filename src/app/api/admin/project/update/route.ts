@@ -13,6 +13,7 @@ import {validExecutionDependencies} from "@/lib/security/executionDependencyVali
 import {validMeetingAgenda,recordMeetingMinutes} from "@/lib/security/meetingAgendaValidation";
 import {validCampaignLinks,validCampaignRecords} from "@/lib/security/campaignMetricsValidation";
 import {ecosystemDocuments} from "@/data/ecosystem2027";
+import {validatePublicationProfile} from "@/lib/clientRegistry/server";
 
 export const runtime = "nodejs";
 const fail=(status:number)=>NextResponse.json({error:"Não foi possível atualizar o projeto autorizado."},{status,headers:{"Cache-Control":"no-store"}});
@@ -61,7 +62,7 @@ export async function PATCH(req:NextRequest){
   }
  }
  const {data:existing,error:existingError}=await admin.from("planning_projects")
-   .select("data,updated_at").eq("id",b.projectId).is("trashed_at",null).neq("status","archived").maybeSingle();
+   .select("data,updated_at,client_id").eq("id",b.projectId).is("trashed_at",null).neq("status","archived").maybeSingle();
  if(existingError)return fail(503);
  if(!existing||existing.updated_at!==b.expectedUpdatedAt)return fail(409);
 const previousStages=(existing.data as Record<string,unknown>|null)?.planningStages;
@@ -196,6 +197,16 @@ const previousStages=(existing.data as Record<string,unknown>|null)?.planningSta
     if(typeof url!=="string"||url.length>2048)return fail(400);
     try{if(new URL(url).protocol!=="https:")return fail(400);}catch{return fail(400);}
    }
+  }
+ }
+ // Perfil da publicacao: so e validado quando escolhido/alterado (historico e snapshots antigos permanecem intactos).
+ // A conta precisa pertencer ao cliente do projeto e ao canal do conteudo, e estar ativa.
+ if(JSON.stringify(oldRoot.editorialCalendar)!==JSON.stringify(nextRoot.editorialCalendar)){
+  for(const raw of nextRoot.editorialCalendar as Record<string,unknown>[]){
+   const before=typeof raw.id==="string"?oldEditorialById.get(raw.id):undefined;
+   if(raw.publicationProfile===undefined||JSON.stringify(before?.publicationProfile)===JSON.stringify(raw.publicationProfile))continue;
+   const problem=await validatePublicationProfile(admin,(existing as {client_id:string}).client_id,raw.channel,raw.publicationProfile,existing.data);
+   if(problem)return NextResponse.json({error:problem},{status:400,headers:{"Cache-Control":"no-store"}});
   }
  }
  // New editorial assignees must be active team identities, not arbitrary client-supplied names.

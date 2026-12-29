@@ -1,6 +1,6 @@
 /**
- * Perfis sociais. Duas camadas, ambas dentro do JSON já existente (sem migration):
- *  - Cadastro do cliente (somente equipe): project.data.socialProfiles[canal] = SocialAccount[]
+ * Perfis sociais. Duas camadas:
+ *  - Cadastro do cliente (somente equipe): tabela client_social_accounts (fonte principal); project.data.socialProfiles[canal] é o formato legado, lido só como fallback/backfill
  *  - Instantâneo no conteúdo: item.publicationProfile (é o que o Portal do Cliente enxerga).
  * Nada é inventado: sem cadastro nem informação no conteúdo, a identificação volta ao nome do cliente.
  */
@@ -33,9 +33,9 @@ export function readAllSocialAccounts(data:unknown):Record<string,SocialAccount[
 export const profileLabel=(p:{displayName?:string;handle?:string}|undefined|null)=>p?(p.handle?"@"+cleanHandle(p.handle):(p.displayName??"")):"";
 export const newAccountId=()=>"sp_"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 /** Nome exibido na publicação: instantâneo do conteúdo > cadastro do cliente (única conta do canal) > nome do cliente. */
-export function resolveSocialProfile(data:unknown,channel:string|undefined,fallbackName:string,snapshot?:PublicationProfile|null):string{
+export function resolveSocialProfile(data:unknown,channel:string|undefined,fallbackName:string,snapshot?:PublicationProfile|null,registryAccounts?:SocialAccount[]):string{
  if(snapshot&&(!snapshot.channel||snapshot.channel===channel)){const l=profileLabel(snapshot);if(l)return l;}
- const accounts=readSocialAccounts(data,channel);
+ const accounts=registryAccounts??readSocialAccounts(data,channel);
  if(accounts.length===1){const l=profileLabel(accounts[0]);if(l)return l;}
  return fallbackName;
 }

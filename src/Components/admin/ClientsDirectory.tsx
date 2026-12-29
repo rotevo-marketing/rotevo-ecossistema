@@ -20,7 +20,7 @@ const clientOf=(p:Project)=>Array.isArray(p.clients)?p.clients[0]:p.clients;
 const fichaSections=[{id:"dados",label:"Dados do cliente"},{id:"onboarding",label:"Onboarding"},{id:"services",label:"Serviços"},{id:"perfis",label:"Perfis e canais"},{id:"planejamento",label:"Planejamento estratégico"},{id:"contracts",label:"Contratos"},{id:"drive",label:"Drive"},{id:"access",label:"Acesso"}] as const;
 export default function ClientsDirectory({projects,onProjectChanged,fullData=true,onLoadFull}:{projects:Project[];onProjectChanged?:(id:string,data:never,updatedAt:string)=>void;fullData?:boolean;onLoadFull?:()=>void}){
  const [ficha,setFicha]=useState<typeof fichaSections[number]["id"]>("dados");
- const needsData=ficha==="onboarding"||ficha==="perfis"||ficha==="planejamento";
+ const needsData=ficha==="onboarding";
  const [clients,setClients]=useState<Client[]>([]),[loading,setLoading]=useState(true),[loadFailed,setLoadFailed]=useState(false);
  const [error,setError]=useState(""),[success,setSuccess]=useState(""),[query,setQuery]=useState("");
  const [filter,setFilter]=useState("all"),[form,setForm]=useState(false),[saving,setSaving]=useState(false);
@@ -119,8 +119,8 @@ export default function ClientsDirectory({projects,onProjectChanged,fullData=tru
    {ficha==="dados"&&<div className="space-y-2 text-sm text-[#344054]"><p><span className="text-[#697386]">Situação: </span>{current.status==="active"?"Ativo":"Pausado"}</p><p><span className="text-[#697386]">Projetos vinculados: </span>{linked(current.id).length}</p></div>}
    {needsData&&!fullData&&<p role="status" className="text-sm text-[#525B70]">Carregando dados do cliente…</p>}
    {needsData&&fullData&&ficha==="onboarding"&&(linked(current.id).length?<AdminOnboardingHub projects={linked(current.id).map(p=>({...p,data:p.data??{},updated_at:p.updated_at??""})) as never} onChanged={(id,data,at)=>onProjectChanged?.(id,data as never,at)}/>:<p className="rounded-md bg-[#F6F7FB] p-3 text-sm text-[#525B70]">Sem projeto vinculado: o onboarding é criado junto com o primeiro projeto do cliente.</p>)}
-   {needsData&&fullData&&ficha==="perfis"&&<SocialProfilesPanel projects={linked(current.id).map(p=>({id:p.id,title:p.title,updated_at:p.updated_at??"",data:p.data??null}))} onChanged={(id,data,at)=>onProjectChanged?.(id,data,at)}/>}
-   {needsData&&fullData&&ficha==="planejamento"&&<div className="space-y-3"><p className="text-sm text-[#525B70]">O planejamento estratégico é acessado por link externo. Cadastre ou edite o link abaixo.</p>{linked(current.id).length?linked(current.id).map(p=><PlanningLinkPanel key={p.id} project={{id:p.id,title:p.title,updated_at:p.updated_at??"",data:p.data??null}} onChanged={(id,data,at)=>onProjectChanged?.(id,data as never,at)}/>):<p className="rounded-md bg-[#F6F7FB] p-3 text-sm text-[#525B70]">Nenhum planejamento vinculado. O link é cadastrado por projeto do cliente.</p>}</div>}
+   {current&&ficha==="perfis"&&<SocialProfilesPanel clientId={current.id}/>}
+   {current&&ficha==="planejamento"&&<div className="space-y-3"><p className="text-sm text-[#525B70]">O planejamento estratégico é acessado por link externo. Cadastre ou edite o link abaixo; ele não depende de projeto.</p><PlanningLinkPanel clientId={current.id}/></div>}
    {(ficha==="services"||ficha==="contracts"||ficha==="drive"||ficha==="access")&&<ClientWorkspaceManager key={current.id} section={ficha} hideNav clientId={current.id} clientName={current.name} contactEmail={current.contact_email??""}/>}
   </div></section></div>}
  </div>;

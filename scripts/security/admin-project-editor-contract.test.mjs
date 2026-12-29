@@ -89,9 +89,9 @@ test("presentation never fetches raw project JSON directly from browser",()=>{
 
 test("strategist project writes enforce acyclic dependency validation on server",()=>{
  const endpoint=readFileSync(new URL("app/api/admin/project/update/route.ts",root),"utf8");
- assert.match(endpoint,/validExecutionDependencies\(b\.data\)/);
+ assert.match(endpoint,/validExecutionDependencies\(b\.data,existing\.data\)/);
  const auth=endpoint.indexOf("auth.auth.getUser(");
- const validation=endpoint.indexOf("validExecutionDependencies(b.data)");
+ const validation=endpoint.indexOf("validExecutionDependencies(b.data,existing.data)");
  const update=endpoint.indexOf('.update({data:b.data,updated_at:nextAt})');
  assert.ok(validation>auth&&update>validation,"dependency validation must run before privileged write");
 });

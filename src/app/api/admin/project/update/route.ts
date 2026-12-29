@@ -74,7 +74,7 @@ const previousStages=(existing.data as Record<string,unknown>|null)?.planningSta
  const oldAccess=(existing.data as Record<string,unknown>|null)?.planningClientAccessEnabled;
  const nextAccess=(b.data as Record<string,unknown>).planningClientAccessEnabled;
  if(oldAccess!==nextAccess&&typeof nextAccess!=="boolean")return fail(400);
-  if(!validEcosystemDocumentTransition(existing.data,b.data)||!validExecutionDependencies(b.data)||!validOperationalParentChanges(existing.data,b.data))return fail(400);
+  if(!validEcosystemDocumentTransition(existing.data,b.data)||!validExecutionDependencies(b.data,existing.data)||!validOperationalParentChanges(existing.data,b.data))return fail(400);
  // Only newly assigned or reassigned identities require an active team membership.
  // Historical assignments are preserved without retroactive data migration.
  const oldRoot=existing.data&&typeof existing.data==="object"&&!Array.isArray(existing.data)?existing.data as Record<string,unknown>:{};

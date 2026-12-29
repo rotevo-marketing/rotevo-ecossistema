@@ -50,7 +50,7 @@ export default function ProjectOnboarding({projectId,data,updatedAt,onSaved}:{pr
   }catch{setError("Falha de conexão. Tente novamente.");}
   finally{setSaving(false);}
  }
- const start=()=>void persist(standard());
+ const start=()=>{if(items.length>0)return;void persist(standard());};
  const replaceTemplate=()=>{setConfirmReplace(false);void persist(standard());};
  const extend=()=>void persist([...items,...missing.map(title=>({id:crypto.randomUUID(),title,done:false,visibleToClient:false}))]);
  const toggle=(id:string,done:boolean)=>void persist(items.map(item=>item.id===id?{...item,done,updatedAt:new Date().toISOString()}:item));

@@ -101,3 +101,13 @@ test("independent projects may reuse local task ids without affecting each other
  assert.equal(valid(project(task("one"))),true);
  assert.equal(valid(project(task("two",["one"]))),false);
 });
+
+test("vínculo histórico para tarefa inexistente é preservado, mas novos vínculos soltos e ciclos continuam rejeitados",()=>{
+ const legacy={executionTimeline:[task("a"),task("b",["a","fantasma"])]};
+ assert.equal(valid(legacy),false,"sem histórico, vínculo solto continua inválido");
+ assert.equal(valid({...legacy,onboardingChecklist:[]},legacy),true,"gravação não relacionada com vínculo histórico passa");
+ assert.equal(valid({executionTimeline:[task("a"),task("b",["a","novo-fantasma"])]},legacy),false,"vínculo solto novo é rejeitado");
+ assert.equal(valid({executionTimeline:[task("a",["b"]),task("b",["a","fantasma"])]},legacy),false,"ciclo continua rejeitado");
+ const done={executionTimeline:[task("a"),{...task("b",["a","fantasma"]),status:"completed"}]};
+ assert.equal(valid(done,legacy),false,"concluir exige pré-requisito existente concluído (a pendente)");
+});

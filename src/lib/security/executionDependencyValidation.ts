@@ -19,7 +19,7 @@ export const validOperationalDate=(date:string):boolean=>{
 
 export const validOperationalTime=(time:string):boolean=>/^([01]\d|2[0-3]):[0-5]\d$/.test(time);
 
-export function validExecutionDependencies(data:unknown):boolean{
+export function validExecutionDependencies(data:unknown,previous?:unknown):boolean{
  const root=object(data);
  if(!root)return false;
  const agenda=root.operationalAgenda;
@@ -76,6 +76,14 @@ export function validExecutionDependencies(data:unknown):boolean{
  if(timeline===undefined||timeline===null)return true;
  if(!Array.isArray(timeline)||timeline.length>2000)return false;
  const dependencies=new Map<string,string[]>();
+ // Historical links to tasks that no longer exist are preserved (never rewritten, never newly created).
+ const legacyDangling=new Set<string>();
+ {
+  const before=Array.isArray(object(previous)?.executionTimeline)?object(previous)!.executionTimeline as unknown[]:[];
+  const beforeById=new Map(before.flatMap(row=>{const o=object(row);return o&&typeof o.id==="string"?[[o.id,Array.isArray(o.dependencies)?o.dependencies as unknown[]:[]] as const]:[];}));
+  const known=new Set(timeline.map(row=>object(row)?.id));
+  for(const [taskId,list] of beforeById)for(const dep of list)if(typeof dep==="string"&&!known.has(dep)&&!before.some(row=>object(row)?.id===dep))legacyDangling.add(taskId+"\u0000"+dep);
+ }
  for(const entry of timeline){
   const item=object(entry);
   if(!item||typeof item.id!=="string"||!item.id.trim()||item.id.length>128||dependencies.has(item.id))return false;
@@ -107,6 +115,7 @@ export function validExecutionDependencies(data:unknown):boolean{
   if(item.status!=="completed")continue;
   for(const id of dependencies.get(item.id as string)??[]){
    const prerequisite=timeline.find(candidate=>object(candidate)?.id===id);
+   if(!prerequisite&&legacyDangling.has(item.id+"\u0000"+id))continue;
    if(object(prerequisite)?.status!=="completed")return false;
   }
  }
@@ -117,6 +126,7 @@ export function validExecutionDependencies(data:unknown):boolean{
   if(done.has(id))return true;
   visiting.add(id);
   for(const prerequisite of dependencies.get(id)??[]){
+   if(!dependencies.has(prerequisite)&&legacyDangling.has(id+"\u0000"+prerequisite))continue;
    if(!visit(prerequisite))return false;
   }
   visiting.delete(id);

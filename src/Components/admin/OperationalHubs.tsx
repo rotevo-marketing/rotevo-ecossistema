@@ -22,15 +22,17 @@ function Picker({projects,selected,onSelect}:{projects:HubProject[];selected:str
    </select>
  </label>;
 }
-export function AdminOnboardingHub({projects,onChanged}:{projects:HubProject[];onChanged:(id:string,data:OnboardingData,updatedAt:string)=>void}){
+export function AdminOnboardingHub({projects,onChanged,photosBySlug}:{projects:HubProject[];onChanged:(id:string,data:OnboardingData,updatedAt:string)=>void;photosBySlug?:Record<string,string>}){
  const [selected,setSelected]=useState("");
  const [drawerOpen,setDrawerOpen]=useState(false);
  const [starterOpen,setStarterOpen]=useState(false);
  const [starterId,setStarterId]=useState("");
  const [query,setQuery]=useState("");
  const [filter,setFilter]=useState<"all"|"pending"|"done"|"not_started">("all");
- const [clientPhotos,setClientPhotos]=useState<Record<string,string>>({});
+ const [loadedPhotos,setClientPhotos]=useState<Record<string,string>>({});
+ const clientPhotos=photosBySlug??loadedPhotos;
  useEffect(()=>{
+  if(photosBySlug)return;// já resolvidas pela ficha do cliente: evita nova consulta de clientes e fotos
   let mounted=true;
   async function loadPhotos(){
    try{

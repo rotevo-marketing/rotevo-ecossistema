@@ -17,6 +17,7 @@ type Client={id:string;name:string;slug:string;contact_name:string|null;contact_
 type Project={id:string;title:string;status:string;updated_at?:string;data?:Record<string,unknown>|null;clients:{id:string;name:string;slug:string}|{id:string;name:string;slug:string}[]|null};
 const empty={name:"",contact_name:"",contact_email:"",whatsapp:""};
 const clientOf=(p:Project)=>Array.isArray(p.clients)?p.clients[0]:p.clients;
+const workspaceSections:string[]=["services","contracts","drive","access"];
 const fichaSections=[{id:"dados",label:"Dados do cliente"},{id:"onboarding",label:"Onboarding"},{id:"services",label:"Serviços"},{id:"perfis",label:"Perfis e canais"},{id:"planejamento",label:"Planejamento estratégico"},{id:"contracts",label:"Contratos"},{id:"drive",label:"Drive"},{id:"access",label:"Acesso"}] as const;
 export default function ClientsDirectory({projects,onProjectChanged,fullData=true,onLoadFull}:{projects:Project[];onProjectChanged?:(id:string,data:never,updatedAt:string)=>void;fullData?:boolean;onLoadFull?:()=>void}){
  const [ficha,setFicha]=useState<typeof fichaSections[number]["id"]>("dados");
@@ -29,7 +30,21 @@ export default function ClientsDirectory({projects,onProjectChanged,fullData=tru
  const [photoRef,setPhotoRef]=useState(""),[photoPreview,setPhotoPreview]=useState(""),[photoBusy,setPhotoBusy]=useState(false);
  const [photos,setPhotos]=useState<Record<string,string>>({});
  const [fields,setFields]=useState(empty),[selected,setSelected]=useState<string|null>(null);
- useEffect(()=>{if(selected&&needsData&&!fullData)onLoadFull?.();},[selected,needsData,fullData,onLoadFull]);
+ /* Onboarding precisa do conteúdo completo apenas dos projetos DESTE cliente: busca cada um (pequeno) em vez de baixar todos os projetos. */
+ const [hydrated,setHydrated]=useState<Record<string,boolean>>({});
+ useEffect(()=>{
+  if(!selected||!needsData||fullData)return;
+  let active=true;
+  for(const project of projects.filter(p=>clientOf(p)?.id===selected&&!hydrated[p.id])){
+   void request<{project:{id:string;data:Record<string,unknown>;updated_at:string}}>("/api/admin/project?id="+encodeURIComponent(project.id)).then(result=>{
+    if(!active)return;
+    onProjectChanged?.(project.id,result.project.data as never,result.project.updated_at);
+    setHydrated(old=>({...old,[project.id]:true}));
+   }).catch(()=>{if(active)onLoadFull?.();});
+  }
+  return()=>{active=false;};
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ },[selected,needsData,fullData]);
  async function load(){setLoading(true);setLoadFailed(false);setError("");try{const data=await request<{clients:Client[]}>("/api/admin/clients");setClients(data.clients);
   const ids=data.clients.map(c=>c.cover_image_url??"").filter(ref=>ref.startsWith("asset://")).map(ref=>ref.slice(8));
   setPhotos(await resolveDirectoryPhotos(ids));
@@ -70,6 +85,8 @@ export default function ClientsDirectory({projects,onProjectChanged,fullData=tru
  const formDirty=form&&(JSON.stringify(fields)!==JSON.stringify(beforeEdit?{name:beforeEdit.name,contact_name:beforeEdit.contact_name??"",contact_email:beforeEdit.contact_email??"",whatsapp:beforeEdit.whatsapp??""}:empty)||photoRef!==(beforeEdit?.cover_image_url??""));
  useUnsavedChanges(formDirty);
  const current=clients.find(c=>c.id===selected);
+ const [workspaceFor,setWorkspaceFor]=useState<string|null>(null);
+ const ready=!current||fullData||linked(current.id).every(p=>hydrated[p.id]);
  return <div className="rv-ds-module rv-ui2-module rv-ui2-directory mt-5 space-y-4">
   <DirectoryMetrics selected={filter} onSelect={setFilter} items={[
     {id:"all",label:"Clientes",icon:"users",tone:"#676879",value:loading?"…":loadFailed?"—":listed.length},
@@ -109,19 +126,19 @@ export default function ClientsDirectory({projects,onProjectChanged,fullData=tru
       </table>
     </div>}
   </section>
-  {current&&<div className="fixed inset-0 z-[115] flex items-center justify-center p-3 sm:p-6"><button type="button" aria-label="Fechar detalhes do cliente" onClick={()=>setSelected(null)} className="absolute inset-0 bg-[#101828]/45"/><section role="dialog" aria-modal="true" aria-labelledby="ui3-client-details-title" className="rv-ds-dialog relative z-10 max-h-[92dvh] w-full max-w-[1040px] overflow-y-auto rounded-2xl border border-[#E3E6ED] bg-white p-5 shadow-2xl sm:p-7"><DialogFocus onClose={()=>setSelected(null)}/><div className="flex items-start justify-between gap-3"><div className="flex min-w-0 items-center gap-3"><div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#E5F1FF] text-sm font-bold text-[#0060B9]">{current.cover_image_url&&(current.cover_image_url.startsWith("asset://")?photos[current.cover_image_url.slice(8)]:current.cover_image_url)?<img src={current.cover_image_url.startsWith("asset://")?photos[current.cover_image_url.slice(8)]:current.cover_image_url} alt="" className="h-full w-full object-cover"/>:current.name.charAt(0).toUpperCase()}</div><h2 id="ui3-client-details-title" className="min-w-0 text-lg font-semibold text-[#323647] sm:text-xl">{current.name}</h2></div><button type="button" onClick={()=>setSelected(null)} aria-label="Fechar detalhes do cliente" title="Fechar" className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#E3E6ED] text-[#525B70] hover:bg-[#F6F7FB] focus-visible:outline-2 focus-visible:outline-[#0073EA]"><RotevoTablerIcon name="x" size={19}/></button></div><div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm text-[#525B70]">
+  {current&&<div className="fixed inset-0 z-[115] flex items-center justify-center p-3 sm:p-6"><button type="button" aria-label="Fechar detalhes do cliente" onClick={()=>setSelected(null)} className="absolute inset-0 bg-[#101828]/45"/><section role="dialog" aria-modal="true" aria-labelledby="ui3-client-details-title" className="rv-ds-dialog relative z-10 w-full max-w-[1040px] flex h-[min(92dvh,820px)] flex-col overflow-hidden rounded-2xl border border-[#E3E6ED] bg-white shadow-2xl"><div className="shrink-0 px-5 pt-5 sm:px-7 sm:pt-7"><DialogFocus onClose={()=>setSelected(null)}/><div className="flex items-start justify-between gap-3"><div className="flex min-w-0 items-center gap-3"><div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#E5F1FF] text-sm font-bold text-[#0060B9]">{current.cover_image_url&&(current.cover_image_url.startsWith("asset://")?photos[current.cover_image_url.slice(8)]:current.cover_image_url)?<img src={current.cover_image_url.startsWith("asset://")?photos[current.cover_image_url.slice(8)]:current.cover_image_url} alt="" className="h-full w-full object-cover"/>:current.name.charAt(0).toUpperCase()}</div><h2 id="ui3-client-details-title" className="min-w-0 text-lg font-semibold text-[#323647] sm:text-xl">{current.name}</h2></div><button type="button" onClick={()=>setSelected(null)} aria-label="Fechar detalhes do cliente" title="Fechar" className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#E3E6ED] text-[#525B70] hover:bg-[#F6F7FB] focus-visible:outline-2 focus-visible:outline-[#0073EA]"><RotevoTablerIcon name="x" size={19}/></button></div><div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm text-[#525B70]">
   <span className="inline-flex items-center gap-1.5"><RotevoTablerIcon name="user" size={16}/>{current.contact_name||"Contato não informado"}</span>
   <span className="inline-flex items-center gap-1.5"><RotevoTablerIcon name="mail" size={16}/>{current.contact_email||"E-mail não informado"}</span>
   <span className="inline-flex items-center gap-1.5"><RotevoTablerIcon name="phone" size={16}/>{current.whatsapp||"WhatsApp não informado"}</span>
   </div><div className="mt-4 flex flex-wrap gap-2"><a href={clientEnvironmentHref(current.slug)} className="inline-flex min-h-10 items-center rounded-lg bg-[#0073EA] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0058B5]">Abrir ambiente do cliente</a><button type="button" onClick={()=>void openEdit(current)} className="rounded-lg border border-[#B8D7F8] px-4 py-2 text-sm font-semibold text-[#0060B9] hover:bg-[#E5F1FF]">Editar cadastro</button></div>
-  <nav aria-label="Seções da ficha do cliente" className="mt-5 flex gap-0.5 overflow-x-auto border-b border-[#E3E7F0]">{fichaSections.map(x=><button key={x.id} type="button" aria-pressed={ficha===x.id} onClick={()=>setFicha(x.id)} className={"min-h-10 shrink-0 cursor-pointer whitespace-nowrap border-b-2 px-2.5 text-[13px] font-semibold "+(ficha===x.id?"border-[#0073EA] text-[#0060B9]":"border-transparent text-[#586274] hover:text-[#1F2A44]")}>{x.label}</button>)}</nav>
-  <div className="mt-4">
+  <nav aria-label="Seções da ficha do cliente" className="mt-4 flex gap-0.5 overflow-x-auto border-b border-[#E3E7F0]">{fichaSections.map(x=><button key={x.id} type="button" aria-pressed={ficha===x.id} onClick={()=>{setFicha(x.id);if(workspaceSections.includes(x.id))setWorkspaceFor(current.id);}} className={"min-h-10 shrink-0 cursor-pointer whitespace-nowrap border-b-2 px-2.5 text-[13px] font-semibold "+(ficha===x.id?"border-[#0073EA] text-[#0060B9]":"border-transparent text-[#586274] hover:text-[#1F2A44]")}>{x.label}</button>)}</nav></div>
+  <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5 pt-4 sm:px-7 sm:pb-7" data-ficha-body>
    {ficha==="dados"&&<div className="space-y-2 text-sm text-[#344054]"><p><span className="text-[#697386]">Situação: </span>{current.status==="active"?"Ativo":"Pausado"}</p><p><span className="text-[#697386]">Projetos vinculados: </span>{linked(current.id).length}</p></div>}
-   {needsData&&!fullData&&<p role="status" className="text-sm text-[#525B70]">Carregando dados do cliente…</p>}
-   {needsData&&fullData&&ficha==="onboarding"&&(linked(current.id).length?<AdminOnboardingHub projects={linked(current.id).map(p=>({...p,data:p.data??{},updated_at:p.updated_at??""})) as never} onChanged={(id,data,at)=>onProjectChanged?.(id,data as never,at)}/>:<p className="rounded-md bg-[#F6F7FB] p-3 text-sm text-[#525B70]">Sem projeto vinculado: o onboarding é criado junto com o primeiro projeto do cliente.</p>)}
+   {needsData&&!ready&&<div role="status" aria-live="polite" className="space-y-3" aria-label="Carregando dados do cliente"><div className="h-4 w-1/3 animate-pulse rounded bg-[#EEF1F7]"/><div className="h-24 animate-pulse rounded-xl bg-[#F3F5FA]"/><div className="h-24 animate-pulse rounded-xl bg-[#F3F5FA]"/></div>}
+   {needsData&&ready&&ficha==="onboarding"&&(linked(current.id).length?<AdminOnboardingHub photosBySlug={Object.fromEntries(clients.map(c=>[c.slug,c.cover_image_url?.startsWith("asset://")?photos[c.cover_image_url.slice(8)]??"":c.cover_image_url??""]))} projects={linked(current.id).map(p=>({...p,data:p.data??{},updated_at:p.updated_at??""})) as never} onChanged={(id,data,at)=>onProjectChanged?.(id,data as never,at)}/>:<p className="rounded-md bg-[#F6F7FB] p-3 text-sm text-[#525B70]">Sem projeto vinculado: o onboarding é criado junto com o primeiro projeto do cliente.</p>)}
    {current&&ficha==="perfis"&&<SocialProfilesPanel clientId={current.id}/>}
    {current&&ficha==="planejamento"&&<div className="space-y-3"><p className="text-sm text-[#525B70]">O planejamento estratégico é acessado por link externo. Cadastre ou edite o link abaixo; ele não depende de projeto.</p><PlanningLinkPanel clientId={current.id}/></div>}
-   {(ficha==="services"||ficha==="contracts"||ficha==="drive"||ficha==="access")&&<ClientWorkspaceManager key={current.id} section={ficha} hideNav clientId={current.id} clientName={current.name} contactEmail={current.contact_email??""}/>}
+   {workspaceFor===current.id&&<div hidden={!workspaceSections.includes(ficha)}><ClientWorkspaceManager key={current.id} section={(workspaceSections.includes(ficha)?ficha:"services") as "services"} hideNav clientId={current.id} clientName={current.name} contactEmail={current.contact_email??""}/></div>}
   </div></section></div>}
  </div>;
 }

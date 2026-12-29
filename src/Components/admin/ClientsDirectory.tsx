@@ -18,8 +18,9 @@ type Project={id:string;title:string;status:string;updated_at?:string;data?:Reco
 const empty={name:"",contact_name:"",contact_email:"",whatsapp:""};
 const clientOf=(p:Project)=>Array.isArray(p.clients)?p.clients[0]:p.clients;
 const fichaSections=[{id:"dados",label:"Dados do cliente"},{id:"onboarding",label:"Onboarding"},{id:"services",label:"Serviços"},{id:"perfis",label:"Perfis e canais"},{id:"planejamento",label:"Planejamento estratégico"},{id:"contracts",label:"Contratos"},{id:"drive",label:"Drive"},{id:"access",label:"Acesso"}] as const;
-export default function ClientsDirectory({projects,onProjectChanged}:{projects:Project[];onProjectChanged?:(id:string,data:never,updatedAt:string)=>void}){
+export default function ClientsDirectory({projects,onProjectChanged,fullData=true,onLoadFull}:{projects:Project[];onProjectChanged?:(id:string,data:never,updatedAt:string)=>void;fullData?:boolean;onLoadFull?:()=>void}){
  const [ficha,setFicha]=useState<typeof fichaSections[number]["id"]>("dados");
+ const needsData=ficha==="onboarding"||ficha==="perfis"||ficha==="planejamento";
  const [clients,setClients]=useState<Client[]>([]),[loading,setLoading]=useState(true),[loadFailed,setLoadFailed]=useState(false);
  const [error,setError]=useState(""),[success,setSuccess]=useState(""),[query,setQuery]=useState("");
  const [filter,setFilter]=useState("all"),[form,setForm]=useState(false),[saving,setSaving]=useState(false);
@@ -28,6 +29,7 @@ export default function ClientsDirectory({projects,onProjectChanged}:{projects:P
  const [photoRef,setPhotoRef]=useState(""),[photoPreview,setPhotoPreview]=useState(""),[photoBusy,setPhotoBusy]=useState(false);
  const [photos,setPhotos]=useState<Record<string,string>>({});
  const [fields,setFields]=useState(empty),[selected,setSelected]=useState<string|null>(null);
+ useEffect(()=>{if(selected&&needsData&&!fullData)onLoadFull?.();},[selected,needsData,fullData,onLoadFull]);
  async function load(){setLoading(true);setLoadFailed(false);setError("");try{const data=await request<{clients:Client[]}>("/api/admin/clients");setClients(data.clients);
   const ids=data.clients.map(c=>c.cover_image_url??"").filter(ref=>ref.startsWith("asset://")).map(ref=>ref.slice(8));
   setPhotos(await resolveDirectoryPhotos(ids));
@@ -115,9 +117,10 @@ export default function ClientsDirectory({projects,onProjectChanged}:{projects:P
   <nav aria-label="Seções da ficha do cliente" className="mt-5 flex gap-1 overflow-x-auto border-b border-[#E3E7F0]">{fichaSections.map(x=><button key={x.id} type="button" aria-pressed={ficha===x.id} onClick={()=>setFicha(x.id)} className={"min-h-10 shrink-0 cursor-pointer whitespace-nowrap border-b-2 px-3 text-sm font-semibold "+(ficha===x.id?"border-[#0073EA] text-[#0060B9]":"border-transparent text-[#586274] hover:text-[#1F2A44]")}>{x.label}</button>)}</nav>
   <div className="mt-4">
    {ficha==="dados"&&<div className="space-y-2 text-sm text-[#344054]"><p><span className="text-[#697386]">Situação: </span>{current.status==="active"?"Ativo":"Pausado"}</p><p><span className="text-[#697386]">Projetos vinculados: </span>{linked(current.id).length}</p></div>}
-   {ficha==="onboarding"&&(linked(current.id).length?<AdminOnboardingHub projects={linked(current.id).map(p=>({...p,data:p.data??{},updated_at:p.updated_at??""})) as never} onChanged={(id,data,at)=>onProjectChanged?.(id,data as never,at)}/>:<p className="rounded-md bg-[#F6F7FB] p-3 text-sm text-[#525B70]">Sem projeto vinculado: o onboarding é criado junto com o primeiro projeto do cliente.</p>)}
-   {ficha==="perfis"&&<SocialProfilesPanel projects={linked(current.id).map(p=>({id:p.id,title:p.title,updated_at:p.updated_at??"",data:p.data??null}))} onChanged={(id,data,at)=>onProjectChanged?.(id,data,at)}/>}
-   {ficha==="planejamento"&&<div className="space-y-3"><p className="text-sm text-[#525B70]">O planejamento estratégico é acessado por link externo. Cadastre ou edite o link abaixo.</p>{linked(current.id).length?linked(current.id).map(p=><PlanningLinkPanel key={p.id} project={{id:p.id,title:p.title,updated_at:p.updated_at??"",data:p.data??null}} onChanged={(id,data,at)=>onProjectChanged?.(id,data as never,at)}/>):<p className="rounded-md bg-[#F6F7FB] p-3 text-sm text-[#525B70]">Nenhum planejamento vinculado. O link é cadastrado por projeto do cliente.</p>}</div>}
+   {needsData&&!fullData&&<p role="status" className="text-sm text-[#525B70]">Carregando dados do cliente…</p>}
+   {needsData&&fullData&&ficha==="onboarding"&&(linked(current.id).length?<AdminOnboardingHub projects={linked(current.id).map(p=>({...p,data:p.data??{},updated_at:p.updated_at??""})) as never} onChanged={(id,data,at)=>onProjectChanged?.(id,data as never,at)}/>:<p className="rounded-md bg-[#F6F7FB] p-3 text-sm text-[#525B70]">Sem projeto vinculado: o onboarding é criado junto com o primeiro projeto do cliente.</p>)}
+   {needsData&&fullData&&ficha==="perfis"&&<SocialProfilesPanel projects={linked(current.id).map(p=>({id:p.id,title:p.title,updated_at:p.updated_at??"",data:p.data??null}))} onChanged={(id,data,at)=>onProjectChanged?.(id,data,at)}/>}
+   {needsData&&fullData&&ficha==="planejamento"&&<div className="space-y-3"><p className="text-sm text-[#525B70]">O planejamento estratégico é acessado por link externo. Cadastre ou edite o link abaixo.</p>{linked(current.id).length?linked(current.id).map(p=><PlanningLinkPanel key={p.id} project={{id:p.id,title:p.title,updated_at:p.updated_at??"",data:p.data??null}} onChanged={(id,data,at)=>onProjectChanged?.(id,data as never,at)}/>):<p className="rounded-md bg-[#F6F7FB] p-3 text-sm text-[#525B70]">Nenhum planejamento vinculado. O link é cadastrado por projeto do cliente.</p>}</div>}
    {(ficha==="services"||ficha==="contracts"||ficha==="drive"||ficha==="access")&&<ClientWorkspaceManager key={current.id} section={ficha} hideNav clientId={current.id} clientName={current.name} contactEmail={current.contact_email??""}/>}
   </div></section></div>}
  </div>;

@@ -14,17 +14,16 @@ export default function SocialProfilesPanel({projects,onChanged}:{projects:Proj[
  const registry=readAllSocialAccounts(projects[0]?.data);
  const [channel,setChannel]=useState("Instagram"),[displayName,setDisplayName]=useState(""),[handle,setHandle]=useState(""),[url,setUrl]=useState("");
  const [busy,setBusy]=useState(false),[error,setError]=useState(""),[msg,setMsg]=useState("");
- async function persist(next:Record<string,SocialAccount[]>,done:string){
+ async function persist(next:Record<string,SocialAccount[]>,done:string):Promise<boolean>{
   setBusy(true);setError("");setMsg("");
-  try{for(const p of projects){const res=await saveSocialProfiles(p,next);onChanged(p.id,res.data as never,res.updated_at);}setMsg(done);}
-  catch(e){setError(e instanceof Error?e.message:"Não foi possível salvar.");}finally{setBusy(false);}
+  try{for(const p of projects){const res=await saveSocialProfiles(p,next);onChanged(p.id,res.data as never,res.updated_at);}setMsg(done);return true;}
+  catch(e){setError(e instanceof Error?e.message:"Não foi possível salvar.");return false;}finally{setBusy(false);}
  }
  async function add(){
   const h=cleanHandle(handle),n=displayName.trim(),u=url.trim()?validProfileUrl(url):"";
   if(!h&&!n){setError("Informe o nome de exibição ou o username.");return;}
   if(url.trim()&&!u){setError("A URL do perfil deve ser um endereço HTTPS válido.");return;}
-  await persist({...registry,[channel]:[...(registry[channel]??[]),{id:newAccountId(),displayName:n,handle:h,url:u}]},"Perfil adicionado.");
-  setDisplayName("");setHandle("");setUrl("");
+  if(await persist({...registry,[channel]:[...(registry[channel]??[]),{id:newAccountId(),displayName:n,handle:h,url:u}]},"Perfil adicionado.")){setDisplayName("");setHandle("");setUrl("");}
  }
  const remove=(ch:string,id:string)=>{if(window.confirm("Remover este perfil do cadastro? Conteúdos já criados mantêm o perfil exibido."))void persist({...registry,[ch]:(registry[ch]??[]).filter(a=>a.id!==id)},"Perfil removido.");};
  const channels=Object.keys(registry);

@@ -4,7 +4,7 @@ import {clientTaskVisible} from "@/lib/security/clientTaskPolicy";
 import {confirmDiscardChanges} from "@/hooks/useUnsavedChanges";
 import "./rotevo-ui2.css";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { RotevoLogo } from "@/Components/RotevoLogo";
@@ -269,6 +269,7 @@ export default function AdminPage() {
     loadAdminData();
   }, []);
 
+  const loadFullProjects=useCallback(()=>{if(!userId)return;void fetchAdminProjects(userId).then(result=>{if(result.projects){setProjects(result.projects);setMetadataOnly(false);}}).catch(()=>{});},[userId]);
   const overviewWasLeft=useRef(false);
   useEffect(()=>{
     if(workspaceTab!=="overview")overviewWasLeft.current=true;
@@ -527,7 +528,7 @@ export default function AdminPage() {
           </div>
         </section>}
         {workspaceTab==="content" && !isLoading && <EditorialManager projects={projects} onOpenTask={openTask} notificationTarget={notificationTarget} createRequest={requestFor("content")} onCreateHandled={clearCreate} onChanged={(id,data,updatedAt)=>setProjects(prev=>prev.map(p=>p.id===id?{...p,data,updated_at:updatedAt}:p))}/>}
-        {workspaceTab==="clients" && !isLoading && !clientEnv && <ClientsDirectory projects={projects as never} onProjectChanged={(id,data,updatedAt)=>setProjects(prev=>prev.map(p=>p.id===id?{...p,data:data as never,updated_at:updatedAt}:p))}/>}
+        {workspaceTab==="clients" && !isLoading && !clientEnv && <ClientsDirectory fullData={!metadataOnly} onLoadFull={loadFullProjects} projects={projects as never} onProjectChanged={(id,data,updatedAt)=>setProjects(prev=>prev.map(p=>p.id===id?{...p,data:data as never,updated_at:updatedAt}:p))}/>}
         {workspaceTab==="clients" && !isLoading && clientEnv && (()=>{
           const mine=projects.filter(p=>getProjectClient(p)?.slug===clientEnv.slug);
           const client=mine.length?getProjectClient(mine[0]):null;
